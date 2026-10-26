@@ -1,0 +1,22 @@
+app/
+├── Domain/                  # 1. Tầng nghiệp vụ cốt lõi (Không dính dáng gì đến Laravel hay Database)
+│   ├── Entities/            # Pure PHP Objects (Định nghĩa thực thể nghiệp vụ)
+│   ├── ValueObjects/        # Các đối tượng giá trị (VD: Email, Money...)
+│   └── Repositories/        # Các Interface định nghĩa hành động (Chỉ là hợp đồng)
+│
+├── Application/             # 2. Tầng xử lý Use Case (Kịch bản ứng dụng)
+│   ├── Services/            # Các service xử lý logic nghiệp vụ cụ thể (VD: CreateTransactionService)
+│   └── DTOs/                # Data Transfer Object (Truyền dữ liệu giữa các tầng)
+│
+├── Infrastructure/          # 3. Tầng hạ tầng (Tương tiếp với bên ngoài: DB, Third-party API)
+│   ├── Persistence/         # Eloquent Models & Repository Implementations
+│   │   ├── EloquentTransactionRepository.php
+│   │   └── Models/Transaction.php
+│   └── External/            # Gọi API bên ngoài (MoMo, VNPay, Telegram...)
+│
+└── Presentation/            # 4. Tầng giao diện / Nhận request từ người dùng
+    ├── Http/
+    │   ├── Controllers/     # Controller siêu mỏng, chỉ nhận request và trả response
+    │   ├── Requests/        # Form Request validate dữ liệu
+    │   └── Resources/       # API Resource (Transformer dữ liệu trả về)
+    └── Console/             # Artisan Commands
