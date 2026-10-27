@@ -16,8 +16,8 @@ return new class extends Migration
             $table->string('note')->nullable();
             $table->date('date');
             $table->decimal('amount', 15, 2);
-            $table->foreignId('category_id')->constrained('wlt_categories')->restrictOnDelete();
-            $table->foreignId('wallet_id')->constrained('wlt_wallets')->restrictOnDelete();
+            $table->foreignId('category_id')->constrained('categories')->restrictOnDelete();
+            $table->foreignId('wallet_id')->constrained('wallets')->restrictOnDelete();
             $table->foreignId('event_id')->nullable()->constrained('events')->nullOnDelete();
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
             $table->timestamps();
