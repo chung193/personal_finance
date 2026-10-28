@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Enums\CategoryType;
 
 class Category extends Model
 {
@@ -13,16 +14,28 @@ class Category extends Model
     use HasFactory;
     protected $table = 'categories';
 
-    protected $fillable = ['user_id', 'name', 'icon', 'parent_id', 'type_id'];
+    protected $fillable = ['user_id', 'name', 'icon', 'parent_id', 'type'];
 
     protected $casts = [
         'parent_id' => 'integer',
-        'type_id' => 'integer',
+        'type' => 'string',
     ];
 
-    public function type(): BelongsTo
+    protected function casts(): array
     {
-        return $this->belongsTo(TransactionType::class, 'type_id');
+        return [
+            'type' => CategoryType::class,
+        ];
+    }
+
+    public function scopeExpense($query)
+    {
+        return $query->where('type', CategoryType::EXPENSE);
+    }
+
+    public function scopeIncome($query)
+    {
+        return $query->where('type', CategoryType::INCOME);
     }
 
     public function parent(): BelongsTo

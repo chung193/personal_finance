@@ -3,8 +3,8 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use App\Domain\Repositories\TransactionRepositoryInterface;
-use App\Infrastructure\Persistence\Repositories\EloquentTransactionRepository;
+use App\Domain\Repositories\UserRepositoryInterface;
+use App\Infrastructure\Persistence\Repositories\EloquentUserRepository;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -13,10 +13,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
         $this->app->bind(
-            TransactionRepositoryInterface::class,
-            EloquentTransactionRepository::class
+            UserRepositoryInterface::class,
+            EloquentUserRepository::class
         );
     }
 
