@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\Presentation\Http\Controllers\Api;
 
-use App\Http\Requests\StoreeventRequest;
-use App\Http\Requests\UpdateeventRequest;
+use App\Presentation\Http\Requests\StoreeventRequest;
+use App\Presentation\Http\Requests\UpdateeventRequest;
 use App\Infrastructure\Persistence\Models\Event;
-use App\Http\Controllers\Api\BaseController as Controller;
+use App\Presentation\Http\Controllers\Api\BaseController as Controller;
 
 class EventController extends Controller {}

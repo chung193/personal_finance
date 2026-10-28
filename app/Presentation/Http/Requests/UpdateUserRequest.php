@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Presentation\Http\Requests;
 
 use App\Enums\UserStatus;
 use App\Enums\UserType;

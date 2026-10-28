@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Presentation\Http\Controllers;
+namespace App\Presentation\Http\Controllers\Api;
 
 use App\Presentation\Http\Requests\StoreUserRequest;
 use App\Presentation\Http\Resources\UserResource;
 use App\Application\DTOs\RegisterUserDTO;
 use App\Application\Services\RegisterUserService;
 use Illuminate\Http\JsonResponse;
-use App\Http\Controllers\Api\BaseController as Controller;
+use App\Presentation\Http\Controllers\Api\BaseController as Controller;
 
 class AuthController extends Controller
 {

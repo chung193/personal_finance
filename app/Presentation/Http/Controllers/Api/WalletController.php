@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\Presentation\Http\Controllers\Api;
 
-use App\Http\Requests\StoreWalletRequest;
-use App\Http\Requests\UpdateWalletRequest;
+use App\Presentation\Http\Requests\StoreWalletRequest;
+use App\Presentation\Http\Requests\UpdateWalletRequest;
 use App\Infrastructure\Persistence\Models\Wallet;
-use App\Http\Controllers\Api\BaseController as Controller;
+use App\Presentation\Http\Controllers\Api\BaseController as Controller;
 
 class WalletController extends Controller {}

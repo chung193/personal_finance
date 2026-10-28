@@ -2,8 +2,7 @@
 
 namespace App\Policies;
 
-use App\Models\User;
-use App\User;
+use App\Infrastructure\Persistence\Models\User;
 use Illuminate\Auth\Access\Response;
 
 class UserPolicy

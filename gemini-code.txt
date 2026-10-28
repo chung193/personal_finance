@@ -1,0 +1,30 @@
+app/
+├── Domain/                         # 1. Tầng nghiệp vụ cốt lõi (Thuần PHP, không dính Laravel)
+│   ├── Entities/
+│   │   └── UserEntity.php
+│   ├── ValueObjects/
+│   │   └── Email.php
+│   └── Repositories/
+│       └── UserRepositoryInterface.php
+│
+├── Application/                    # 2. Tầng Use Case (Xử lý kịch bản ứng dụng)
+│   ├── DTOs/
+│   │   └── RegisterUserDTO.php
+│   └── Services/
+│       └── RegisterUserService.php
+│
+├── Infrastructure/                 # 3. Tầng hạ tầng (Tương tác Database, Eloquent)
+│   └── Persistence/
+│       ├── Models/
+│       │   └── UserModel.php
+│       └── Repositories/
+│           └── EloquentUserRepository.php
+│
+└── Presentation/                   # 4. Tầng giao diện (Controller, Request, Resource)
+    └── Http/
+        ├── Controllers/
+        │   └── AuthController.php
+        ├── Requests/
+        │   └── RegisterRequest.php
+        └── Resources/
+            └── UserResource.php

@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\Presentation\Http\Controllers\Api;
 
-use App\Http\Controllers\Api\Controller;
+use App\Presentation\Http\Controllers\Api\Controller;
 use App\Traits\ApiResponse;
 use App\Traits\LoggerTrait;
 

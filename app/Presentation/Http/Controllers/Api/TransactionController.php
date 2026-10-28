@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\Presentation\Http\Controllers\Api;
 
-use App\Http\Controllers\Api\BaseController as Controller;
-use App\Http\Requests\StoreTransactionRequest;
+use App\Presentation\Http\Controllers\Api\BaseController as Controller;
+use App\Presentation\Http\Requests\StoreTransactionRequest;
 use App\Application\Services\CreateTransactionService;
 use App\Application\DTOs\CreateTransactionDTO;
 use Illuminate\Http\JsonResponse;
