@@ -12,7 +12,10 @@ class WalletResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'email' => $this->email->getValue(),
+            'icon' => $this->icon,
+            'amount' => $this->amount,
+            'include_in_total' => $this->include_in_total,
+            'user_id' => $this->user_id,
         ];
     }
 }

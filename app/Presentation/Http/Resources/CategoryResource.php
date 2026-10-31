@@ -12,7 +12,11 @@ class CategoryResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'email' => $this->email->getValue(),
+            'type' => $this->type,
+            'icon' => $this->icon,
+            'parent_id' => $this->parent_id,
+            'user_id' => $this->user_id,
+
         ];
     }
 }

@@ -12,7 +12,11 @@ class EventResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'email' => $this->email->getValue(),
+            'description' => $this->description,
+            'start_date' => $this->start_date,
+            'end_date' => $this->end_date,
+            'user_id' => $this->user_id,
+
         ];
     }
 }
