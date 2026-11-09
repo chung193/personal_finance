@@ -2,7 +2,7 @@
 
 namespace App\Presentation\Http\Controllers\Api;
 
-use App\Presentation\Http\Controllers\Api\Controller;
+use Illuminate\Routing\Controller;
 use App\Traits\ApiResponse;
 use App\Traits\LoggerTrait;
 

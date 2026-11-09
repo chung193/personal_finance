@@ -2,11 +2,13 @@
 
 namespace App\Application\DTOs;
 
+use App\Enums\CategoryType;
+
 class CategoryDTO
 {
     public function __construct(
         public string $name,
-        public string $type,
+        public CategoryType $type,
         public string $icon,
         public int $parent_id,
         public int $user_id,

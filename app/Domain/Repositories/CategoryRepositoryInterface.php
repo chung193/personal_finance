@@ -3,9 +3,15 @@
 namespace App\Domain\Repositories;
 
 use App\Domain\Entities\CategoryEntity;
+use Illuminate\Database\Eloquent\Collection;
 
-interface CategoryRepositoryInterface
+interface CategoryRepositoryInterface extends QueryableRepositoryInterface
 {
-    public function save(CategoryEntity $category): CategoryEntity;
-    public function findByName(string $name): ?CategoryEntity;
+    /**
+     * Return All Categories
+     */
+    public function getCategories(): Collection;
+
+    public function getActiveCategories(): Collection;
+    public function bulkDelete(array $ids): int;
 }

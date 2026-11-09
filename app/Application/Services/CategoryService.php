@@ -5,38 +5,121 @@ namespace App\Application\Services;
 use App\Application\DTOs\CategoryDTO;
 use App\Domain\Entities\CategoryEntity;
 use App\Domain\Repositories\CategoryRepositoryInterface;
-use App\Domain\ValueObjects\Email;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use App\Domain\Contracts\CategoryServiceInterface;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
-class CategoryService
+class CategoryService extends BaseService implements CategoryServiceInterface
 {
     // Tiêm Interface vào (Dependency Inversion trong SOLID)
     public function __construct(
-        protected CategoryRepositoryInterface $CategoryRepository
-    ) {}
+        protected CategoryRepositoryInterface $categoryRepository
+    ) {
+        $this->setRepository($categoryRepository);
+    }
 
-    public function create(CategoryDTO $dto): CategoryEntity
+    /**
+     * Get all categories
+     */
+    public function getCategories(): Collection
     {
-        // 1. Kiểm tra email đã tồn tại chưa qua Repository
-        if ($this->CategoryRepository->findByEmail($dto->email)) {
-            throw new \Exception("Email này đã được đăng ký hệ thống!");
+        return $this->repository->getFiltered();
+    }
+
+    /**
+     * Get all categories
+     */
+    public function getAllCategories(): Collection
+    {
+        return $this->repository->all();
+    }
+
+    /**
+     * Get filtered categories with pagination
+     */
+    public function getFilteredCategories(?Request $request = null, int $perPage = 15): LengthAwarePaginator
+    {
+        $categories = $this->repository->paginateFiltered($perPage);
+        // Load relationships từ items
+        $categories->each(function ($category) {
+            $category->load('parent');
+        });
+        return $categories;
+    }
+
+    /**
+     * Get category by ID
+     */
+    public function getCategoryById(int $id): ?Model
+    {
+        try {
+            return $this->repository->findOrFail($id);
+        } catch (ModelNotFoundException) {
+            throw new ModelNotFoundException('Category not found');
         }
+    }
 
-        // 2. Tạo Value Object cho Email
-        $email = new Email($dto->email);
+    /**
+     * Create category
+     */
+    public function createCategory(array $data): Model
+    {
+        $data['parent_id'] = $data['parent_id'] ?: null;
+        return $this->repository->create($data);
+    }
 
-        // 3. Hash mật khẩu bảo mật
-        $hashedPassword = Hash::make($dto->password);
+    /**
+     * Update category
+     */
+    public function updateCategory(int $id, array $data): Model
+    {
+        try {
+            return $this->repository->update($id, $data);
+        } catch (ModelNotFoundException) {
+            throw new ModelNotFoundException('Category not found');
+        }
+    }
 
-        // 4. Khởi tạo Domain Entity
-        $CategoryEntity = new CategoryEntity(
-            id: null,
-            name: $dto->name,
-            email: $email,
-            password: $hashedPassword
-        );
+    /**
+     * Delete category
+     */
+    public function deleteCategory(int $id): bool
+    {
+        try {
+            $this->repository->delete($id);
 
-        // 5. Lưu vào Database thông qua Repository
-        return $this->CategoryRepository->save($CategoryEntity);
+            return true;
+        } catch (ModelNotFoundException) {
+            throw new ModelNotFoundException('Category not found');
+        }
+    }
+
+
+    /**
+     * Delete users
+     */
+
+    public function deleteCategories(array $ids): int
+    {
+        try {
+            $count = $this->categoryRepository->bulkDelete($ids);
+            if ($count === 0) {
+                abort(404, 'categories not found');
+            }
+            return $count;
+        } catch (ModelNotFoundException) {
+            throw new ModelNotFoundException('Category not found');
+        }
+    }
+
+    /**
+     * Get active categories
+     */
+    public function getActiveCategories(): Collection
+    {
+        return $this->categoryRepository->getActiveCategories();
     }
 }

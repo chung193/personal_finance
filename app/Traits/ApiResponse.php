@@ -3,6 +3,7 @@
 namespace App\Traits;
 
 use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 trait ApiResponse
 {
@@ -27,5 +28,10 @@ trait ApiResponse
         }
 
         return response()->json($response, $code);
+    }
+
+    public function noContent(): JsonResponse
+    {
+        return response()->json(null, Response::HTTP_NO_CONTENT);
     }
 }

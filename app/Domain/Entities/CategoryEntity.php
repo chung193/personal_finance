@@ -2,14 +2,16 @@
 
 namespace App\Domain\Entities;
 
-use App\Domain\ValueObjects\Email;
+use App\Enums\CategoryType;
 
 class CategoryEntity
 {
     public function __construct(
         public readonly ?int $id,
         public readonly string $name,
-        public readonly Email $email,
-        public readonly string $password
+        public readonly CategoryType $type,
+        public readonly string $icon,
+        public readonly int $parent_id,
+        public readonly int $user_id
     ) {}
 }

@@ -5,39 +5,72 @@ namespace App\Infrastructure\Persistence\Repositories;
 use App\Domain\Entities\CategoryEntity;
 use App\Domain\Repositories\CategoryRepositoryInterface;
 use App\Infrastructure\Persistence\Models\Category;
-use App\Domain\ValueObjects\Email;
+use Illuminate\Database\Eloquent\Collection;
+use Spatie\QueryBuilder\AllowedFilter;
+use App\Infrastructure\Persistence\Repositories\QueryableRepository;
 
-class EloquentCategoryRepository implements CategoryRepositoryInterface
+class EloquentCategoryRepository extends QueryableRepository  implements CategoryRepositoryInterface
 {
-    public function save(CategoryEntity $Category): CategoryEntity
+    /**
+     * Specify Model class name
+     */
+    protected function model(): string
     {
-        $model = Category::create([
-            'name' => $Category->name,
-            'email' => $Category->email->getValue(),
-            'password' => $Category->password,
-        ]);
-
-        return new CategoryEntity(
-            id: $model->id,
-            name: $model->name,
-            email: new Email($model->email),
-            password: $model->password
-        );
+        return Category::class;
     }
 
-    public function findByEmail(string $email): ?CategoryEntity
+    /**
+     * Return All Categories
+     */
+    public function getCategories(): Collection
     {
-        $model = Category::where('email', $email)->first();
+        return $this->getFiltered();
+    }
 
-        if (!$model) {
-            return null;
-        }
+    public function getActiveCategories(): Collection
+    {
+        return $this->model->whereNotNull('is_active')->get();
+    }
 
-        return new CategoryEntity(
-            id: $model->id,
-            name: $model->name,
-            email: new Email($model->email),
-            password: $model->password
-        );
+    /**
+     * Get allowed filters for this repository.
+     */
+    public function getAllowedFilters(): array
+    {
+        return [
+            AllowedFilter::exact('id'),
+            'name',
+        ];
+    }
+
+    /**
+     * Get allowed sorts for this repository.
+     */
+    public function getAllowedSorts(): array
+    {
+        return ['id', 'name', 'created_at', 'updated_at'];
+    }
+
+    /**
+     * Get allowed includes for this repository.
+     */
+    public function getAllowedIncludes(): array
+    {
+        // Add any relationships you want to allow including
+        // For example: 'posts', 'comments', etc.
+        return ['parent'];
+    }
+
+    /**
+     * Get allowed fields for this repository.
+     */
+    public function getAllowedFields(): array
+    {
+        return ['id', 'name'];
+    }
+
+    public function bulkDelete(array $ids): int
+    {
+        return $this->model->whereIn('id', $ids)->delete();
     }
 }
