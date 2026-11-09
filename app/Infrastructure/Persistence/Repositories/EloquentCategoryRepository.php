@@ -2,14 +2,13 @@
 
 namespace App\Infrastructure\Persistence\Repositories;
 
-use App\Domain\Entities\CategoryEntity;
-use App\Domain\Repositories\CategoryRepositoryInterface;
 use App\Infrastructure\Persistence\Models\Category;
+use App\Infrastructure\Persistence\Repositories\QueryableRepository;
+use App\Domain\Repositories\CategoryRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Spatie\QueryBuilder\AllowedFilter;
-use App\Infrastructure\Persistence\Repositories\QueryableRepository;
 
-class EloquentCategoryRepository extends QueryableRepository  implements CategoryRepositoryInterface
+class EloquentCategoryRepository extends QueryableRepository implements CategoryRepositoryInterface
 {
     /**
      * Specify Model class name

@@ -28,12 +28,18 @@ abstract class BaseRepository
         array $allowedFields = [],
         bool $allowedTrashed = false
     ): QueryBuilder {
+        // Ép phẳng triệt để và lọc bỏ các giá trị rỗng/null để chống dính mảng lồng nhau
+        $allowedFilters  = array_values(array_filter(\Illuminate\Support\Arr::flatten($allowedFilters)));
+        $allowedSorts    = array_values(array_filter(\Illuminate\Support\Arr::flatten($allowedSorts)));
+        $allowedIncludes = array_values(array_filter(\Illuminate\Support\Arr::flatten($allowedIncludes)));
+        $allowedFields   = array_values(array_filter(\Illuminate\Support\Arr::flatten($allowedFields)));
+
         return QueryBuilder::for($this->model)
-            ->allowedFilters(...$allowedFilters)
-            ->allowedSorts(...$allowedSorts)
-            ->allowedIncludes(...$allowedIncludes)
+            ->allowedFilters($allowedFilters)
+            ->allowedSorts($allowedSorts)
+            ->allowedIncludes($allowedIncludes)
             ->withTrashed($allowedTrashed)
-            ->allowedFields(...$allowedFields);
+            ->allowedFields($allowedFields);
     }
 
     /**
@@ -54,6 +60,14 @@ abstract class BaseRepository
     public function all(): Collection
     {
         return $this->model->all();
+    }
+
+    /**
+     * Tìm bản ghi theo ID (Alias tương thích ngược với chuẩn Eloquent find)
+     */
+    public function find(int $id, array $columns = ['*']): ?Model
+    {
+        return $this->model->find($id, $columns);
     }
 
     public function findById(int $id): ?Model

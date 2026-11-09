@@ -13,5 +13,9 @@ interface CategoryRepositoryInterface extends QueryableRepositoryInterface
     public function getCategories(): Collection;
 
     public function getActiveCategories(): Collection;
+    // public function getActiveCategories(): Collection;
+    // public function getActiveCategories(): Collection;
+    // public function getActiveCategories(): Collection;
+    // public function getActiveCategories(): Collection;
     public function bulkDelete(array $ids): int;
 }
