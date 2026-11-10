@@ -35,11 +35,11 @@ abstract class BaseRepository
         $allowedFields   = array_values(array_filter(\Illuminate\Support\Arr::flatten($allowedFields)));
 
         return QueryBuilder::for($this->model)
-            ->allowedFilters($allowedFilters)
-            ->allowedSorts($allowedSorts)
-            ->allowedIncludes($allowedIncludes)
+            ->allowedFilters(...$allowedFilters)
+            ->allowedSorts(...$allowedSorts)
+            ->allowedIncludes(...$allowedIncludes)
             ->withTrashed($allowedTrashed)
-            ->allowedFields($allowedFields);
+            ->allowedFields(...$allowedFields);
     }
 
     /**
