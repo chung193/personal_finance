@@ -1,0 +1,105 @@
+
+export const salaryFields = [
+    {
+        name: "salary",
+        label: "Lương",
+        type: "number",
+        description: "Nhập lương tháng",
+    },
+    {
+        name: "nightAllowance",
+        label: "Phụ cấp ca đêm",
+        type: "number",
+        description: "Nhập phụ cấp ca đêm",
+    },
+    {
+        name: "hazardousAllowance",
+        label: "Hỗ trợ độc hại | Mức hưởng theo QĐ: IV",
+        type: "number",
+        description: "Nhập hỗ trợ độc hại",
+    },
+    {
+        name: "mealAllowance",
+        label: "Phụ cấp ăn ca",
+        type: "number",
+        description: "Nhập phụ cấp ăn ca",
+    },
+    {
+        name: "parkingAllowance",
+        label: "Phụ cấp gửi xe",
+        type: "number",
+        description: "Nhập phụ cấp gửi xe",
+    },
+    {
+        name: "socialSecurityContribution",
+        label: "Mức đóng BHXH-BHYT",
+        type: "number",
+        description: "Nhập mức đóng BHXH-BHYT",
+    },
+    {
+        name: "healthInsuranceContribution",
+        label: "Trích đóng bảo hiểm (10,5%)",
+        type: "number",
+        description: "Nhập mức trích đóng bảo hiểm",
+    },
+    {
+        name: "taxableIncome",
+        label: "Thu nhập chịu thuế",
+        type: "number",
+        description: "Thu nhập chịu thuế",
+    },
+    {
+        name: "totalPersonalIncomeTaxDeductions",
+        label: "Tổng giảm trừ thuế TNCN",
+        type: "number",
+        description: "Tổng giảm trừ thuế TNCN",
+    },
+    {
+        name: "totalDay",
+        label: "Số công ngày thường",
+        type: "number",
+        description: "Nhập số công ngày thường",
+    },
+    {
+        name: "nightPay",
+        label: "Số công đêm",
+        type: "number",
+        description: "Nhập số công đêm",
+    },
+    {
+        name: "holidayWorkPay",
+        label: "Số công đi làm ngày lễ/tết",
+        type: "number",
+        description: "Nhập số công đi làm ngày lễ/tết",
+    },
+    {
+        name: "statutoryLeave",
+        label: "Số công nghỉ việc riêng có hưởng lương theo quy định",
+        type: "number",
+        description: "Nhập số công nghỉ việc riêng có hưởng lương",
+    },
+    {
+        name: "isTrial",
+        label: "Thử việc",
+        type: "checkbox",
+        description: "Bạn có đang trong thời gian thử việc không?",
+    },
+    {
+        name: "annualLeave",
+        label: "Số công ngày phép/nghỉ bù",
+        type: "number",
+        description: "Nhập số công ngày phép/nghỉ bù",
+    },
+    {
+        name: "holidayOffWorkPay",
+        label: "Số công nghỉ lễ/tết có hưởng lương",
+        type: "number",
+        description: "Nhập số công ngày lễ/tết có hưởng lương",
+    },
+    {
+        name: "insuranceContribution",
+        label: "Mức đóng BHXH-BHYT",
+        type: "number",
+        description: "Nhập mức đóng BHXH-BHYT",
+    },
+];
