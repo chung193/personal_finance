@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { salaryFieldGroups } from "../config/salaryFields";
 
@@ -21,7 +22,30 @@ const getMaxValue = (name, salaryData) => {
     return maxValues[name];
 };
 
+const parseCurrencyInput = (value) => {
+    if (!/^[\d,]*(?:\.\d*)?$/.test(value) || value.endsWith(".")) {
+        return null;
+    }
+
+    if (value === "") {
+        return 0;
+    }
+
+    const parsedValue = Number(value.replace(/,/g, ""));
+    return Number.isFinite(parsedValue) ? parsedValue : null;
+};
+
+const formatCurrencyInput = (value) => new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 20,
+}).format(value);
+
+const isValidCurrencyDraft = (value) => (
+    /^[\d,]*(?:\.\d*)?$/.test(value)
+);
+
 export default function SalaryForm({ salaryData, updateField, updateFields }) {
+    const [currencyDrafts, setCurrencyDrafts] = useState({});
+
     return (
         <div className="space-y-7">
             {salaryFieldGroups.map((group) => (
@@ -35,7 +59,7 @@ export default function SalaryForm({ salaryData, updateField, updateFields }) {
                         </p>
                     </div>
 
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid gap-4">
                         {group.fields.map((field) => (
                             <div key={field.name} className="space-y-1.5">
                                 <label
@@ -47,12 +71,35 @@ export default function SalaryForm({ salaryData, updateField, updateFields }) {
                                 <div className="relative">
                                     <Input
                                         id={field.name}
-                                        type="number"
-                                        min="0"
+                                        type={field.type === "currency" ? "text" : "number"}
+                                        inputMode={field.type === "currency" ? "decimal" : undefined}
+                                        min={field.type === "currency" ? undefined : "0"}
                                         max={getMaxValue(field.name, salaryData)}
                                         step={field.type === "days" ? "0.5" : "any"}
-                                        value={salaryData[field.name] ?? 0}
+                                        value={
+                                            field.type === "currency"
+                                                ? currencyDrafts[field.name] ??
+                                                    formatCurrencyInput(salaryData[field.name] ?? 0)
+                                                : salaryData[field.name] ?? 0
+                                        }
                                         onChange={(event) => {
+                                            if (field.type === "currency") {
+                                                const rawValue = event.target.value;
+                                                if (!isValidCurrencyDraft(rawValue)) {
+                                                    return;
+                                                }
+
+                                                setCurrencyDrafts((drafts) => ({
+                                                    ...drafts,
+                                                    [field.name]: rawValue,
+                                                }));
+                                                const parsedValue = parseCurrencyInput(rawValue);
+                                                if (parsedValue !== null) {
+                                                    updateField(field.name, parsedValue);
+                                                }
+                                                return;
+                                            }
+
                                             const value = event.target.value === ""
                                                 ? 0
                                                 : Number(event.target.value);
@@ -136,6 +183,15 @@ export default function SalaryForm({ salaryData, updateField, updateFields }) {
 
                                             updateField(field.name, boundedValue);
                                         }}
+                                        onBlur={() => {
+                                            if (field.type === "currency") {
+                                                setCurrencyDrafts((drafts) => {
+                                                    const nextDrafts = { ...drafts };
+                                                    delete nextDrafts[field.name];
+                                                    return nextDrafts;
+                                                });
+                                            }
+                                        }}
                                         className="h-10 pr-14 text-right tabular-nums"
                                     />
                                     <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-slate-400">
@@ -167,7 +223,7 @@ export default function SalaryForm({ salaryData, updateField, updateFields }) {
                                             Math.max(
                                                 0,
                                                 salaryData.holidayWorkPay -
-                                                    salaryData.trialHolidayWorkDays
+                                                salaryData.trialHolidayWorkDays
                                             )
                                         )}{" "}
                                         ngày
@@ -182,7 +238,7 @@ export default function SalaryForm({ salaryData, updateField, updateFields }) {
                                             Math.max(
                                                 0,
                                                 salaryData.holidayOffWorkPay -
-                                                    salaryData.trialHolidayOffDays
+                                                salaryData.trialHolidayOffDays
                                             )
                                         )}{" "}
                                         ngày
