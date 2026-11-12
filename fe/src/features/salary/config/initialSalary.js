@@ -13,10 +13,10 @@ export const initialSalary = {
     holidayWorkPay: 0,
 
     // Số ngày nghỉ có lương
-    annualLeave: 0,
+    annualLeave: 1,
 
     // Số công đêm
-    nightPay: 0,
+    nightPay: 10,
 
     // Số ngày nghỉ lễ, Tết
     holidayOffWorkPay: 0,
@@ -27,14 +27,14 @@ export const initialSalary = {
     // Phụ cấp ca đêm
     nightAllowance: 300000,
 
-    // Phụ cấp ăn ca
+    // Phụ cấp ăn ca bữa tối
     mealAllowance: 45000,
 
     // Phụ cấp gửi xe
-    parkingAllowance: 0,
+    parkingAllowance: 300000,
 
     // Hỗ trợ độc hại
-    hazardousAllowance: 0,
+    hazardousAllowance: 800000,
 
     // Mức đóng BHXH-BHYT
     insuranceContribution: 0,

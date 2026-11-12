@@ -8,7 +8,7 @@ export const salaryFields = [
     },
     {
         name: "nightAllowance",
-        label: "Phụ cấp ca đêm",
+        label: "Phụ cấp ca đêm /ca trực",
         type: "number",
         description: "Nhập phụ cấp ca đêm",
     },

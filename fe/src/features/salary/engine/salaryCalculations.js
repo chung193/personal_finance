@@ -24,22 +24,6 @@ export const salaryInputKeys = [
 // Danh sách công thức
 const formulas = [
     {
-        key: "actualWorkDays",
-
-        dependencies: [
-            "totalDay",
-            "annualLeave",
-        ],
-
-        calculate: (data) => {
-            return Math.max(
-                0,
-                data.totalDay - data.annualLeave
-            );
-        },
-    },
-
-    {
         key: "normalSalary",
         dependencies: [
             "salary",
@@ -55,12 +39,128 @@ const formulas = [
                 data.annualLeave -
                 data.holidayOffWorkPay;
 
-            return (
+            return Math.round(
                 (data.salary / data.totalDay) *
                 Math.max(0, payableDays)
             );
         },
     },
+
+    {
+        key: "nightMoney",
+        dependencies: [
+            "nightAllowance",
+            "nightPay",
+        ],
+        calculate: (data) => {
+            if (data.nightPay <= 0) return 0;
+
+            const nightMoney =
+                data.nightPay * data.nightAllowance;
+
+            return Math.round(nightMoney);
+        }
+    },
+
+    {
+        key: "offSalary", // lương ngày nghỉ phép/ nghỉ bù
+        dependencies: [
+            "salary",
+            "annualLeave",
+        ],
+        calculate: (data) => {
+            if (data.annualLeave === 0) return 0;
+
+            const offSalary =
+                (data.salary / data.totalDay) * data.annualLeave;
+
+            return Math.round(offSalary);
+        }
+    },
+
+    {
+        key: "hazardousMoney", // Hỗ trợ độc hại
+        dependencies: [
+            "hazardousAllowance",
+            "annualLeave",
+            "totalDay",
+        ],
+        calculate: (data) => {
+            if (data.annualLeave <= 0) return data.hazardousAllowance;
+            const hazardousMoney =
+                (data.hazardousAllowance / data.totalDay) * (data.totalDay - data.annualLeave);
+            return Math.round(hazardousMoney);
+        },
+    },
+
+    {
+        key: "mealMoney", // Hỗ trợ ăn ca
+        dependencies: [
+            "mealAllowance",
+            "annualLeave",
+            "totalDay",
+        ],
+        calculate: (data) => {
+            const mealMoney =
+                (data.mealAllowance * data.nightPay);
+            return Math.round(mealMoney);
+        },
+    },
+
+    {
+        key: "parkingMoney", // Hỗ trợ gửi xe
+        dependencies: [
+            "parkingAllowance",
+            "annualLeave",
+            "totalDay",
+        ],
+        calculate: (data) => {
+            if (data.annualLeave === 0) return data.parkingAllowance;
+            const parkingMoney =
+                (data.parkingAllowance / data.totalDay) * (data.totalDay - data.annualLeave);
+            return Math.round(parkingMoney);
+        },
+    },
+
+    {
+        key: "totalMonthMoney", // Tổng tiền chưa trừ thuế các thứ
+        dependencies: [
+            "parkingMoney",
+            "hazardousMoney",
+            "offSalary",
+            "nightMoney",
+            "normalSalary",
+        ],
+        calculate: (data) => {
+            const totalMonthMoney =
+                data.parkingMoney
+                + data.hazardousMoney
+                + data.offSalary
+                + data.nightMoney
+                + data.normalSalary
+                + data.mealMoney;
+            return Math.round(totalMonthMoney);
+        },
+    },
+
+    // AI viết
+    {
+        key: "actualWorkDays",
+
+        dependencies: [
+            "totalDay",
+            "annualLeave",
+        ],
+
+        calculate: (data) => {
+            return Math.max(
+                0,
+                data.totalDay - data.annualLeave
+            );
+        },
+    },
+
+
 
     {
         key: "calculatedNightAllowance",

@@ -61,7 +61,7 @@ export const salaryTableSections = [
         columnTitle: "Thành tiền",
         rows: [
             { id: "8", label: "Lương ngày thường", field: "normalSalary" },
-            { id: "9", label: "Lương ngày phép/nghỉ bù", field: "salary" },
+            { id: "9", label: "Lương ngày phép/nghỉ bù", field: "offSalary" },
             { id: "10", label: "Lương nghỉ Lễ/Tết", field: "salary" },
             { id: "11", label: "Lương đi làm ngày Lễ/Tết", field: "salary" },
             {
@@ -69,16 +69,16 @@ export const salaryTableSections = [
                 label: "Lương nghỉ việc riêng có hưởng lương theo QĐ Công ty (Hiếu, hỷ,...)",
                 field: "salary",
             },
-            { id: "13", label: "Hỗ trợ ăn ca", field: "mealAllowance" },
-            { id: "14", label: "Hỗ trợ gửi xe", field: "parkingAllowance" },
+            { id: "13", label: "Hỗ trợ ăn ca", field: "mealMoney" },
+            { id: "14", label: "Hỗ trợ gửi xe", field: "parkingMoney" },
             {
                 id: "15",
                 label: "Hỗ trợ nặng nhọc độc hại | Mức hưởng theo QĐ: IV",
-                field: "hazardousAllowance",
+                field: "hazardousMoney",
             },
-            { id: "16", label: "Phụ cấp ca đêm", field: "nightAllowance" },
+            { id: "16", label: "Phụ cấp ca đêm", field: "nightMoney" },
             { id: "17", label: "Lương điều chỉnh / Khác", field: "salary" },
-            { id: "18", label: "Tổng lương tháng", field: "salary" },
+            { id: "18", label: "Tổng lương tháng", field: "totalMonthMoney" },
         ],
     },
     {

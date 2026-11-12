@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/table";
 
 import { salaryTableSections } from "../config/salaryTable";
+import { formatMoney } from "../utils/formatMoney";
 
 export default function SalaryTable({
     salaryData,
@@ -105,7 +106,7 @@ export default function SalaryTable({
                                                     </TableCell>
 
                                                     <TableCell>
-                                                        {getValue(subRow.field)}
+                                                        {formatMoney(getValue(subRow.field))}
                                                     </TableCell>
                                                 </TableRow>
                                             ))}
@@ -131,7 +132,7 @@ export default function SalaryTable({
                                         </TableCell>
 
                                         <TableCell>
-                                            {getValue(row.field)}
+                                            {formatMoney(getValue(row.field))}
                                         </TableCell>
                                     </TableRow>
                                 );
