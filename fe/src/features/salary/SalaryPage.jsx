@@ -8,6 +8,7 @@ export default function SalaryPage() {
     const {
         salaryData,
         updateField,
+        calculatedSalary,
         resetSalary,
     } = useSalary();
 
@@ -21,7 +22,10 @@ export default function SalaryPage() {
             </div>
 
             <div className="lg:col-span-5">
-                <SalaryTable salaryData={salaryData} />
+                <SalaryTable
+                    salaryData={salaryData}
+                    calculatedSalary={calculatedSalary}
+                />
 
                 <button
                     type="button"

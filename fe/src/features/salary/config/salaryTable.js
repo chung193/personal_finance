@@ -60,7 +60,7 @@ export const salaryTableSections = [
         title: "Tiền lương",
         columnTitle: "Thành tiền",
         rows: [
-            { id: "8", label: "Lương ngày thường", field: "salary" },
+            { id: "8", label: "Lương ngày thường", field: "normalSalary" },
             { id: "9", label: "Lương ngày phép/nghỉ bù", field: "salary" },
             { id: "10", label: "Lương nghỉ Lễ/Tết", field: "salary" },
             { id: "11", label: "Lương đi làm ngày Lễ/Tết", field: "salary" },

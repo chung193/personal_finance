@@ -40,6 +40,29 @@ const formulas = [
     },
 
     {
+        key: "normalSalary",
+        dependencies: [
+            "salary",
+            "totalDay",
+            "annualLeave",
+            "holidayOffWorkPay",
+        ],
+        calculate: (data) => {
+            if (data.totalDay <= 0) return 0;
+
+            const payableDays =
+                data.totalDay -
+                data.annualLeave -
+                data.holidayOffWorkPay;
+
+            return (
+                (data.salary / data.totalDay) *
+                Math.max(0, payableDays)
+            );
+        },
+    },
+
+    {
         key: "calculatedNightAllowance",
 
         dependencies: [

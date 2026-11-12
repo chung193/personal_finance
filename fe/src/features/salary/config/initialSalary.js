@@ -48,6 +48,9 @@ export const initialSalary = {
     // Thu nhập chịu thuế
     taxableIncome: 0,
 
+    // số người phụ thuộc
+    numberOfDependents: 0,
+
     // Tổng giảm trừ thuế TNCN
     totalPersonalIncomeTaxDeductions: 0,
 };

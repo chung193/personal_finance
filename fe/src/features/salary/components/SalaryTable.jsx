@@ -1,4 +1,6 @@
 
+import { Fragment } from "react";
+
 import {
     Table,
     TableHeader,
@@ -10,11 +12,17 @@ import {
 
 import { salaryTableSections } from "../config/salaryTable";
 
-export default function SalaryTable({ salaryData }) {
+export default function SalaryTable({
+    salaryData,
+    calculatedSalary = {},
+}) {
+    // Nhận field hoặc object có field
     const getValue = (field) => {
-        const value = salaryData?.[field];
-
-        return value ?? "-";
+        return (
+            calculatedSalary?.[field] ??
+            salaryData?.[field] ??
+            0
+        );
     };
 
     return (
@@ -30,8 +38,9 @@ export default function SalaryTable({ salaryData }) {
 
                 <TableBody>
                     {salaryTableSections.map((section) => (
-                        <>
-                            <TableRow key={`section-${section.code}`} className="bg-muted">
+                        <Fragment key={section.code}>
+                            {/* Tiêu đề section */}
+                            <TableRow className="bg-muted">
                                 <TableCell className="font-bold">
                                     {section.code}
                                 </TableCell>
@@ -46,12 +55,17 @@ export default function SalaryTable({ salaryData }) {
                             </TableRow>
 
                             {section.rows.map((row) => {
-                                // Dòng tiêu đề nhóm: Thuế TNCN, Bảo hiểm xã hội
+                                // Dòng tiêu đề nhóm
                                 if (row.type === "group") {
                                     return (
-                                        <TableRow key={`${section.code}-${row.id}-${row.label}`}>
+                                        <TableRow
+                                            key={`${section.code}-${row.id}-${row.label}`}
+                                        >
                                             <TableCell>{row.id}</TableCell>
-                                            <TableCell colSpan={2} className="font-medium">
+                                            <TableCell
+                                                colSpan={2}
+                                                className="font-medium"
+                                            >
                                                 {row.label}
                                             </TableCell>
                                             <TableCell />
@@ -62,9 +76,13 @@ export default function SalaryTable({ salaryData }) {
                                 // Dòng có phân loại chính thức / thử việc
                                 if (row.subRows) {
                                     return (
-                                        <>
+                                        <Fragment
+                                            key={`${section.code}-${row.id}`}
+                                        >
                                             {row.subRows.map((subRow, index) => (
-                                                <TableRow key={`${row.id}-${index}`}>
+                                                <TableRow
+                                                    key={`${section.code}-${row.id}-${index}`}
+                                                >
                                                     {index === 0 && (
                                                         <>
                                                             <TableCell
@@ -82,25 +100,31 @@ export default function SalaryTable({ salaryData }) {
                                                         </>
                                                     )}
 
-                                                    <TableCell>{subRow.label}</TableCell>
+                                                    <TableCell>
+                                                        {subRow.label}
+                                                    </TableCell>
 
                                                     <TableCell>
                                                         {getValue(subRow.field)}
                                                     </TableCell>
                                                 </TableRow>
                                             ))}
-                                        </>
+                                        </Fragment>
                                     );
                                 }
 
                                 // Dòng thông thường
                                 return (
-                                    <TableRow key={`${section.code}-${row.id}`}>
+                                    <TableRow
+                                        key={`${section.code}-${row.id}`}
+                                    >
                                         <TableCell>{row.id}</TableCell>
 
                                         <TableCell
                                             colSpan={2}
-                                            className={`font-medium ${row.multiline ? "whitespace-pre-line" : ""
+                                            className={`font-medium ${row.multiline
+                                                ? "whitespace-pre-line"
+                                                : ""
                                                 }`}
                                         >
                                             {row.label}
@@ -112,7 +136,7 @@ export default function SalaryTable({ salaryData }) {
                                     </TableRow>
                                 );
                             })}
-                        </>
+                        </Fragment>
                     ))}
                 </TableBody>
             </Table>
