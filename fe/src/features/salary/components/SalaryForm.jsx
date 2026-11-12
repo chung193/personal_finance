@@ -8,7 +8,7 @@ import {
     FieldGroup,
 } from "@/components/ui/field";
 
-import { salaryFields } from "../config/salary-fields";
+import { salaryFields } from "../config/salaryFields";
 
 export default function SalaryForm({ salaryData, updateField }) {
     return (

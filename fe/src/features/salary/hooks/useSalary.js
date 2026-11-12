@@ -1,7 +1,7 @@
 
 import { useReducer } from "react";
 
-import { initialSalary } from "../config/salaryFields";
+import { initialSalary } from "../config/initialSalary";
 import { salaryEngine } from "../engine/salaryCalculations";
 
 const initialState = {

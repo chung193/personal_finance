@@ -16,7 +16,7 @@ export const initialSalary = {
     annualLeave: 0,
 
     // Số công đêm
-    nightPay: 9,
+    nightPay: 0,
 
     // Số ngày nghỉ lễ, Tết
     holidayOffWorkPay: 0,
@@ -25,10 +25,10 @@ export const initialSalary = {
     statutoryLeave: 0,
 
     // Phụ cấp ca đêm
-    nightAllowance: 0,
+    nightAllowance: 300000,
 
     // Phụ cấp ăn ca
-    mealAllowance: 0,
+    mealAllowance: 45000,
 
     // Phụ cấp gửi xe
     parkingAllowance: 0,
