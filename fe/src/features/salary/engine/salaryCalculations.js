@@ -1,47 +1,170 @@
 
 import { createCalculationEngine } from "./calculationEngine";
 
+const TRIAL_PAY_RATE = 0.85;
+
 export const salaryInputKeys = [
-    "isTrial",
     "salary",
     "totalDay",
+    "normalDays",
+    "trialDays",
     "holidayWorkPay",
+    "trialHolidayWorkDays",
     "annualLeave",
     "nightPay",
     "holidayOffWorkPay",
+    "trialHolidayOffDays",
     "statutoryLeave",
     "nightAllowance",
     "mealAllowance",
     "parkingAllowance",
     "hazardousAllowance",
-    "insuranceContribution",
-    "socialSecurityContribution",
     "healthInsuranceContribution",
-    "taxableIncome",
     "totalPersonalIncomeTaxDeductions",
+    "numberOfDependents",
+    "otherDeductions",
+    "otherAdditions",
+    "insuranceSalaryBase",
 ];
 
 // Danh sách công thức
 const formulas = [
     {
-        key: "normalSalary",
+        key: "officialNormalDays",
+        dependencies: [
+            "normalDays",
+            "trialDays",
+        ],
+        calculate: (data) => {
+            const trialDays = Math.min(
+                Math.max(data.trialDays, 0),
+                Math.max(data.normalDays, 0)
+            );
+            return Math.max(0, data.normalDays - trialDays);
+        },
+    },
+
+    {
+        key: "officialHolidayWorkDays",
+        dependencies: [
+            "holidayWorkPay",
+            "trialHolidayWorkDays",
+        ],
+        calculate: (data) => {
+            const trialHolidayWorkDays = Math.min(
+                Math.max(data.trialHolidayWorkDays, 0),
+                Math.max(data.holidayWorkPay, 0)
+            );
+            return Math.max(0, data.holidayWorkPay - trialHolidayWorkDays);
+        },
+    },
+
+    {
+        key: "officialHolidayOffDays",
+        dependencies: [
+            "holidayOffWorkPay",
+            "trialHolidayOffDays",
+        ],
+        calculate: (data) => {
+            const trialHolidayOffDays = Math.min(
+                Math.max(data.trialHolidayOffDays, 0),
+                Math.max(data.holidayOffWorkPay, 0)
+            );
+            return Math.max(0, data.holidayOffWorkPay - trialHolidayOffDays);
+        },
+    },
+
+    {
+        key: "probationSalary",
         dependencies: [
             "salary",
             "totalDay",
-            "annualLeave",
-            "holidayOffWorkPay",
+            "normalDays",
+            "trialDays",
         ],
         calculate: (data) => {
             if (data.totalDay <= 0) return 0;
 
-            const payableDays =
-                data.totalDay -
-                data.annualLeave -
-                data.holidayOffWorkPay;
+            const trialDays = Math.min(
+                Math.max(data.trialDays, 0),
+                Math.max(data.normalDays, 0)
+            );
+            return Math.round(
+                (data.salary / data.totalDay) * trialDays * TRIAL_PAY_RATE
+            );
+        },
+    },
+
+    {
+        key: "normalSalary",
+        dependencies: [
+            "salary",
+            "totalDay",
+            "officialNormalDays",
+        ],
+        calculate: (data) => {
+            if (data.totalDay <= 0) return 0;
+            return Math.round(
+                (data.salary / data.totalDay) * data.officialNormalDays
+            );
+        },
+    },
+
+    {
+        key: "holidayWorkSalary",
+        dependencies: [
+            "salary",
+            "totalDay",
+            "holidayWorkPay",
+            "trialHolidayWorkDays",
+        ],
+        calculate: (data) => {
+            if (data.totalDay <= 0) return 0;
+
+            const trialHolidayWorkDays = Math.min(
+                Math.max(data.trialHolidayWorkDays, 0),
+                data.holidayWorkPay
+            );
+            const officialHolidayWorkDays =
+                Math.max(0, data.holidayWorkPay - trialHolidayWorkDays);
+            const dayRate = data.salary / data.totalDay;
 
             return Math.round(
-                (data.salary / data.totalDay) *
-                Math.max(0, payableDays)
+                dayRate *
+                3 *
+                (
+                    trialHolidayWorkDays * TRIAL_PAY_RATE +
+                    officialHolidayWorkDays
+                )
+            );
+        },
+    },
+
+    {
+        key: "holidayOffSalary",
+        dependencies: [
+            "salary",
+            "totalDay",
+            "holidayOffWorkPay",
+            "trialHolidayOffDays",
+        ],
+        calculate: (data) => {
+            if (data.totalDay <= 0) return 0;
+
+            const trialHolidayOffDays = Math.min(
+                Math.max(data.trialHolidayOffDays, 0),
+                data.holidayOffWorkPay
+            );
+            const officialHolidayOffDays =
+                Math.max(0, data.holidayOffWorkPay - trialHolidayOffDays);
+            const dayRate = data.salary / data.totalDay;
+
+            return Math.round(
+                dayRate *
+                (
+                    trialHolidayOffDays * TRIAL_PAY_RATE +
+                    officialHolidayOffDays
+                )
             );
         },
     },
@@ -63,22 +186,6 @@ const formulas = [
     },
 
     {
-        key: "offSalary", // lương ngày nghỉ phép/ nghỉ bù
-        dependencies: [
-            "salary",
-            "annualLeave",
-        ],
-        calculate: (data) => {
-            if (data.annualLeave === 0) return 0;
-
-            const offSalary =
-                (data.salary / data.totalDay) * data.annualLeave;
-
-            return Math.round(offSalary);
-        }
-    },
-
-    {
         key: "hazardousMoney", // Hỗ trợ độc hại
         dependencies: [
             "hazardousAllowance",
@@ -86,6 +193,7 @@ const formulas = [
             "totalDay",
         ],
         calculate: (data) => {
+            if (data.totalDay <= 0) return 0;
             if (data.annualLeave <= 0) return data.hazardousAllowance;
             const hazardousMoney =
                 (data.hazardousAllowance / data.totalDay) * (data.totalDay - data.annualLeave);
@@ -99,6 +207,7 @@ const formulas = [
             "mealAllowance",
             "annualLeave",
             "totalDay",
+            "nightPay",
         ],
         calculate: (data) => {
             const mealMoney =
@@ -115,6 +224,7 @@ const formulas = [
             "totalDay",
         ],
         calculate: (data) => {
+            if (data.totalDay <= 0) return 0;
             if (data.annualLeave === 0) return data.parkingAllowance;
             const parkingMoney =
                 (data.parkingAllowance / data.totalDay) * (data.totalDay - data.annualLeave);
@@ -123,19 +233,24 @@ const formulas = [
     },
 
     {
-        key: "totalMonthMoney", // Tổng tiền chưa trừ thuế các thứ
+        key: "totalMonthMoney", // Tổng tiền tháng (lương + phụ cấp)
         dependencies: [
             "parkingMoney",
             "hazardousMoney",
-            "offSalary",
+            "probationSalary",
+            "holidayWorkSalary",
+            "holidayOffSalary",
             "nightMoney",
+            "mealMoney",
             "normalSalary",
         ],
         calculate: (data) => {
             const totalMonthMoney =
                 data.parkingMoney
                 + data.hazardousMoney
-                + data.offSalary
+                + data.probationSalary
+                + data.holidayWorkSalary
+                + data.holidayOffSalary
                 + data.nightMoney
                 + data.normalSalary
                 + data.mealMoney;
@@ -143,102 +258,115 @@ const formulas = [
         },
     },
 
-    // AI viết
     {
-        key: "actualWorkDays",
-
+        key: "taxableIncomeMoney", // Tổng tiền chưa trừ thuế các thứ
         dependencies: [
-            "totalDay",
-            "annualLeave",
+            "parkingMoney",
+            "probationSalary",
+            "holidayWorkSalary",
+            "holidayOffSalary",
+            "normalSalary",
         ],
-
         calculate: (data) => {
-            return Math.max(
-                0,
-                data.totalDay - data.annualLeave
-            );
-        },
-    },
-
-
-
-    {
-        key: "calculatedNightAllowance",
-
-        dependencies: [
-            "actualWorkDays",
-            "nightPay",
-            "totalDay",
-            "nightAllowance",
-        ],
-
-        calculate: (data) => {
-            if (data.totalDay <= 0) return 0;
-
-            const actualNightDays = Math.min(
-                data.nightPay,
-                data.actualWorkDays
-            );
-
-            return (
-                data.nightAllowance *
-                actualNightDays /
-                data.totalDay
-            );
+            const taxableIncomeMoney =
+                data.normalSalary
+                + data.probationSalary
+                + data.holidayWorkSalary
+                + data.holidayOffSalary
+                + data.parkingMoney
+            return Math.round(taxableIncomeMoney);
         },
     },
 
     {
-        key: "totalIncome",
-
+        key: "taxableIncome", // Thu nhập chịu thuế
         dependencies: [
-            "salary",
-            "calculatedNightAllowance",
-            "mealAllowance",
-            "parkingAllowance",
-            "hazardousAllowance",
-        ],
-
-        calculate: (data) => {
-            return (
-                data.salary +
-                data.calculatedNightAllowance +
-                data.mealAllowance +
-                data.parkingAllowance +
-                data.hazardousAllowance
-            );
-        },
-    },
-
-    {
-        key: "calculatedTaxableIncome",
-
-        dependencies: [
-            "totalIncome",
+            "taxableIncomeMoney",
             "totalPersonalIncomeTaxDeductions",
+            "healthInsuranceContributionMoney",
         ],
-
         calculate: (data) => {
-            return Math.max(
-                0,
-                data.totalIncome -
-                data.totalPersonalIncomeTaxDeductions
-            );
+            const taxableIncome =
+                data.taxableIncomeMoney
+                - data.totalPersonalIncomeTaxDeductions
+                - data.healthInsuranceContributionMoney;
+            return Math.max(0, Math.round(taxableIncome));
         },
     },
+
+    {
+        key: "tax", // Thuế TNCN
+        dependencies: [
+            "taxableIncome",
+        ],
+        calculate: (data) => {
+            const tax =
+                (data.taxableIncome / 100) * 5;
+            return Math.round(tax);
+        },
+    },
+
+
+    {
+        key: "insuranceContribution", // Thuế TNCN
+        dependencies: [
+            "insuranceSalaryBase",
+        ],
+        calculate: (data) => {
+            const insuranceContribution = data.insuranceSalaryBase;
+            return Math.round(insuranceContribution);
+        },
+    },
+    {
+        key: "socialSecurityContribution", // Thuế TNCN
+        dependencies: [
+            "insuranceSalaryBase",
+        ],
+        calculate: (data) => {
+            const socialSecurityContribution = data.insuranceSalaryBase;
+            return Math.round(socialSecurityContribution);
+        },
+    },
+
+    {
+        key: "healthInsuranceContributionMoney", // Thuế TNCN
+        dependencies: [
+            "insuranceSalaryBase",
+            "healthInsuranceContribution",
+        ],
+        calculate: (data) => {
+            const healthInsuranceContributionMoney =
+                (data.insuranceSalaryBase / 100) * data.healthInsuranceContribution;
+            return Math.round(healthInsuranceContributionMoney);
+        },
+    },
+
+    {
+        key: "totalTaxMoney", // Thuế TNCN
+        dependencies: [
+            "tax",
+            "healthInsuranceContributionMoney"
+        ],
+        calculate: (data) => {
+            return Math.round(data.tax + data.healthInsuranceContributionMoney);
+        },
+    },
+
 
     {
         key: "netSalary",
 
         dependencies: [
-            "totalIncome",
-            "calculatedTaxableIncome",
+            "totalMonthMoney",
+            "totalTaxMoney",
+            "otherDeductions",
+            "otherAdditions",
         ],
 
         calculate: (data) => {
-            return (
-                data.totalIncome -
-                data.calculatedTaxableIncome
+            return Math.round(
+                data.totalMonthMoney -
+                data.totalTaxMoney - data.otherDeductions + data.otherAdditions
             );
         },
     },

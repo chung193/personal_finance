@@ -7,52 +7,32 @@ export const salaryTableSections = [
         rows: [
             {
                 id: "1",
-                label: "Số công ngày thường",
+                label: "Ngày công bình thường (không phải ngày lễ)",
                 subRows: [
-                    { label: "Chính thức", field: "totalDay" },
-                    { label: "Thử việc", field: "totalDay" },
+                    { label: "Chính thức", field: "officialNormalDays" },
+                    { label: "Thử việc", field: "trialDays" },
                 ],
             },
-            {
-                id: "2",
-                label: "Số công nghỉ phép/nghỉ bù",
-                field: "annualLeave",
-            },
+            { id: "2", label: "Tổng ngày công chuẩn", field: "totalDay" },
             {
                 id: "3",
-                label: "Số công nghỉ Lễ/Tết có hưởng lương",
+                label: "Ngày đi làm lễ/Tết",
                 subRows: [
-                    { label: "Chính thức", field: "holidayOffWorkPay" },
-                    { label: "Thử việc", field: "holidayOffWorkPay" },
+                    { label: "Chính thức", field: "officialHolidayWorkDays" },
+                    { label: "Thử việc", field: "trialHolidayWorkDays" },
                 ],
             },
             {
                 id: "4",
-                label: "Số công đi làm ngày Lễ/Tết",
+                label: "Ngày nghỉ lễ/Tết hưởng lương",
                 subRows: [
-                    { label: "Chính thức", field: "holidayWorkPay" },
-                    { label: "Thử việc", field: "holidayWorkPay" },
+                    { label: "Chính thức", field: "officialHolidayOffDays" },
+                    { label: "Thử việc", field: "trialHolidayOffDays" },
                 ],
             },
-            {
-                id: "5",
-                label:
-                    "Số công nghỉ việc riêng có hưởng lương theo QĐ Công ty (Hiếu, hỷ,...); nghỉ chế độ khác.",
-                subRows: [
-                    { label: "Chính thức", field: "statutoryLeave" },
-                    { label: "Thử việc", field: "statutoryLeave" },
-                ],
-            },
-            {
-                id: "6",
-                label: "Số công đêm",
-                field: "nightPay",
-            },
-            {
-                id: "7",
-                label: "Tổng công (7=1+2+3+4+5)",
-                field: "totalDay",
-            },
+            { id: "5", label: "Nghỉ phép/nghỉ bù", field: "annualLeave" },
+            { id: "6", label: "Nghỉ việc riêng hưởng lương", field: "statutoryLeave" },
+            { id: "7", label: "Số ca đêm", field: "nightPay" },
         ],
     },
     {
@@ -60,25 +40,19 @@ export const salaryTableSections = [
         title: "Tiền lương",
         columnTitle: "Thành tiền",
         rows: [
-            { id: "8", label: "Lương ngày thường", field: "normalSalary" },
-            { id: "9", label: "Lương ngày phép/nghỉ bù", field: "offSalary" },
-            { id: "10", label: "Lương nghỉ Lễ/Tết", field: "salary" },
-            { id: "11", label: "Lương đi làm ngày Lễ/Tết", field: "salary" },
+            { id: "8", label: "Lương chính thức", field: "normalSalary" },
+            { id: "9", label: "Lương ngày thường thử việc (85%)", field: "probationSalary" },
+            { id: "10", label: "Đi làm lễ/Tết (tổng 3 lần lương)", field: "holidayWorkSalary" },
+            { id: "11", label: "Nghỉ lễ/Tết hưởng lương", field: "holidayOffSalary" },
+            { id: "12", label: "Hỗ trợ ăn ca", field: "mealMoney" },
+            { id: "13", label: "Hỗ trợ gửi xe", field: "parkingMoney" },
             {
-                id: "12",
-                label: "Lương nghỉ việc riêng có hưởng lương theo QĐ Công ty (Hiếu, hỷ,...)",
-                field: "salary",
-            },
-            { id: "13", label: "Hỗ trợ ăn ca", field: "mealMoney" },
-            { id: "14", label: "Hỗ trợ gửi xe", field: "parkingMoney" },
-            {
-                id: "15",
+                id: "14",
                 label: "Hỗ trợ nặng nhọc độc hại | Mức hưởng theo QĐ: IV",
                 field: "hazardousMoney",
             },
-            { id: "16", label: "Phụ cấp ca đêm", field: "nightMoney" },
-            { id: "17", label: "Lương điều chỉnh / Khác", field: "salary" },
-            { id: "18", label: "Tổng lương tháng", field: "totalMonthMoney" },
+            { id: "15", label: "Phụ cấp ca đêm", field: "nightMoney" },
+            { id: "16", label: "Tổng lương tháng", field: "totalMonthMoney" },
         ],
     },
     {
@@ -94,12 +68,12 @@ export const salaryTableSections = [
             {
                 id: "18",
                 label: "Thu nhập tính thuế",
-                field: "salary",
+                field: "taxableIncomeMoney",
             },
             {
                 id: "19",
                 label: "Số người phụ thuộc",
-                field: "salary",
+                field: "numberOfDependents",
             },
             {
                 id: "20",
@@ -113,14 +87,8 @@ export const salaryTableSections = [
             },
             {
                 id: "22",
-                label: `Trừ thuế thu nhập cá nhân tháng
-
-Mức thuế:
-+ NS thử việc: 10% Thu nhập chịu thuế
-+ NS nghỉ việc: 10% Thu nhập tính thuế
-+ NS ký Hợp đồng lao động: Theo biểu luỹ tiến`,
-                field: "salary",
-                multiline: true,
+                label: "Thuế thu nhập cá nhân (ước tính theo tỷ lệ 5%)",
+                field: "tax",
             },
             {
                 id: "*",
@@ -140,27 +108,27 @@ Mức thuế:
             {
                 id: "25",
                 label: "Trích đóng bảo hiểm (10,5%)",
-                field: "healthInsuranceContribution",
+                field: "healthInsuranceContributionMoney",
             },
             {
                 id: "26",
                 label: "Tổng các khoản giảm trừ (26=22+25)",
-                field: "salary",
+                field: "totalTaxMoney",
             },
             {
                 id: "27",
                 label: "Khấu trừ khác",
-                field: "salary",
+                field: "otherDeductions",
             },
             {
                 id: "28",
                 label: "Bổ sung khác",
-                field: "salary",
+                field: "otherAdditions",
             },
             {
                 id: "29",
                 label: "Thực lĩnh (29=18-26-27+28)",
-                field: "salary",
+                field: "netSalary",
             },
         ],
     },

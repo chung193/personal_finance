@@ -1,25 +1,30 @@
 
 export const initialSalary = {
-    // Có đang thử việc không?
-    isTrial: false,
-
     // Lương cứng
     salary: 24000000,
 
     // Tổng công tháng
     totalDay: 19,
 
+    // Số ngày công thường, không bao gồm ngày lễ
+    normalDays: 19,
+
+    // Số ngày công thường trong thời gian thử việc
+    trialDays: 0,
+
     // Số công ngày lễ
     holidayWorkPay: 0,
+    trialHolidayWorkDays: 0,
 
     // Số ngày nghỉ có lương
     annualLeave: 1,
 
-    // Số công đêm
-    nightPay: 10,
-
     // Số ngày nghỉ lễ, Tết
     holidayOffWorkPay: 0,
+    trialHolidayOffDays: 0,
+
+    // Số công đêm
+    nightPay: 10,
 
     // Nghỉ hưởng lương theo quy định
     statutoryLeave: 0,
@@ -36,21 +41,19 @@ export const initialSalary = {
     // Hỗ trợ độc hại
     hazardousAllowance: 800000,
 
-    // Mức đóng BHXH-BHYT
-    insuranceContribution: 0,
-
-    // Mức đóng BHTN-BNN
-    socialSecurityContribution: 0,
+    // Lương làm căn cứ đóng bảo hiểm
+    insuranceSalaryBase: 24000000,
 
     // Trích đóng bảo hiểm (10,5%)
-    healthInsuranceContribution: 0,
-
-    // Thu nhập chịu thuế
-    taxableIncome: 0,
+    healthInsuranceContribution: 10.5,
 
     // số người phụ thuộc
     numberOfDependents: 0,
 
-    // Tổng giảm trừ thuế TNCN
-    totalPersonalIncomeTaxDeductions: 0,
+    // Tổng giảm trừ thuế TNCN (mặc định gồm giảm trừ bản thân)
+    totalPersonalIncomeTaxDeductions: 15500000,
+
+    // khấu trừ khác, bổ xung khác
+    otherDeductions: 0,
+    otherAdditions: 0,
 };
