@@ -5,39 +5,71 @@ namespace App\Infrastructure\Persistence\Repositories;
 use App\Domain\Entities\WalletEntity;
 use App\Domain\Repositories\WalletRepositoryInterface;
 use App\Infrastructure\Persistence\Models\Wallet;
-use App\Domain\ValueObjects\Email;
+use Illuminate\Database\Eloquent\Collection;
+use Spatie\QueryBuilder\AllowedFilter;
 
-class EloquentWalletRepository implements WalletRepositoryInterface
+class EloquentWalletRepository extends QueryableRepository implements WalletRepositoryInterface
 {
-    public function save(WalletEntity $Wallet): WalletEntity
+    /**
+     * Specify Model class name
+     */
+    protected function model(): string
     {
-        $model = Wallet::create([
-            'name' => $Wallet->name,
-            'email' => $Wallet->email->getValue(),
-            'password' => $Wallet->password,
-        ]);
-
-        return new WalletEntity(
-            id: $model->id,
-            name: $model->name,
-            email: new Email($model->email),
-            password: $model->password
-        );
+        return Wallet::class;
     }
 
-    public function findByEmail(string $email): ?WalletEntity
+    /**
+     * Return All Wallets
+     */
+    public function getWallets(): Collection
     {
-        $model = Wallet::where('email', $email)->first();
+        return $this->getFiltered();
+    }
 
-        if (!$model) {
-            return null;
-        }
+    public function getActiveWallets(): Collection
+    {
+        return $this->model->whereNotNull('is_active')->get();
+    }
 
-        return new WalletEntity(
-            id: $model->id,
-            name: $model->name,
-            email: new Email($model->email),
-            password: $model->password
-        );
+    /**
+     * Get allowed filters for this repository.
+     */
+    public function getAllowedFilters(): array
+    {
+        return [
+            AllowedFilter::exact('id'),
+            'name',
+        ];
+    }
+
+    /**
+     * Get allowed sorts for this repository.
+     */
+    public function getAllowedSorts(): array
+    {
+        return ['id', 'name', 'created_at', 'updated_at'];
+    }
+
+    /**
+     * Get allowed includes for this repository.
+     */
+    public function getAllowedIncludes(): array
+    {
+        // Add any relationships you want to allow including
+        // For example: 'posts', 'comments', etc.
+        return ['parent'];
+    }
+
+    /**
+     * Get allowed fields for this repository.
+     */
+    public function getAllowedFields(): array
+    {
+        return ['id', 'name'];
+    }
+
+    public function bulkDelete(array $ids): int
+    {
+        return $this->model->whereIn('id', $ids)->delete();
     }
 }

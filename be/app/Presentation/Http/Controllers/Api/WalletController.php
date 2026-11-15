@@ -6,14 +6,19 @@ use App\Presentation\Http\Requests\StoreWalletRequest;
 use App\Presentation\Http\Requests\UpdateWalletRequest;
 use App\Infrastructure\Persistence\Models\Wallet;
 use App\Presentation\Http\Controllers\Api\BaseController as Controller;
+use App\Application\Services\WalletService;
+use App\Domain\Contracts\WalletServiceInterface;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use App\Presentation\Http\Resources\WalletResource;
 
 class WalletController extends Controller
 {
     /**
-     * CategoryController constructor.
+     * WalletController constructor.
      */
     public function __construct(
-        protected readonly CategoryServiceInterface $categoryService
+        protected readonly WalletServiceInterface $walletService
     ) {}
 
     /**
@@ -21,9 +26,9 @@ class WalletController extends Controller
      */
     public function index(): JsonResponse
     {
-        $categories = $this->categoryService->getFilteredCategories(request());
+        $wallet = $this->walletService->getFilteredwallets(request());
 
-        return $this->successResponse(CategoryWithParentResource::collection($categories));
+        return $this->success(WalletResource::collection($wallet));
     }
 
     /**
@@ -31,9 +36,9 @@ class WalletController extends Controller
      */
     public function all(): JsonResponse
     {
-        $categories = $this->categoryService->getAllCategories();
+        $wallet = $this->walletService->getAllwallets();
 
-        return $this->successResponse(CategoryResource::collection($categories));
+        return $this->success(WalletResource::collection($wallet));
     }
 
     /**
@@ -41,29 +46,29 @@ class WalletController extends Controller
      */
     public function show(int $id): JsonResponse
     {
-        $category = $this->categoryService->getCategoryById($id);
+        $category = $this->walletService->getWalletById($id);
 
-        return $this->successResponse(new CategoryResource($category));
+        return $this->success(new WalletResource($category));
     }
 
     /**
      * Store a newly created category in storage.
      */
-    public function store(CategoryStoreRequest $request): JsonResponse
+    public function store(StoreWalletRequest $request): JsonResponse
     {
-        $category = $this->categoryService->createCategory($request->validated());
+        $category = $this->walletService->createWallet($request->validated());
 
-        return $this->createdResponse(new CategoryResource($category));
+        return $this->success(new WalletResource($category));
     }
 
     /**
      * Update the specified category in storage.
      */
-    public function update(CategoryUpdateRequest $request, int $id): JsonResponse
+    public function update(UpdateWalletRequest $request, int $id): JsonResponse
     {
-        $category = $this->categoryService->updateCategory($id, $request->validated());
+        $category = $this->walletService->updateWallet($id, $request->validated());
 
-        return $this->successResponse(new CategoryResource($category));
+        return $this->success(new WalletResource($category));
     }
 
     /**
@@ -71,9 +76,9 @@ class WalletController extends Controller
      */
     public function destroy(int $id): JsonResponse
     {
-        $this->categoryService->deleteCategory($id);
+        $this->walletService->deleteWallet($id);
 
-        return $this->noContentResponse();
+        return $this->noContent();
     }
 
     /**
@@ -81,9 +86,9 @@ class WalletController extends Controller
      */
     public function active(): JsonResponse
     {
-        $categories = $this->categoryService->getActiveCategories();
+        $wallet = $this->walletService->getActivewallets();
 
-        return $this->successResponse(CategoryResource::collection($categories));
+        return $this->success(WalletResource::collection($wallet));
     }
 
     /**
@@ -93,19 +98,19 @@ class WalletController extends Controller
     {
         $validated = $request->validate([
             'ids' => 'required|array|min:1',
-            'ids.*' => 'integer|exists:categories,id',
+            'ids.*' => 'integer|exists:wallet,id',
         ]);
 
-        $count = $this->categoryService->deleteCategories($validated['ids']);
+        $count = $this->walletService->deletewallet($validated['ids']);
 
-        return $this->successResponse([
-            'message' => "Deleted {$count} categories successfully"
+        return $this->success([
+            'message' => "Deleted {$count} wallet successfully"
         ]);
     }
 
 
-    public function export()
-    {
-        return Excel::download(new CategoryExport(), 'categories.xlsx');
-    }
+    // public function export()
+    // {
+    //     return Excel::download(new WalletExport(), 'wallet.xlsx');
+    // }
 }
