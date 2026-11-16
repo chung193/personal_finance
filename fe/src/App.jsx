@@ -1,12 +1,15 @@
 import './App.css'
-import Salary from './features/salary/SalaryPage'
-import MainLayout from "./layouts/MainLayout";
+import Salary from '@/features/salary/SalaryPage'
+import MainLayout from "@/layouts/MainLayout";
+import { ThemeProvider } from "@/components/theme-provider"
 
 function App() {
   return (
-    <MainLayout>
-      <Salary />
-    </MainLayout>
+    <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+      <MainLayout>
+        <Salary />
+      </MainLayout>
+    </ThemeProvider>
   )
 }
 

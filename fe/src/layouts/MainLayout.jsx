@@ -17,6 +17,7 @@ import {
     PanelLeftClose,
     PanelLeftOpen,
 } from "lucide-react";
+import { ModeToggle } from "@/components/mode-toggle";
 
 const navigation = [
     {
@@ -46,12 +47,12 @@ export default function MainLayout({ children }) {
     const closeMobileSidebar = () => setSidebarOpen(false);
 
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-900">
+        <div className="min-h-screen text-slate-900">
 
             {/* Mobile overlay */}
             {sidebarOpen && (
                 <div
-                    className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+                    className="fixed inset-0 z-40 lg:hidden"
                     onClick={closeMobileSidebar}
                 />
             )}
@@ -60,7 +61,7 @@ export default function MainLayout({ children }) {
             <aside
                 className={`
                     fixed inset-y-0 left-0 z-50 flex flex-col
-                    border-r border-slate-200 bg-white
+                    border-r border-slate-200 
                     transition-all duration-300 ease-in-out
                     ${sidebarCollapsed ? "w-20" : "w-64"}
                     ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
@@ -90,6 +91,8 @@ export default function MainLayout({ children }) {
                         <X size={20} />
                     </button>
                 </div>
+
+
 
                 {/* Navigation */}
                 <nav className={`flex-1 space-y-7 overflow-y-auto py-6
@@ -156,7 +159,7 @@ export default function MainLayout({ children }) {
                     ${sidebarCollapsed ? "lg:pl-20" : "lg:pl-64"}`}
             >
                 {/* Header */}
-                <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+                <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 px-4 backdrop-blur-md sm:px-6 lg:px-8">
 
                     <div className="flex items-center gap-3">
 
@@ -200,6 +203,7 @@ export default function MainLayout({ children }) {
 
                     {/* Header right */}
                     <div className="flex items-center gap-3">
+                        <ModeToggle />
                         <button className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100">
                             <Bell size={20} />
                             <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" />
