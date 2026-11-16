@@ -34,11 +34,16 @@ abstract class BaseRepository
         $allowedIncludes = array_values(array_filter(\Illuminate\Support\Arr::flatten($allowedIncludes)));
         $allowedFields   = array_values(array_filter(\Illuminate\Support\Arr::flatten($allowedFields)));
 
-        return QueryBuilder::for($this->model)
+        $query = QueryBuilder::for($this->model->newQuery());
+
+        if ($allowedTrashed) {
+            $query->withTrashed();
+        }
+
+        return $query
             ->allowedFilters(...$allowedFilters)
             ->allowedSorts(...$allowedSorts)
             ->allowedIncludes(...$allowedIncludes)
-            ->withTrashed($allowedTrashed)
             ->allowedFields(...$allowedFields);
     }
 

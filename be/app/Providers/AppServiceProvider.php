@@ -11,6 +11,14 @@ use App\Application\Services\CategoryService;
 use App\Domain\Repositories\CategoryRepositoryInterface;
 use App\Infrastructure\Persistence\Repositories\EloquentCategoryRepository;
 
+use App\Domain\Contracts\WalletServiceInterface;
+use App\Application\Services\WalletService;
+
+use App\Domain\Repositories\WalletRepositoryInterface;
+use App\Infrastructure\Persistence\Repositories\EloquentWalletRepository;
+
+
+
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -21,6 +29,16 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(
             UserRepositoryInterface::class,
             EloquentUserRepository::class
+        );
+
+        $this->app->bind(
+            WalletServiceInterface::class,
+            WalletService::class
+        );
+
+        $this->app->bind(
+            WalletRepositoryInterface::class,
+            EloquentWalletRepository::class
         );
 
         $this->app->bind(

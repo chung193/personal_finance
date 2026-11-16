@@ -8,22 +8,22 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
-interface UserServiceInterface extends BaseServiceInterface
+interface WalletServiceInterface extends BaseServiceInterface
 {
-    public function getUsers(): Collection;
+    public function getWallets(): Collection;
 
-    public function getAllUsers(): Collection;
+    public function getAllWallets(): Collection;
 
-    public function getFilteredUsers(?Request $request = null, int $perPage = 15): LengthAwarePaginator;
+    public function getFilteredWallets(?Request $request = null, int $perPage = 15): LengthAwarePaginator;
 
-    public function getUserById(int $id): ?Model;
+    public function getWalletById(int $id): ?Model;
 
-    public function createUser(array $data): Model;
+    public function createWallet(array $data): Model;
 
-    public function updateUser(int $id, array $data): Model;
+    public function updateWallet(int $id, array $data): Model;
 
-    public function deleteUser(int $id): bool;
+    public function deleteWallet(int $id): bool;
 
-    public function deleteUsers(array $ids): int;
-    public function getActiveUsers(): Collection;
+    public function deleteWallets(array $ids): int;
+    public function getActiveWallets(): Collection;
 }

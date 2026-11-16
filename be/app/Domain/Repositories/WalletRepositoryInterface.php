@@ -3,9 +3,15 @@
 namespace App\Domain\Repositories;
 
 use App\Domain\Entities\WalletEntity;
+use Illuminate\Database\Eloquent\Collection;
 
-interface WalletRepositoryInterface
+interface WalletRepositoryInterface extends QueryableRepositoryInterface
 {
-    public function save(WalletEntity $wallet): WalletEntity;
-    public function findByName(string $name): ?WalletEntity;
+    /**
+     * Return All Wallets
+     */
+    public function getWallets(): Collection;
+
+    public function getActiveWallets(): Collection;
+    public function bulkDelete(array $ids): int;
 }
