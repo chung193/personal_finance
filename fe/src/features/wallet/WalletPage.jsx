@@ -1,25 +1,37 @@
 import { columns } from "./columns"
-import { DataTable } from "./data-table"
+import { DataTable } from "@/components/data-table"
+import apiService from "@/services/common"
+import { useEffect, useState } from "react"
 
 function getData() {
-    // Fetch data from your API here.
-    return [
-        {
-            id: "728ed52f",
-            amount: 100,
-            status: "pending",
-            email: "m@example.com",
-        },
-        // ...
-    ]
+    apiService.getNoAuth('wallet')
+        .then(res => {
+            return res.data.data
+        })
+        .catch(err => {
+            console.log(err)
+        })
 }
 
 export default function WalletPage() {
-    const data = getData()
+    const [data, setData] = useState([])
+    useEffect(() => {
+        async function loadData() {
+            try {
+                setData(await getData() ?? [])
+            }
+            catch (err) {
+                console.log(err)
+            }
+            finally {
+            }
+        }
+        loadData()
+    }, [])
 
     return (
         <div className="container mx-auto py-10">
-            <DataTable columns={columns} data={data} />
+            {data ? <DataTable columns={columns} data={data} /> : <>No data</>}
         </div>
     )
 }

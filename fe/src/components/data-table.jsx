@@ -11,7 +11,7 @@ import {
     TableRow,
 } from "@/components/ui/table"
 
-import { features } from "./data-table-features"
+import { features } from "../features/wallet/data-table-features"
 
 
 export function DataTable({

@@ -12,13 +12,14 @@
     },
     "aliases": {
         "components": "@/components",
-        "utils": "@/lib/utils",
         "ui": "@/components/ui",
         "lib": "@/lib",
         "hooks": "@/hooks",
         "features": "@/features",
         "layouts": "@/layouts",
-        "routers": "@/routers"
+        "routers": "@/routers",
+        "utils": "@/utils",
+        "services": "@/services"
     },
     "iconLibrary": "lucide"
 }
