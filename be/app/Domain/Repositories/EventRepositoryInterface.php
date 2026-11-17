@@ -3,9 +3,15 @@
 namespace App\Domain\Repositories;
 
 use App\Domain\Entities\EventEntity;
+use Illuminate\Database\Eloquent\Collection;
 
-interface EventRepositoryInterface
+interface EventRepositoryInterface extends QueryableRepositoryInterface
 {
-    public function save(EventEntity $event): EventEntity;
-    public function findByEmail(string $email): ?EventEntity;
+    /**
+     * Return All Events
+     */
+    public function getEvents(): Collection;
+
+    public function getActiveEvents(): Collection;
+    public function bulkDelete(array $ids): int;
 }

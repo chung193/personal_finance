@@ -80,7 +80,6 @@ class WalletService extends BaseService implements WalletServiceInterface
      */
     public function createWallet(array $data): Model
     {
-        $data['parent_id'] = $data['parent_id'] ?: null;
         return $this->repository->create($data);
     }
 

@@ -3,8 +3,8 @@ import Salary from '@/features/salary/SalaryPage'
 import MainLayout from "@/layouts/MainLayout";
 import { ThemeProvider } from "@/components/theme-provider"
 import Login from '@/features/authentication/LoginPage'
-import MainLayout from "./layouts/MainLayout";
 import { useEffect } from "react";
+import MainRouter from '@/routers/MainRouter'
 function App() {
 
   useEffect(() => {
@@ -52,18 +52,11 @@ function App() {
 
 
   return (
-<<<<<<< HEAD
-    <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+    <ThemeProvider>
       <MainLayout>
-        <Salary />
+        <MainRouter />
       </MainLayout>
     </ThemeProvider>
-=======
-    <MainLayout>
-      <Salary />
-    </MainLayout>
-    // <Login />
->>>>>>> edc840977723a137d0e7fd7b4092b3d11b809086
   )
 }
 

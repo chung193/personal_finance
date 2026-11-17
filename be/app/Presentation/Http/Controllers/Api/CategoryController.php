@@ -29,7 +29,7 @@ class CategoryController extends Controller
     {
         $categories = $this->categoryService->getFilteredCategories(request());
 
-        return $this->success(CategoryWithParentResource::collection($categories));
+        return $this->successResponse(CategoryWithParentResource::collection($categories));
     }
 
     /**
@@ -39,7 +39,7 @@ class CategoryController extends Controller
     {
         $categories = $this->categoryService->getAllCategories();
 
-        return $this->success(CategoryResource::collection($categories));
+        return $this->successResponse(CategoryResource::collection($categories));
     }
 
     /**
@@ -49,7 +49,7 @@ class CategoryController extends Controller
     {
         $category = $this->categoryService->getCategoryById($id);
 
-        return $this->success(new CategoryResource($category));
+        return $this->successResponse(new CategoryResource($category));
     }
 
     /**
@@ -59,7 +59,7 @@ class CategoryController extends Controller
     {
         $category = $this->categoryService->createCategory($request->validated());
 
-        return $this->success(new CategoryResource($category));
+        return $this->createdResponse(new CategoryResource($category));
     }
 
     /**
@@ -69,7 +69,7 @@ class CategoryController extends Controller
     {
         $category = $this->categoryService->updateCategory($id, $request->validated());
 
-        return $this->success(new CategoryResource($category));
+        return $this->successResponse(new CategoryResource($category));
     }
 
     /**
@@ -79,7 +79,7 @@ class CategoryController extends Controller
     {
         $this->categoryService->deleteCategory($id);
 
-        return $this->noContent();
+        return $this->noContentResponse();
     }
 
     /**
@@ -104,7 +104,7 @@ class CategoryController extends Controller
 
         $count = $this->categoryService->deleteCategories($validated['ids']);
 
-        return $this->success([
+        return $this->successResponse([
             'message' => "Deleted {$count} categories successfully"
         ]);
     }

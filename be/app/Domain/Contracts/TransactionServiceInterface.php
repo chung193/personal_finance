@@ -8,22 +8,22 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
-interface UserServiceInterface extends BaseServiceInterface
+interface TransactionServiceInterface extends BaseServiceInterface
 {
-    public function getUsers(): Collection;
+    public function getTransactions(): Collection;
 
-    public function getAllUsers(): Collection;
+    public function getAllTransactions(): Collection;
 
-    public function getFilteredUsers(?Request $request = null, int $perPage = 15): LengthAwarePaginator;
+    public function getFilteredTransactions(?Request $request = null, int $perPage = 15): LengthAwarePaginator;
 
-    public function getUserById(int $id): ?Model;
+    public function getTransactionById(int $id): ?Model;
 
-    public function createUser(array $data): Model;
+    public function createTransaction(array $data): Model;
 
-    public function updateUser(int $id, array $data): Model;
+    public function updateTransaction(int $id, array $data): Model;
 
-    public function deleteUser(int $id): bool;
+    public function deleteTransaction(int $id): bool;
 
-    public function deleteUsers(array $ids): int;
-    public function getActiveUsers(): Collection;
+    public function deleteTransactions(array $ids): int;
+    public function getActiveTransactions(): Collection;
 }

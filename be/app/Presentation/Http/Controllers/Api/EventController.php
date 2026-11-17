@@ -2,110 +2,115 @@
 
 namespace App\Presentation\Http\Controllers\Api;
 
-use App\Presentation\Http\Requests\StoreeventRequest;
-use App\Presentation\Http\Requests\UpdateeventRequest;
+use App\Presentation\Http\Requests\StoreEventRequest;
+use App\Presentation\Http\Requests\UpdateEventRequest;
 use App\Infrastructure\Persistence\Models\Event;
 use App\Presentation\Http\Controllers\Api\BaseController as Controller;
+use App\Presentation\Http\Resources\EventResource;
+use App\Domain\Contracts\Repositories\EventRepository;
+use App\Domain\Contracts\EventServiceInterface;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class EventController extends Controller
 {
     /**
-     * CategoryController constructor.
+     * EventController constructor.
      */
     public function __construct(
-        protected readonly CategoryServiceInterface $categoryService
+        protected readonly EventServiceInterface $eventService
     ) {}
 
     /**
-     * Display a listing of the categorys with filtering, sorting, and pagination.
+     * Display a listing of the events with filtering, sorting, and pagination.
      */
     public function index(): JsonResponse
     {
-        $categories = $this->categoryService->getFilteredCategories(request());
+        $categories = $this->eventService->getFilteredEvents(request());
 
-        return $this->successResponse(CategoryWithParentResource::collection($categories));
+        return $this->successResponse(EventResource::collection($categories));
     }
 
     /**
-     * Display all categorys.
+     * Display all events.
      */
     public function all(): JsonResponse
     {
-        $categories = $this->categoryService->getAllCategories();
+        $categories = $this->eventService->getAllEvents();
 
-        return $this->successResponse(CategoryResource::collection($categories));
+        return $this->successResponse(EventResource::collection($categories));
     }
 
     /**
-     * Display the specified category.
+     * Display the specified event.
      */
     public function show(int $id): JsonResponse
     {
-        $category = $this->categoryService->getCategoryById($id);
+        $event = $this->eventService->getEventById($id);
 
-        return $this->successResponse(new CategoryResource($category));
+        return $this->successResponse(new EventResource($event));
     }
 
     /**
-     * Store a newly created category in storage.
+     * Store a newly created event in storage.
      */
-    public function store(CategoryStoreRequest $request): JsonResponse
+    public function store(StoreEventRequest $request): JsonResponse
     {
-        $category = $this->categoryService->createCategory($request->validated());
+        $event = $this->eventService->createEvent($request->validated());
 
-        return $this->createdResponse(new CategoryResource($category));
+        return $this->createdResponse(new EventResource($event));
     }
 
     /**
-     * Update the specified category in storage.
+     * Update the specified event in storage.
      */
-    public function update(CategoryUpdateRequest $request, int $id): JsonResponse
+    public function update(UpdateEventRequest $request, int $id): JsonResponse
     {
-        $category = $this->categoryService->updateCategory($id, $request->validated());
+        $event = $this->eventService->updateEvent($id, $request->validated());
 
-        return $this->successResponse(new CategoryResource($category));
+        return $this->successResponse(new EventResource($event));
     }
 
     /**
-     * Remove the specified category from storage.
+     * Remove the specified event from storage.
      */
     public function destroy(int $id): JsonResponse
     {
-        $this->categoryService->deleteCategory($id);
+        $this->eventService->deleteEvent($id);
 
         return $this->noContentResponse();
     }
 
     /**
-     * Display a listing of active categorys.
+     * Display a listing of active events.
      */
     public function active(): JsonResponse
     {
-        $categories = $this->categoryService->getActiveCategories();
+        $categories = $this->eventService->getActiveEvents();
 
-        return $this->successResponse(CategoryResource::collection($categories));
+        return $this->successResponse(EventResource::collection($categories));
     }
 
     /**
-     * Remove the specified Users from storage.
+     * Remove the specified Events from storage.
      */
     public function bulkDestroy(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'ids' => 'required|array|min:1',
-            'ids.*' => 'integer|exists:categories,id',
+            'ids.*' => 'integer|exists:events,id',
         ]);
 
-        $count = $this->categoryService->deleteCategories($validated['ids']);
+        $count = $this->eventService->deleteEvents($validated['ids']);
 
         return $this->successResponse([
-            'message' => "Deleted {$count} categories successfully"
+            'message' => "Deleted {$count} events successfully"
         ]);
     }
 
 
-    public function export()
-    {
-        return Excel::download(new CategoryExport(), 'categories.xlsx');
-    }
+    // public function export()
+    // {
+    //     return Excel::download(new EventExport(), 'events.xlsx');
+    // }
 }

@@ -12,7 +12,7 @@ class StoreWalletRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -23,7 +23,11 @@ class StoreWalletRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'name' => ['required', 'string', 'max:255'],
+            'icon' => ['required', 'string', 'max:255'],
+            'amount' => ['required', 'integer'],
+            'include_in_total' => ['boolean'],
+            'user_id' => ['required', 'integer'],
         ];
     }
 }

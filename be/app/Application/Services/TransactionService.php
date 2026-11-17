@@ -5,38 +5,121 @@ namespace App\Application\Services;
 use App\Application\DTOs\TransactionDTO;
 use App\Domain\Entities\TransactionEntity;
 use App\Domain\Repositories\TransactionRepositoryInterface;
-use App\Domain\ValueObjects\Email;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use App\Domain\Contracts\TransactionServiceInterface;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
-class TransactionService
+class TransactionService extends BaseService implements TransactionServiceInterface
 {
     // Tiêm Interface vào (Dependency Inversion trong SOLID)
     public function __construct(
-        protected TransactionRepositoryInterface $TransactionRepository
-    ) {}
+        protected TransactionRepositoryInterface $transactionRepository
+    ) {
+        $this->setRepository($transactionRepository);
+    }
 
-    public function create(TransactionDTO $dto): TransactionEntity
+    /**
+     * Get all categories
+     */
+    public function getTransactions(): Collection
     {
-        // 1. Kiểm tra email đã tồn tại chưa qua Repository
-        if ($this->TransactionRepository->findByEmail($dto->email)) {
-            throw new \Exception("Email này đã được đăng ký hệ thống!");
+        return $this->repository->getFiltered();
+    }
+
+    /**
+     * Get all categories
+     */
+    public function getAllTransactions(): Collection
+    {
+        return $this->repository->all();
+    }
+
+    /**
+     * Get filtered categories with pagination
+     */
+    public function getFilteredTransactions(?Request $request = null, int $perPage = 15): LengthAwarePaginator
+    {
+        $categories = $this->repository->paginateFiltered($perPage);
+        // Load relationships từ items
+        $categories->each(function ($transaction) {
+            $transaction->load('parent');
+        });
+        return $categories;
+    }
+
+    /**
+     * Get transaction by ID
+     */
+    public function getTransactionById(int $id): ?Model
+    {
+        try {
+            return $this->repository->findOrFail($id);
+        } catch (ModelNotFoundException) {
+            throw new ModelNotFoundException('Transaction not found');
         }
+    }
 
-        // 2. Tạo Value Object cho Email
-        $email = new Email($dto->email);
+    /**
+     * Create transaction
+     */
+    public function createTransaction(array $data): Model
+    {
+        $data['parent_id'] = $data['parent_id'] ?: null;
+        return $this->repository->create($data);
+    }
 
-        // 3. Hash mật khẩu bảo mật
-        $hashedPassword = Hash::make($dto->password);
+    /**
+     * Update transaction
+     */
+    public function updateTransaction(int $id, array $data): Model
+    {
+        try {
+            return $this->repository->update($id, $data);
+        } catch (ModelNotFoundException) {
+            throw new ModelNotFoundException('Transaction not found');
+        }
+    }
 
-        // 4. Khởi tạo Domain Entity
-        $TransactionEntity = new TransactionEntity(
-            id: null,
-            name: $dto->name,
-            email: $email,
-            password: $hashedPassword
-        );
+    /**
+     * Delete transaction
+     */
+    public function deleteTransaction(int $id): bool
+    {
+        try {
+            $this->repository->delete($id);
 
-        // 5. Lưu vào Database thông qua Repository
-        return $this->TransactionRepository->save($TransactionEntity);
+            return true;
+        } catch (ModelNotFoundException) {
+            throw new ModelNotFoundException('Transaction not found');
+        }
+    }
+
+
+    /**
+     * Delete users
+     */
+
+    public function deleteTransactions(array $ids): int
+    {
+        try {
+            $count = $this->transactionRepository->bulkDelete($ids);
+            if ($count === 0) {
+                abort(404, 'categories not found');
+            }
+            return $count;
+        } catch (ModelNotFoundException) {
+            throw new ModelNotFoundException('Transaction not found');
+        }
+    }
+
+    /**
+     * Get active categories
+     */
+    public function getActiveTransactions(): Collection
+    {
+        return $this->transactionRepository->getActiveTransactions();
     }
 }

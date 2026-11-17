@@ -17,7 +17,8 @@
         "lib": "@/lib",
         "hooks": "@/hooks",
         "features": "@/features",
-        "layouts": "@/layouts"
+        "layouts": "@/layouts",
+        "routers": "@/routers"
     },
     "iconLibrary": "lucide"
 }

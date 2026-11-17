@@ -3,9 +3,15 @@
 namespace App\Domain\Repositories;
 
 use App\Domain\Entities\TransactionEntity;
+use Illuminate\Database\Eloquent\Collection;
 
-interface TransactionRepositoryInterface
+interface TransactionRepositoryInterface extends QueryableRepositoryInterface
 {
-    public function save(TransactionEntity $transaction): TransactionEntity;
-    public function findByEmail(string $email): ?TransactionEntity;
+    /**
+     * Return All Transactions
+     */
+    public function getTransactions(): Collection;
+
+    public function getActiveTransactions(): Collection;
+    public function bulkDelete(array $ids): int;
 }

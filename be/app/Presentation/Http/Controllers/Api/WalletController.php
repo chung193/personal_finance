@@ -28,7 +28,7 @@ class WalletController extends Controller
     {
         $wallet = $this->walletService->getFilteredwallets(request());
 
-        return $this->success(WalletResource::collection($wallet));
+        return $this->successResponse(WalletResource::collection($wallet));
     }
 
     /**
@@ -38,7 +38,7 @@ class WalletController extends Controller
     {
         $wallet = $this->walletService->getAllwallets();
 
-        return $this->success(WalletResource::collection($wallet));
+        return $this->successResponse(WalletResource::collection($wallet));
     }
 
     /**
@@ -48,7 +48,7 @@ class WalletController extends Controller
     {
         $category = $this->walletService->getWalletById($id);
 
-        return $this->success(new WalletResource($category));
+        return $this->successResponse(new WalletResource($category));
     }
 
     /**
@@ -58,7 +58,7 @@ class WalletController extends Controller
     {
         $category = $this->walletService->createWallet($request->validated());
 
-        return $this->success(new WalletResource($category));
+        return $this->createdResponse(new WalletResource($category));
     }
 
     /**
@@ -68,7 +68,7 @@ class WalletController extends Controller
     {
         $category = $this->walletService->updateWallet($id, $request->validated());
 
-        return $this->success(new WalletResource($category));
+        return $this->successResponse(new WalletResource($category));
     }
 
     /**
@@ -78,7 +78,7 @@ class WalletController extends Controller
     {
         $this->walletService->deleteWallet($id);
 
-        return $this->noContent();
+        return $this->noContentResponse();
     }
 
     /**
@@ -88,7 +88,7 @@ class WalletController extends Controller
     {
         $wallet = $this->walletService->getActivewallets();
 
-        return $this->success(WalletResource::collection($wallet));
+        return $this->successResponse(WalletResource::collection($wallet));
     }
 
     /**
@@ -103,7 +103,7 @@ class WalletController extends Controller
 
         $count = $this->walletService->deletewallet($validated['ids']);
 
-        return $this->success([
+        return $this->successResponse([
             'message' => "Deleted {$count} wallet successfully"
         ]);
     }

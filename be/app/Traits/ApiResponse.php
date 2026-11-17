@@ -7,7 +7,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 trait ApiResponse
 {
-    protected function success(mixed $data, string $message = 'Success', int $code = 200): JsonResponse
+    protected function successResponse(mixed $data, string $message = 'Success', int $code = 200): JsonResponse
     {
         return response()->json([
             'status' => 'success',
@@ -16,7 +16,7 @@ trait ApiResponse
         ], $code);
     }
 
-    protected function error(string $message = 'Error', int $code = 400, mixed $errors = null): JsonResponse
+    protected function errorResponse(string $message = 'Error', int $code = 400, mixed $errors = null): JsonResponse
     {
         $response = [
             'status' => 'error',
@@ -30,7 +30,17 @@ trait ApiResponse
         return response()->json($response, $code);
     }
 
-    public function noContent(): JsonResponse
+    protected function createdResponse(mixed $data, string $message = 'Created', int $code = 200): JsonResponse
+    {
+        $response = [
+            'status' => "success",
+            'message' => $message,
+            'data' => $data,
+        ];
+        return response()->json($response, $code);
+    }
+
+    public function noContentResponse(): JsonResponse
     {
         return response()->json(null, Response::HTTP_NO_CONTENT);
     }
