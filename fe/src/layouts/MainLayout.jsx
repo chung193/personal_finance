@@ -18,6 +18,7 @@ import {
     PanelLeftOpen,
 } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
+import { Toaster } from "@/components/ui/toast"
 
 const navigation = [
     {
@@ -230,6 +231,7 @@ export default function MainLayout({ children }) {
                 <main className="p-4 sm:p-6 lg:p-8">
                     <div className="mx-auto w-full max-w-[1600px]">
                         {children}
+                        <Toaster />
                     </div>
                 </main>
             </div>
