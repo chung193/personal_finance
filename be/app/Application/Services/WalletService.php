@@ -57,9 +57,9 @@ class WalletService extends BaseService implements WalletServiceInterface
     {
         $wallets = $this->repository->paginateFiltered($perPage);
         // Load relationships từ items
-        $wallets->each(function ($wallet) {
-            $wallet->load('parent');
-        });
+        // $wallets->each(function ($wallet) {
+        //     $wallet->load('parent');
+        // });
         return $wallets;
     }
 

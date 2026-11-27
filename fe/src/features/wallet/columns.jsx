@@ -6,13 +6,16 @@ import { createColumnHelper } from "@tanstack/react-table"
 const columnHelper = createColumnHelper()
 
 export const columns = columnHelper.columns([
-    columnHelper.accessor("status", {
-        header: "Status",
-    }),
-    columnHelper.accessor("email", {
-        header: "Email",
+    columnHelper.accessor("name", {
+        header: "Tên",
     }),
     columnHelper.accessor("amount", {
-        header: "Amount",
+        header: "Số dư ban đầu",
+    }),
+    columnHelper.accessor("include_in_total", {
+        header: "Tính vào tổng",
+    }),
+    columnHelper.accessor("icon", {
+        icon: "Ảnh đại diện",
     }),
 ])

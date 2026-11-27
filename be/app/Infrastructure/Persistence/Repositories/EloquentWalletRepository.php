@@ -57,7 +57,8 @@ class EloquentWalletRepository extends QueryableRepository implements WalletRepo
     {
         // Add any relationships you want to allow including
         // For example: 'posts', 'comments', etc.
-        return ['parent'];
+        // return ['parent'];
+        return [];
     }
 
     /**

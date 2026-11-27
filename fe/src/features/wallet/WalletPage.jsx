@@ -4,13 +4,8 @@ import apiService from "@/services/common"
 import { useEffect, useState } from "react"
 
 function getData() {
-    apiService.getNoAuth('wallet')
-        .then(res => {
-            return res.data.data
-        })
-        .catch(err => {
-            console.log(err)
-        })
+    return apiService.getNoAuth('wallet')
+        .then(res => res.data.data)
 }
 
 export default function WalletPage() {
@@ -21,9 +16,7 @@ export default function WalletPage() {
                 setData(await getData() ?? [])
             }
             catch (err) {
-                console.log(err)
-            }
-            finally {
+                console.error(err)
             }
         }
         loadData()
