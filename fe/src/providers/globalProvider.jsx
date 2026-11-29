@@ -1,9 +1,9 @@
 import React, { createContext, useState, useContext } from 'react'
 import Notification from './partials/notification'
-import loading from './partials/loading'
+import Loading from './partials/loading'
 import Modal from './partials/modal'
-import drawer from './partials/drawer'
-import confirm from './partials/confirm'
+import Drawer from './partials/drawer'
+import Confirm from './partials/confirm'
 
 const GlobalContext = createContext()
 
@@ -12,6 +12,12 @@ export const useGlobalContext = () => {
 }
 
 const GlobalProvider = ({ children }) => {
+
+    const [notification, setNotification] = useState(null)
+
+    const showNotification = (title, description, type = 'info') => {
+        setNotification({ title, description, type })
+    }
 
     const [confirm, setConfirm] = useState({
         open: false,
@@ -22,30 +28,20 @@ const GlobalProvider = ({ children }) => {
     })
 
 
-    const showConfirm = (title, content, onConfirm, onCancel) => {
+    const showConfirm = (title, content, onConfirm = () => { }, onCancel = () => { }) => {
         setConfirm({ open: true, title, content, onConfirm, onCancel });
     };
     const closeConfirm = () => {
         setConfirm({ open: false, title: '', content: '', onConfirm: () => { }, onCancel: () => { } });
     };
 
-    const [notification, setNotification] = useState({
-        open: false,
-        message: '',
-        severity: 'info',
-    })
+
     const [loading, setLoading] = useState(false)
     const [modalOpen, setModalOpen] = useState(false)
     const [modalTitle, setModalTitle] = useState(null)
     const [modalContent, setModalContent] = useState(null)
 
-    const showNotification = (message, severity = 'info') => {
-        setNotification({ open: true, message, severity })
-    }
 
-    const handleCloseNotification = () => {
-        setNotification({ ...notification, open: false })
-    }
 
     const showLoading = () => setLoading(true)
     const hideLoading = () => setLoading(false)
@@ -70,10 +66,7 @@ const GlobalProvider = ({ children }) => {
         setDrawerTitle(title);
         setDrawerContent(content);
         setDrawerOpen(true);
-        setDrawerCloseCallback(() => {
-            closeDrawer
-            onCloseCallback
-        });
+        setDrawerCloseCallback(() => onCloseCallback);
     };
 
     const closeDrawer = () => {
@@ -98,20 +91,16 @@ const GlobalProvider = ({ children }) => {
             }}
         >
             {children}
-            <Notification
-                open={notification.open}
-                handleClose={handleCloseNotification}
-                message={notification.message}
-                severity={notification.severity}
-            />
+            <Notification notification={notification} />
+
             {loading && <Loading />}
 
-            <CustomModal
+            <Modal
                 title={modalTitle}
                 open={modalOpen}
                 handleClose={closeModal}>
                 {modalContent}
-            </CustomModal>
+            </Modal>
 
             <Drawer
                 drawerTitle={drawerTitle}
@@ -124,7 +113,6 @@ const GlobalProvider = ({ children }) => {
                 title={confirm.title}
                 content={confirm.content}
                 open={confirm.open}
-                closeConfirm={confirm.onCancel}
                 onConfirm={confirm.onConfirm}
                 onCancel={confirm.onCancel}
                 onClose={closeConfirm}

@@ -1,20 +1,20 @@
 import './App.css'
-import Salary from '@/features/salary/SalaryPage'
 import MainLayout from "@/layouts/MainLayout";
 import { ThemeProvider } from "@/components/theme-provider"
-import Login from '@/features/authentication/LoginPage'
 import { useEffect } from "react";
 import MainRouter from '@/routers/MainRouter'
+import GlobalProvider from "@/providers/globalProvider"
 function App() {
-
   useEffect(() => {
   }, []);
 
   return (
     <ThemeProvider>
-      <MainLayout>
-        <MainRouter />
-      </MainLayout>
+      <GlobalProvider>
+        <MainLayout>
+          <MainRouter />
+        </MainLayout>
+      </GlobalProvider>
     </ThemeProvider>
   )
 }

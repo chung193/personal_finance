@@ -14,6 +14,7 @@ export const columns = columnHelper.columns([
     }),
     columnHelper.accessor("include_in_total", {
         header: "Tính vào tổng",
+        cell: ({ getValue }) => Number(getValue()) === 1 ? "Có" : "Không",
     }),
     columnHelper.accessor("icon", {
         icon: "Ảnh đại diện",
