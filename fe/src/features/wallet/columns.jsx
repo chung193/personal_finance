@@ -1,7 +1,7 @@
 "use client"
 
 import { createColumnHelper } from "@tanstack/react-table"
-import { Pencil } from "lucide-react"
+import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { formatMoney } from "@/utils/common"
@@ -27,12 +27,37 @@ const walletIconUrls = Object.entries(
     return icons
 }, {})
 
-export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll, onEdit }) {
+function sortableHeader(label) {
+    return ({ column }) => {
+        if (!column.getCanSort()) return label
+
+        const sorted = column.getIsSorted()
+        const SortIcon = sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ArrowUpDown
+
+        return (
+            <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="-ml-2"
+                aria-label={`Sắp xếp theo ${label}`}
+                onClick={column.getToggleSortingHandler()}
+            >
+                {label}
+                <SortIcon aria-hidden="true" />
+            </Button>
+        )
+    }
+}
+
+export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll, onEdit, onDelete }) {
     const selectedIdSet = new Set(selectedIds.map(String))
 
     return columnHelper.columns([
         columnHelper.display({
             id: "select",
+            enableSorting: false,
+            enableHiding: false,
             header: ({ table }) => {
                 const rows = table.getRowModel().rows
                 const selectedCount = rows.filter((row) => selectedIdSet.has(String(row.original.id))).length
@@ -59,22 +84,41 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
             ),
         }),
         columnHelper.accessor("name", {
-            header: "Tên",
+            header: sortableHeader("Tên"),
+            enableSorting: true,
+            enableHiding: true,
+            meta: { label: "Tên" },
+            sortFn: "alphanumeric",
         }),
         columnHelper.accessor("wallet_type", {
-            header: "Loại ví",
+            header: sortableHeader("Loại ví"),
+            enableSorting: true,
+            enableHiding: true,
+            meta: { label: "Loại ví" },
             cell: ({ getValue }) => walletTypeLabels[getValue()] ?? getValue(),
+            sortFn: "alphanumeric",
         }),
         columnHelper.accessor("amount", {
-            header: "Số dư ban đầu",
+            header: sortableHeader("Số dư ban đầu"),
+            enableSorting: true,
+            enableHiding: true,
+            meta: { label: "Số dư ban đầu" },
             cell: ({ getValue }) => formatMoney(getValue()),
+            sortFn: "basic",
         }),
         columnHelper.accessor("include_in_total", {
-            header: "Tính vào tổng",
+            header: sortableHeader("Tính vào tổng"),
+            enableSorting: true,
+            enableHiding: true,
+            meta: { label: "Tính vào tổng" },
             cell: ({ getValue }) => Number(getValue()) === 1 ? "Có" : "Không",
+            sortFn: "basic",
         }),
         columnHelper.accessor("icon", {
-            header: "Ảnh đại diện",
+            header: sortableHeader("Ảnh đại diện"),
+            enableSorting: true,
+            enableHiding: true,
+            meta: { label: "Ảnh đại diện" },
             cell: ({ getValue }) => {
                 const iconName = getValue()
                 const iconSrc = iconName
@@ -85,21 +129,36 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
                     ? <img src={iconSrc} alt={String(iconName)} className="size-8 object-contain" />
                     : iconName
             },
+            sortFn: "alphanumeric",
         }),
         columnHelper.display({
             id: "actions",
+            enableSorting: false,
+            enableHiding: false,
             header: "Thao tác",
             cell: ({ row }) => (
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    aria-label={`Sửa ví ${row.original.name}`}
-                    onClick={() => onEdit(row.original)}
-                >
-                    <Pencil aria-hidden="true" />
-                    Sửa
-                </Button>
+                <div className="flex gap-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        aria-label={`Sửa ví ${row.original.name}`}
+                        onClick={() => onEdit(row.original)}
+                    >
+                        <Pencil aria-hidden="true" />
+                        Sửa
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        aria-label={`Xóa nhanh ví ${row.original.name}`}
+                        onClick={() => onDelete(row.original)}
+                    >
+                        <Trash2 aria-hidden="true" />
+                        Xóa
+                    </Button>
+                </div>
             ),
         }),
     ])

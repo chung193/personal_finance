@@ -5,11 +5,28 @@ import apiService from "@/services/common"
 import { useEffect, useState } from "react"
 import { useGlobalContext } from "@/providers/globalProvider"
 import WalletModal from './add-modal'
-import { Trash2 } from "lucide-react"
+import { RefreshCw, Trash2, Plus } from "lucide-react"
 
 function getData() {
     return apiService.getNoAuth('wallet')
         .then(res => res.data.data)
+}
+
+async function loadData({ setData, showLoading, hideLoading, showNotification }) {
+    try {
+        showLoading()
+        setData(await getData() ?? [])
+    }
+    catch (err) {
+        console.error(err)
+        showNotification({
+            title: "Lỗi",
+            type: "error",
+            description: err
+        })
+    } finally {
+        hideLoading()
+    }
 }
 
 export default function WalletPage() {
@@ -18,23 +35,7 @@ export default function WalletPage() {
     const [selectedIds, setSelectedIds] = useState([])
 
     useEffect(() => {
-        async function loadData() {
-            try {
-                showLoading()
-                setData(await getData() ?? [])
-            }
-            catch (err) {
-                console.error(err)
-                showNotification({
-                    title: "Lỗi",
-                    type: "error",
-                    description: err
-                })
-            } finally {
-                hideLoading()
-            }
-        }
-        loadData()
+        void loadData({ setData, showLoading, hideLoading, showNotification })
     }, [])
 
     const handleWalletSaved = async () => {
@@ -115,17 +116,36 @@ export default function WalletPage() {
         )
     }
 
+    const confirmDeleteWallet = (wallet) => {
+        showConfirm(
+            "Xóa ví?",
+            `Bạn có chắc muốn xóa ví "${wallet.name}"? Thao tác này không thể hoàn tác.`,
+            () => {
+                void deleteWallets([wallet.id])
+            }
+        )
+    }
+
     const columns = createWalletColumns({
         selectedIds,
         onToggleSelected: toggleSelected,
         onToggleAll: toggleAllSelected,
         onEdit: openEditModal,
+        onDelete: confirmDeleteWallet,
     })
 
     return (
         <div className="container mx-auto py-10">
             <div className="mb-4 flex flex-wrap gap-2">
-                <Button type="button" onClick={openAddModal}>Thêm ví</Button>
+                <Button type="button" variant="secondary" onClick={openAddModal}>
+                    <Plus aria-hidden="true" />Thêm ví</Button>
+                <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void loadData({ setData, showLoading, hideLoading, showNotification })}
+                >
+                    <RefreshCw aria-hidden="true" />Tải lại
+                </Button>
                 <Button
                     type="button"
                     variant="destructive"
