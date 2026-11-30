@@ -14,6 +14,8 @@ Route::prefix('v1')->group(function () {
     Route::apiResource('wallet', WalletController::class)->names('wallet');
     Route::apiResource('event', EventController::class)->names('event');
     Route::apiResource('transaction', TransactionController::class)->names('transaction');
+    Route::get('category/all', [CategoryController::class, 'all']);
+    Route::delete('category/bulk', [CategoryController::class, 'bulkDestroy']);
     Route::apiResource('category', CategoryController::class)->names('category');
     Route::apiResource('user', UserController::class)->names('user');
 });

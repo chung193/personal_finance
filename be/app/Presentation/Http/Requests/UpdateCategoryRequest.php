@@ -2,8 +2,10 @@
 
 namespace App\Presentation\Http\Requests;
 
+use App\Enums\CategoryType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateCategoryRequest extends FormRequest
 {
@@ -23,7 +25,10 @@ class UpdateCategoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['string', 'max:255'],
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'type' => ['sometimes', 'required', Rule::in(CategoryType::values())],
+            'icon' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'parent_id' => ['sometimes', 'nullable', 'integer', 'min:0'],
         ];
     }
 }

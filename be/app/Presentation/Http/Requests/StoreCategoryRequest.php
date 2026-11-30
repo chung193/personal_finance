@@ -2,8 +2,10 @@
 
 namespace App\Presentation\Http\Requests;
 
+use App\Enums\CategoryType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreCategoryRequest extends FormRequest
 {
@@ -24,9 +26,9 @@ class StoreCategoryRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'string'],
-            'icon' => ['string'],
-            'parent_id' => ['required', 'integer'],
+            'type' => ['required', Rule::in(CategoryType::values())],
+            'icon' => ['nullable', 'string', 'max:255'],
+            'parent_id' => ['required', 'integer', 'min:0'],
             'user_id' => ['required', 'integer'],
         ];
     }
