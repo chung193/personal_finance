@@ -1,7 +1,12 @@
-function getCurrentLunarDate() {
-    const today = new Date();
+export function formatMoney(value) {
+    return new Intl.NumberFormat("vi-VN", {
+        style: "decimal",
+        maximumFractionDigits: 0,
+    }).format(value || 0);
+};
 
-    // Use the native Intl API configured for the Chinese lunar calendar
+export function getCurrentLunarDate() {
+    const today = new Date();
     const formatter = new Intl.DateTimeFormat("en-US-u-ca-chinese", {
         year: "numeric",
         month: "numeric",
@@ -14,7 +19,7 @@ function getCurrentLunarDate() {
     return formattedParts;
 }
 
-function getCurrentLocation() {
+export function getCurrentLocation() {
     if (!navigator.geolocation) {
         console.error("Geolocation is not supported by your browser");
         return;
@@ -24,9 +29,7 @@ function getCurrentLocation() {
         (position) => {
             const latitude = position.coords.latitude;
             const longitude = position.coords.longitude;
-
             console.log(`Latitude: ${latitude}, Longitude: ${longitude}`);
-            // You can now pass these coordinates to a reverse-geocoding API to get a city name
         },
         (error) => {
             console.error(`Error getting location: ${error.message}`);

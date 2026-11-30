@@ -98,13 +98,14 @@ class WalletController extends Controller
     {
         $validated = $request->validate([
             'ids' => 'required|array|min:1',
-            'ids.*' => 'integer|exists:wallet,id',
+            'ids.*' => 'integer|exists:wallets,id',
         ]);
 
-        $count = $this->walletService->deletewallet($validated['ids']);
+        $count = $this->walletService->deleteWallets($validated['ids']);
 
         return $this->successResponse([
-            'message' => "Deleted {$count} wallet successfully"
+            'message' => "Deleted {$count} wallets successfully",
+            'deleted_count' => $count,
         ]);
     }
 

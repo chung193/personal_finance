@@ -2,8 +2,10 @@
 
 namespace App\Presentation\Http\Requests;
 
+use App\Enums\WalletType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Enum as EnumRule;
 
 class StoreWalletRequest extends FormRequest
 {
@@ -28,6 +30,7 @@ class StoreWalletRequest extends FormRequest
             'amount' => ['required', 'integer'],
             'include_in_total' => ['boolean'],
             'user_id' => ['required', 'integer'],
+            'wallet_type' => ['sometimes', 'required', new EnumRule(WalletType::class)],
         ];
     }
 }

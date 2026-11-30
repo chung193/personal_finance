@@ -2,6 +2,7 @@
 
 namespace App\Infrastructure\Persistence\Models;
 
+use App\Enums\WalletType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,12 +37,10 @@ class Wallet extends Model
      */
     public static function getTypes(): array
     {
-        return [
-            self::TYPE_CASH,
-            self::TYPE_BANK,
-            self::TYPE_SAVINGS,
-            self::TYPE_CREDIT_CARD,
-        ];
+        return array_map(
+            static fn (WalletType $type): string => $type->value,
+            WalletType::cases()
+        );
     }
 
     /**

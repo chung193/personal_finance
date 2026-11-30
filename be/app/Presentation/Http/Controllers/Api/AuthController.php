@@ -23,13 +23,13 @@ class AuthController extends Controller
             $userEntity = $service->execute($dto);
 
             // 3. Trả về kết quả qua ApiResponse Trait kết hợp API Resource
-            return $this->success(
+            return $this->successResponse(
                 new UserResource($userEntity),
                 'Đăng ký tài khoản thành công!',
                 201
             );
         } catch (\Exception $e) {
-            return $this->error($e->getMessage(), 400);
+            return $this->errorResponse($e->getMessage(), 400);
         }
     }
 }

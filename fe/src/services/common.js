@@ -12,7 +12,7 @@ const apiService = {
     profile: () => authInstance.get('profile'),
     put: (url, data = {}) => authInstance.put(url, data),
     patch: (url, data = {}) => authInstance.patch(url, data),
-    delete: (url) => authInstance.delete(url),
+    delete: (url, data = {}) => authInstance.delete(url, { data }),
     exportExcel: async (url, data = null) => {
         authInstance.post(url, data,
             {

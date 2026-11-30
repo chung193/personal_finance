@@ -13,6 +13,7 @@ class WalletResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'icon' => $this->icon,
+            'wallet_type' => $this->wallet_type,
             'amount' => $this->amount,
             'include_in_total' => $this->include_in_total,
             'user_id' => $this->user_id,
