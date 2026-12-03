@@ -1,13 +1,14 @@
 "use client"
 
 import { createColumnHelper } from "@tanstack/react-table"
-import { ArrowDown, ArrowUp, ArrowUpDown, CornerDownRight, Pencil, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, ArrowUpDown, CornerDownRight, Pencil, Trash2, Wallet } from "lucide-react"
 import { DynamicIcon, iconNames } from "lucide-react/dynamic"
 import { format, isValid, parseISO } from "date-fns"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { formatMoney } from "@/utils/common"
+import { getWalletIconUrl } from "@/utils/walletIcons"
 
 const columnHelper = createColumnHelper()
 const categoryTypes = {
@@ -177,9 +178,18 @@ export function createTransactionColumns({
             header: sortableHeader("Ví"),
             enableSorting: true,
             meta: { label: "Ví" },
-            cell: ({ getValue }) => {
+            cell: ({ row, getValue }) => {
                 const walletName = getValue()
-                return walletName ?? "Không xác định"
+                const iconSrc = getWalletIconUrl(row.original.wallet?.icon)
+
+                return (
+                    <div className="flex items-center gap-2">
+                        {iconSrc
+                            ? <img src={iconSrc} alt="" className="size-5 shrink-0 object-contain" />
+                            : <Wallet aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
+                        <span>{walletName ?? "Không xác định"}</span>
+                    </div>
+                )
             },
             sortFn: "alphanumeric",
         }),

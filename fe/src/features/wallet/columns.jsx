@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { formatMoney } from "@/utils/common"
+import { getWalletIconUrl } from "@/utils/walletIcons"
 // Use `accessor` for data columns and `display` for columns without one.
 const columnHelper = createColumnHelper()
 const walletTypeLabels = {
@@ -12,20 +13,6 @@ const walletTypeLabels = {
     bank: "Ngân hàng",
     credit_card: "Thẻ tín dụng",
 }
-const walletIconUrls = Object.entries(
-    import.meta.glob("../../assets/icon/{*.png,*.jpg,*.jpeg,*.webp,*.svg}", {
-        eager: true,
-        query: "?url",
-        import: "default",
-    })
-).reduce((icons, [path, src]) => {
-    const fileName = path.slice(path.lastIndexOf("/") + 1)
-    const nameWithoutExtension = fileName.replace(/\.[^.]+$/, "")
-
-    icons[fileName] = src
-    icons[nameWithoutExtension] = src
-    return icons
-}, {})
 
 function sortableHeader(label) {
     return ({ column }) => {
@@ -121,9 +108,7 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
             meta: { label: "Ảnh đại diện" },
             cell: ({ getValue }) => {
                 const iconName = getValue()
-                const iconSrc = iconName
-                    ? walletIconUrls[String(iconName).replace(/\.[^.]+$/, "")] ?? walletIconUrls[iconName]
-                    : undefined
+                const iconSrc = getWalletIconUrl(iconName)
 
                 return iconSrc
                     ? <img src={iconSrc} alt={String(iconName)} className="size-8 object-contain" />
