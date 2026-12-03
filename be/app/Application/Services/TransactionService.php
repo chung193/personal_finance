@@ -42,12 +42,12 @@ class TransactionService extends BaseService implements TransactionServiceInterf
      */
     public function getFilteredTransactions(?Request $request = null, int $perPage = 15): LengthAwarePaginator
     {
-        $categories = $this->repository->paginateFiltered($perPage);
+        $transactions = $this->repository->paginateFiltered($perPage);
         // Load relationships từ items
-        $categories->each(function ($transaction) {
-            $transaction->load('parent');
+        $transactions->each(function ($transaction) {
+            $transaction->load('event', 'wallet', 'category', 'user');
         });
-        return $categories;
+        return $transactions;
     }
 
     /**
@@ -67,7 +67,6 @@ class TransactionService extends BaseService implements TransactionServiceInterf
      */
     public function createTransaction(array $data): Model
     {
-        $data['parent_id'] = $data['parent_id'] ?: null;
         return $this->repository->create($data);
     }
 

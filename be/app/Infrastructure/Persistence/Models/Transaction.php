@@ -130,6 +130,11 @@ class Transaction extends Model
         return $this->belongsTo(Wallet::class);
     }
 
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(Event::class);
+    }
+
     public function relatedWallet(): BelongsTo
     {
         return $this->belongsTo(Wallet::class, 'related_wallet_id');

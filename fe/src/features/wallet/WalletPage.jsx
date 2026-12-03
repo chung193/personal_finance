@@ -19,11 +19,8 @@ async function loadData({ setData, showLoading, hideLoading, showNotification })
     }
     catch (err) {
         console.error(err)
-        showNotification({
-            title: "Lỗi",
-            type: "error",
-            description: err
-        })
+        const message = err.response?.data?.message ?? "Vui lòng thử lại."
+        showNotification("Không thể tải danh sách ví", message, "error")
     } finally {
         hideLoading()
     }

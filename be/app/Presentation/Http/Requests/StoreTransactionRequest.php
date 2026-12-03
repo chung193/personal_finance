@@ -24,9 +24,13 @@ class StoreTransactionRequest extends FormRequest
     {
         return [
             'wallet_id' => 'required|exists:wallets,id',
+            'category_id' => 'required|exists:categories,id',
+            'user_id' => 'required|exists:users,id',
+            'event_id' => 'nullable|exists:events,id',
             'amount' => 'required|integer|min:1',
-            'description' => 'nullable|string|max:255',
-            'type' => 'required|in:expense,income',
+            'note' => 'nullable|string|max:255',
+            'name' => 'required',
+            "date" => 'required|date',
         ];
     }
 }
