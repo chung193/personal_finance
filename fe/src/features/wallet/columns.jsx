@@ -39,7 +39,7 @@ function sortableHeader(label) {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="-ml-2"
+                className="-ml-2 rounded"
                 aria-label={`Sắp xếp theo ${label}`}
                 onClick={column.getToggleSortingHandler()}
             >
@@ -142,6 +142,7 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
                         type="button"
                         variant="outline"
                         size="sm"
+                        className="rounded border-blue-200 text-blue-700 hover:bg-blue-50 hover:text-blue-800 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950 dark:hover:text-blue-200"
                         aria-label={`Sửa ví ${row.original.name}`}
                         onClick={() => onEdit(row.original)}
                     >
@@ -152,6 +153,7 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
                         type="button"
                         variant="destructive"
                         size="sm"
+                        className="rounded"
                         aria-label={`Xóa nhanh ví ${row.original.name}`}
                         onClick={() => onDelete(row.original)}
                     >

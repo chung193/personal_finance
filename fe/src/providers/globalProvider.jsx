@@ -40,20 +40,23 @@ const GlobalProvider = ({ children }) => {
     const [modalOpen, setModalOpen] = useState(false)
     const [modalTitle, setModalTitle] = useState(null)
     const [modalContent, setModalContent] = useState(null)
+    const [modalLoading, setModalLoading] = useState(false)
 
 
 
     const showLoading = () => setLoading(true)
     const hideLoading = () => setLoading(false)
 
-    const openModal = (title, content) => {
+    const openModal = (title, content, { loading: isLoading = false } = {}) => {
         setModalTitle(title)
         setModalContent(content)
+        setModalLoading(isLoading)
         setModalOpen(true)
     }
     const closeModal = () => {
         setModalTitle(null)
         setModalContent(null)
+        setModalLoading(false)
         setModalOpen(false)
     }
 
@@ -84,6 +87,7 @@ const GlobalProvider = ({ children }) => {
                 hideLoading,
                 openModal,
                 closeModal,
+                setModalLoading,
                 openDrawer,
                 closeDrawer,
                 showConfirm,
@@ -98,7 +102,8 @@ const GlobalProvider = ({ children }) => {
             <Modal
                 title={modalTitle}
                 open={modalOpen}
-                handleClose={closeModal}>
+                handleClose={closeModal}
+                loading={modalLoading}>
                 {modalContent}
             </Modal>
 

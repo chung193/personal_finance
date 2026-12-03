@@ -180,15 +180,21 @@ export default function CategoryPage() {
     })
 
     return (
-        <div className="container mx-auto py-10">
-            <div className="mb-4 flex flex-wrap gap-2">
-                <Button type="button" variant="secondary" onClick={openAddModal}>
+        <div className="container mx-auto space-y-4 py-8">
+            <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-4 dark:border-slate-800">
+                <Button
+                    type="button"
+                    variant="default"
+                    className="rounded bg-[#1a73e8] text-white hover:bg-[#1765cc]"
+                    onClick={openAddModal}
+                >
                     <Plus aria-hidden="true" />
                     Thêm danh mục
                 </Button>
                 <Button
                     type="button"
                     variant="outline"
+                    className="rounded border-slate-200 text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:text-slate-300 dark:hover:border-blue-800 dark:hover:bg-blue-950 dark:hover:text-blue-300"
                     onClick={() => void loadData({ setData, showLoading, hideLoading, showNotification })}
                 >
                     <RefreshCw aria-hidden="true" />
@@ -197,6 +203,7 @@ export default function CategoryPage() {
                 <Button
                     type="button"
                     variant="destructive"
+                    className="rounded"
                     disabled={selectedIds.length === 0}
                     onClick={confirmDeleteSelected}
                 >

@@ -3,11 +3,23 @@
 import { createColumnHelper } from "@tanstack/react-table"
 import { ArrowDown, ArrowUp, ArrowUpDown, CornerDownRight, Pencil, Trash2 } from "lucide-react"
 import { DynamicIcon, iconNames } from "lucide-react/dynamic"
+import { format, isValid, parseISO } from "date-fns"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { formatMoney } from "@/utils/common"
 
 const columnHelper = createColumnHelper()
+const categoryTypes = {
+    expense: {
+        label: "Chi phí",
+        className: "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-300",
+    },
+    income: {
+        label: "Thu nhập",
+        className: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300",
+    },
+}
 
 function sortableHeader(label) {
     return ({ column }) => {
@@ -21,7 +33,7 @@ function sortableHeader(label) {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="-ml-2"
+                className="-ml-2 rounded"
                 aria-label={`Sắp xếp theo ${label}`}
                 onClick={column.getToggleSortingHandler()}
             >
@@ -71,33 +83,43 @@ export function createTransactionColumns({
                 />
             ),
         }),
-        columnHelper.accessor("note", {
-            header: sortableHeader("Nội dung"),
+        columnHelper.accessor("date", {
+            header: sortableHeader("Ngày"),
             enableSorting: true,
-            meta: { label: "Nội dung" },
-            cell: ({ row, getValue }) => (
-                <div
-                    className="flex items-center"
-                    style={{ paddingLeft: `${(row.original.depth ?? 0) * 1.25}rem` }}
-                >
-                    {row.original.depth > 0 && (
-                        <CornerDownRight
-                            aria-hidden="true"
-                            className="mr-2 size-4 shrink-0 text-muted-foreground"
-                        />
-                    )}
-                    <span>{getValue()}</span>
-                </div>
-            ),
+            meta: { label: "Ngày" },
+            cell: ({ row, getValue }) => {
+                const value = getValue()
+                const date = value instanceof Date
+                    ? value
+                    : typeof value === "string"
+                        ? parseISO(value)
+                        : null
+
+                return (
+                    <div
+                        className="flex items-center"
+                        style={{ paddingLeft: `${(row.original.depth ?? 0) * 1.25}rem` }}
+                    >
+                        {row.original.depth > 0 && (
+                            <CornerDownRight
+                                aria-hidden="true"
+                                className="mr-2 size-4 shrink-0 text-muted-foreground"
+                            />
+                        )}
+                        <span>{date && isValid(date) ? format(date, "dd/MM/yyyy") : "Không xác định"}</span>
+                    </div>
+                )
+            },
             sortFn: "alphanumeric",
         }),
+
         columnHelper.accessor("amount", {
             header: sortableHeader("Số tiền"),
             enableSorting: true,
             meta: { label: "Số tiền" },
             cell: ({ getValue }) => {
                 const amount = getValue()
-                return amount ? formatMoney(amount) : "Không xác định"
+                return amount ? <strong>{formatMoney(amount)}</strong> : "Không xác định"
             },
             sortFn: "alphanumeric",
         }),
@@ -115,9 +137,22 @@ export function createTransactionColumns({
             header: sortableHeader("Danh mục"),
             enableSorting: true,
             meta: { label: "Danh mục" },
-            cell: ({ getValue }) => {
+            cell: ({ row, getValue }) => {
                 const categoryName = getValue()
-                return categoryName ?? "Không xác định"
+                const iconName = row.original.category?.icon
+
+                return (
+                    <div className="flex items-center gap-2">
+                        {iconNames.includes(iconName) && (
+                            <DynamicIcon
+                                name={iconName}
+                                aria-hidden="true"
+                                className="size-4 shrink-0"
+                            />
+                        )}
+                        <span>{categoryName ?? "Không xác định"}</span>
+                    </div>
+                )
             },
             sortFn: "alphanumeric",
         }),
@@ -126,8 +161,15 @@ export function createTransactionColumns({
             enableSorting: true,
             meta: { label: "Loại danh mục" },
             cell: ({ getValue }) => {
-                const categoryType = getValue()
-                return categoryType ?? "Không xác định"
+                const categoryType = categoryTypes[getValue()]
+                return (
+                    <Badge
+                        variant="outline"
+                        className={categoryType?.className}
+                    >
+                        {categoryType?.label ?? "Không xác định"}
+                    </Badge>
+                )
             },
             sortFn: "alphanumeric",
         }),
@@ -152,6 +194,7 @@ export function createTransactionColumns({
                         type="button"
                         variant="outline"
                         size="sm"
+                        className="rounded border-blue-200 text-blue-700 hover:bg-blue-50 hover:text-blue-800 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950 dark:hover:text-blue-200"
                         aria-label={`Sửa giao dịch ${row.original.note}`}
                         onClick={() => onEdit(row.original)}
                     >
@@ -162,6 +205,7 @@ export function createTransactionColumns({
                         type="button"
                         variant="destructive"
                         size="sm"
+                        className="rounded"
                         aria-label={`Xóa giao dịch ${row.original.note}`}
                         onClick={() => onDelete(row.original)}
                     >

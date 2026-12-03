@@ -23,17 +23,17 @@ export default function SalaryTable({ salaryData, calculatedSalary = {} }) {
     };
 
     return (
-        <div className="overflow-hidden rounded-xl border border-slate-200">
+        <div className="overflow-hidden rounded border border-slate-200 dark:border-slate-800">
             <Table className="min-w-[590px]">
                 <TableHeader>
-                    <TableRow className="bg-slate-50 hover:bg-slate-50">
-                        <TableHead className="w-12 text-xs uppercase tracking-wide text-slate-500">
+                    <TableRow className="bg-slate-50 hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-800">
+                        <TableHead className="w-12 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                             STT
                         </TableHead>
-                        <TableHead colSpan={2} className="text-xs uppercase tracking-wide text-slate-500">
+                        <TableHead colSpan={2} className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                             Nội dung
                         </TableHead>
-                        <TableHead className="text-right text-xs uppercase tracking-wide text-slate-500">
+                        <TableHead className="text-right text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                             Giá trị
                         </TableHead>
                     </TableRow>
@@ -41,14 +41,14 @@ export default function SalaryTable({ salaryData, calculatedSalary = {} }) {
                 <TableBody>
                     {salaryTableSections.map((section) => (
                         <Fragment key={section.code}>
-                            <TableRow className="bg-indigo-50/70 hover:bg-indigo-50/70">
-                                <TableCell className="font-semibold text-indigo-700">
+                            <TableRow className="bg-blue-50 hover:bg-blue-50 dark:bg-blue-950/50 dark:hover:bg-blue-950/50">
+                                <TableCell className="font-semibold text-blue-700 dark:text-blue-300">
                                     {section.code}
                                 </TableCell>
-                                <TableCell colSpan={2} className="font-semibold text-indigo-900">
+                                <TableCell colSpan={2} className="font-semibold text-blue-900 dark:text-blue-100">
                                     {section.title}
                                 </TableCell>
-                                <TableCell className="text-right text-xs font-medium text-indigo-700">
+                                <TableCell className="text-right text-xs font-medium text-blue-700 dark:text-blue-300">
                                     {section.columnTitle}
                                 </TableCell>
                             </TableRow>
@@ -57,8 +57,8 @@ export default function SalaryTable({ salaryData, calculatedSalary = {} }) {
                                 if (row.type === "group") {
                                     return (
                                         <TableRow key={`${section.code}-${row.id}-${row.label}`}>
-                                            <TableCell className="text-slate-400">{row.id}</TableCell>
-                                            <TableCell colSpan={2} className="font-semibold text-slate-700">
+                                            <TableCell className="text-slate-400 dark:text-slate-500">{row.id}</TableCell>
+                                            <TableCell colSpan={2} className="font-semibold text-slate-700 dark:text-slate-200">
                                                 {row.label}
                                             </TableCell>
                                             <TableCell />
@@ -73,18 +73,18 @@ export default function SalaryTable({ salaryData, calculatedSalary = {} }) {
                                                 <TableRow key={`${section.code}-${row.id}-${index}`}>
                                                     {index === 0 && (
                                                         <>
-                                                            <TableCell rowSpan={row.subRows.length} className="text-slate-500">
+                                                            <TableCell rowSpan={row.subRows.length} className="text-slate-500 dark:text-slate-400">
                                                                 {row.id}
                                                             </TableCell>
-                                                            <TableCell rowSpan={row.subRows.length} className="font-medium text-slate-700">
+                                                            <TableCell rowSpan={row.subRows.length} className="font-medium text-slate-700 dark:text-slate-200">
                                                                 {row.label}
                                                             </TableCell>
                                                         </>
                                                     )}
-                                                    <TableCell className="text-slate-500">
+                                                    <TableCell className="text-slate-500 dark:text-slate-400">
                                                         {subRow.label}
                                                     </TableCell>
-                                                    <TableCell className="text-right tabular-nums text-slate-700">
+                                                    <TableCell className="text-right tabular-nums text-slate-700 dark:text-slate-200">
                                                         {renderValue(subRow.field, section.code === "A")}
                                                     </TableCell>
                                                 </TableRow>
@@ -100,20 +100,20 @@ export default function SalaryTable({ salaryData, calculatedSalary = {} }) {
                                 return (
                                     <TableRow
                                         key={`${section.code}-${row.id}`}
-                                        className={isNetSalary ? "bg-emerald-50 hover:bg-emerald-50" : ""}
+                                        className={isNetSalary ? "bg-emerald-50 hover:bg-emerald-50 dark:bg-emerald-950/50 dark:hover:bg-emerald-950/50" : ""}
                                     >
-                                        <TableCell className="text-slate-500">{row.id}</TableCell>
+                                        <TableCell className="text-slate-500 dark:text-slate-400">{row.id}</TableCell>
                                         <TableCell
                                             colSpan={2}
                                             className={`whitespace-pre-line font-medium ${
-                                                isNetSalary ? "font-semibold text-emerald-800" : "text-slate-700"
+                                                isNetSalary ? "font-semibold text-emerald-800 dark:text-emerald-200" : "text-slate-700 dark:text-slate-200"
                                             }`}
                                         >
                                             {row.label}
                                         </TableCell>
                                         <TableCell
                                             className={`text-right tabular-nums ${
-                                                isNetSalary ? "font-bold text-emerald-800" : "text-slate-700"
+                                                isNetSalary ? "font-bold text-emerald-800 dark:text-emerald-200" : "text-slate-700 dark:text-slate-200"
                                             }`}
                                         >
                                             {renderValue(row.field, isQuantity)}

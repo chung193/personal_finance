@@ -144,6 +144,7 @@ export default function CategoryModal({ category, categories, onSaved }) {
                     <FieldLabel htmlFor="category-name">Tên danh mục</FieldLabel>
                     <Input
                         id="category-name"
+                        className="rounded focus-visible:border-[#1a73e8] focus-visible:ring-[#1a73e8]/30"
                         placeholder="Nhập tên danh mục"
                         aria-invalid={Boolean(errors.name)}
                         {...register("name")}
@@ -154,7 +155,7 @@ export default function CategoryModal({ category, categories, onSaved }) {
                     <FieldLabel htmlFor="category-type">Loại danh mục</FieldLabel>
                     <select
                         id="category-type"
-                        className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
+                        className="h-8 w-full rounded border border-input bg-transparent px-2.5 text-sm focus-visible:border-[#1a73e8] focus-visible:ring-2 focus-visible:ring-[#1a73e8]/30"
                         aria-invalid={Boolean(errors.type)}
                         {...register("type")}
                     >
@@ -167,7 +168,7 @@ export default function CategoryModal({ category, categories, onSaved }) {
                     <FieldLabel htmlFor="category-parent">Danh mục cha</FieldLabel>
                     <select
                         id="category-parent"
-                        className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
+                        className="h-8 w-full rounded border border-input bg-transparent px-2.5 text-sm focus-visible:border-[#1a73e8] focus-visible:ring-2 focus-visible:ring-[#1a73e8]/30"
                         aria-invalid={Boolean(errors.parent_id)}
                         {...register("parent_id")}
                     >
@@ -190,6 +191,7 @@ export default function CategoryModal({ category, categories, onSaved }) {
                         render={({ field }) => (
                             <>
                                 <Input
+                                    className="rounded focus-visible:border-[#1a73e8] focus-visible:ring-[#1a73e8]/30"
                                     value={iconSearch}
                                     onChange={(event) => {
                                         setIconSearch(event.target.value)
@@ -207,11 +209,15 @@ export default function CategoryModal({ category, categories, onSaved }) {
                                         <Button
                                             key={iconName}
                                             type="button"
-                                            variant={field.value === iconName ? "secondary" : "outline"}
+                                            variant="outline"
                                             aria-pressed={field.value === iconName}
                                             aria-label={`Chọn biểu tượng ${iconName}`}
                                             title={iconName}
-                                            className="aspect-square h-auto w-full p-1.5"
+                                            className={`aspect-square h-auto w-full rounded p-1.5 ${
+                                                field.value === iconName
+                                                    ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-200"
+                                                    : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                                            }`}
                                             onClick={() => field.onChange(iconName)}
                                             onBlur={field.onBlur}
                                         >
@@ -226,7 +232,7 @@ export default function CategoryModal({ category, categories, onSaved }) {
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        className="mt-2 w-full"
+                                        className="mt-2 w-full rounded"
                                         onClick={() => setVisibleIconCount((count) => count + ICONS_PER_PAGE)}
                                     >
                                         Hiện thêm
@@ -241,7 +247,11 @@ export default function CategoryModal({ category, categories, onSaved }) {
                     />
                     <FieldError errors={[errors.icon]} />
                 </Field>
-                <Button type="submit" disabled={isSubmitting}>
+                <Button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="rounded bg-[#1a73e8] text-white hover:bg-[#1765cc]"
+                >
                     {isSubmitting ? "Đang lưu..." : isEditing ? "Cập nhật" : "Lưu"}
                 </Button>
             </FieldGroup>

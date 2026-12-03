@@ -36,13 +36,21 @@ export function DataTable({
 
     return (
         <div>
-            <div className="mb-2 flex justify-end">
+            <div className="mb-3 flex justify-end">
                 <DropdownMenu>
-                    <DropdownMenuTrigger render={<Button type="button" variant="outline" />}>
+                    <DropdownMenuTrigger
+                        render={
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="rounded border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-blue-800 dark:hover:bg-blue-950 dark:hover:text-blue-300"
+                            />
+                        }
+                    >
                         <Columns3 aria-hidden="true" />
                         Cột hiển thị
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
+                    <DropdownMenuContent align="end" className="rounded">
                         <DropdownMenuGroup>
                             <DropdownMenuLabel>Chọn cột</DropdownMenuLabel>
                             {table.getAllLeafColumns().filter((column) => column.getCanHide()).map((column) => (
@@ -58,14 +66,20 @@ export function DataTable({
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
-            <div className="overflow-hidden rounded-md border">
+            <div className="overflow-hidden rounded border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950/30">
                 <Table>
-                    <TableHeader>
+                    <TableHeader className="bg-slate-50 dark:bg-slate-900">
                         {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id}>
+                            <TableRow
+                                key={headerGroup.id}
+                                className="border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
+                            >
                                 {headerGroup.headers.map((header) => {
                                     return (
-                                        <TableHead key={header.id}>
+                                        <TableHead
+                                            key={header.id}
+                                            className="font-semibold text-slate-700 dark:text-slate-200"
+                                        >
                                             {header.isPlaceholder ? null : (
                                                 <table.FlexRender header={header} />
                                             )}
@@ -81,6 +95,7 @@ export function DataTable({
                                 <TableRow
                                     key={row.id}
                                     data-state={row.getIsSelected() && "selected"}
+                                    className="hover:bg-slate-50 data-[state=selected]:bg-blue-50 dark:hover:bg-slate-900 dark:data-[state=selected]:bg-blue-950/50"
                                 >
                                     {row.getVisibleCells().map((cell) => (
                                         <TableCell key={cell.id}>

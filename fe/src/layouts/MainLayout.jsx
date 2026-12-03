@@ -156,7 +156,7 @@ export default function MainLayout({ children }) {
 
             {/* Main area */}
             <div
-                className={`min-h-screen transition-all duration-300
+                className={`min-h-screen transition-all duration-300 
                     ${sidebarCollapsed ? "lg:pl-20" : "lg:pl-64"}`}
             >
                 {/* Header */}

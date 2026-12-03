@@ -11,7 +11,9 @@ use App\Presentation\Http\Controllers\Api\CategoryController;
 Route::prefix('v1')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::delete('wallet/bulk', [WalletController::class, 'bulkDestroy']);
+    Route::get('wallet/all', [WalletController::class, 'all']);
     Route::apiResource('wallet', WalletController::class)->names('wallet');
+    Route::get('event/all', [EventController::class, 'all']);
     Route::apiResource('event', EventController::class)->names('event');
     Route::apiResource('transaction', TransactionController::class)->names('transaction');
     Route::get('category/all', [CategoryController::class, 'all']);

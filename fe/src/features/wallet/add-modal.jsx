@@ -129,7 +129,7 @@ export default function WalletModal({ wallet, onSaved }) {
             <FieldGroup className="max-w-sm">
                 <Field>
                     <FieldLabel htmlFor="wallet-name">Tên ví</FieldLabel>
-                    <InputGroup>
+                    <InputGroup className="rounded focus-within:border-[#1a73e8] focus-within:ring-2 focus-within:ring-[#1a73e8]/20">
                         <InputGroupInput
                             id="wallet-name"
                             placeholder="Nhập tên ví"
@@ -141,7 +141,7 @@ export default function WalletModal({ wallet, onSaved }) {
                 </Field>
                 <Field>
                     <FieldLabel htmlFor="wallet-amount">Số tiền ban đầu</FieldLabel>
-                    <InputGroup>
+                    <InputGroup className="rounded focus-within:border-[#1a73e8] focus-within:ring-2 focus-within:ring-[#1a73e8]/20">
                         <InputGroupInput
                             id="wallet-amount"
                             type="number"
@@ -161,7 +161,7 @@ export default function WalletModal({ wallet, onSaved }) {
                     <FieldLabel htmlFor="wallet-type">Loại ví</FieldLabel>
                     <select
                         id="wallet-type"
-                        className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
+                        className="h-8 w-full rounded border border-input bg-transparent px-2.5 text-sm focus-visible:border-[#1a73e8] focus-visible:ring-2 focus-visible:ring-[#1a73e8]/30"
                         aria-invalid={Boolean(errors.wallet_type)}
                         {...register("wallet_type")}
                     >
@@ -197,10 +197,14 @@ export default function WalletModal({ wallet, onSaved }) {
                                     <Button
                                         key={icon.fileName}
                                         type="button"
-                                        variant={field.value === icon.fileName ? "secondary" : "outline"}
+                                        variant="outline"
                                         aria-pressed={field.value === icon.fileName}
                                         aria-label={`Chọn biểu tượng ${icon.name}`}
-                                        className="aspect-square h-auto w-full cursor-pointer p-1.5"
+                                        className={`aspect-square h-auto w-full cursor-pointer rounded p-1.5 ${
+                                            field.value === icon.fileName
+                                                ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-200"
+                                                : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                                        }`}
                                         onClick={() => field.onChange(icon.fileName)}
                                         onBlur={field.onBlur}
                                     >
@@ -212,7 +216,11 @@ export default function WalletModal({ wallet, onSaved }) {
                     />
                     <FieldError errors={[errors.icon]} />
                 </Field>
-                <Button type="submit" disabled={isSubmitting}>
+                <Button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="rounded bg-[#1a73e8] text-white hover:bg-[#1765cc]"
+                >
                     {isSubmitting ? "Đang lưu..." : isEditing ? "Cập nhật" : "Lưu"}
                 </Button>
             </FieldGroup>
