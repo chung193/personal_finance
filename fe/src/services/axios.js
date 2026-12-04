@@ -1,5 +1,4 @@
 import axios from 'axios'
-import { getItem } from "@/utils/localStorage"
 
 export const apiUrl = import.meta.env.VITE_APP_API_URL;
 export const backendUrl = import.meta.env.VITE_APP_BACKEND_URL;
@@ -15,12 +14,12 @@ export const instance = axios.create({
 
 authInstance.interceptors.request.use(
     (config) => {
-        const user = JSON.parse(localStorage.getItem('user'))
-
-        const token = user.token
-        const token_type = user.token_type.trim()
-        if (token) {
-            config.headers.Authorization = `${token_type} ${token}`
+        const storedUser = localStorage.getItem('user') || sessionStorage.getItem('user')
+        if (storedUser) {
+            const user = JSON.parse(storedUser)
+            if (user?.token && user?.token_type) {
+                config.headers.Authorization = `${user.token_type} ${user.token}`
+            }
         }
         return config
     },

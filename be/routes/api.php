@@ -10,6 +10,7 @@ use App\Presentation\Http\Controllers\Api\CategoryController;
 
 Route::prefix('v1')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
     Route::delete('wallet/bulk', [WalletController::class, 'bulkDestroy']);
     Route::get('wallet/all', [WalletController::class, 'all']);
     Route::apiResource('wallet', WalletController::class)->names('wallet');

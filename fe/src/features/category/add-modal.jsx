@@ -8,6 +8,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input"
 import { useGlobalContext } from "@/providers/globalProvider"
 import apiService from "@/services/common"
+import { getStoredAuthUser } from "@/utils/auth"
 
 const iconOptions = [...iconNames].sort((first, second) => first.localeCompare(second))
 const categorySchema = z.object({
@@ -79,7 +80,7 @@ export default function CategoryModal({ category, categories, onSaved }) {
     const submitCategory = async (values) => {
         let user
         try {
-            user = JSON.parse(localStorage.getItem("user") ?? "null")
+            user = getStoredAuthUser()
         } catch {
             showNotification("Phiên đăng nhập không hợp lệ", "Vui lòng đăng nhập lại rồi thử lại.", "error")
             return

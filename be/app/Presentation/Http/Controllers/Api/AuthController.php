@@ -3,11 +3,14 @@
 namespace App\Presentation\Http\Controllers\Api;
 
 use App\Presentation\Http\Requests\StoreUserRequest;
+use App\Presentation\Http\Requests\LoginRequest;
 use App\Presentation\Http\Resources\UserResource;
 use App\Application\DTOs\RegisterUserDTO;
 use App\Application\Services\RegisterUserService;
 use Illuminate\Http\JsonResponse;
 use App\Presentation\Http\Controllers\Api\BaseController as Controller;
+use App\Infrastructure\Persistence\Models\User;
+use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
@@ -31,5 +34,27 @@ class AuthController extends Controller
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 400);
         }
+    }
+
+    public function login(LoginRequest $request): JsonResponse
+    {
+        $credentials = $request->validated();
+        $user = User::where('email', $credentials['email'])->first();
+
+        if (!$user || !Hash::check($credentials['password'], $user->password)) {
+            return $this->errorResponse('Email hoặc mật khẩu không chính xác.', 401);
+        }
+
+        $token = $user->createToken('web')->plainTextToken;
+
+        return $this->successResponse([
+            'token' => $token,
+            'token_type' => 'Bearer',
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+            ],
+        ], 'Đăng nhập thành công!');
     }
 }

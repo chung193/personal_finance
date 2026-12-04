@@ -8,6 +8,8 @@ import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/
 import { Label } from "@/components/ui/label"
 import { useGlobalContext } from "@/providers/globalProvider"
 import apiService from "@/services/common"
+import { getStoredAuthUser } from "@/utils/auth"
+import { NumericFormat } from "react-number-format"
 
 const walletIcons = Object.entries(
     import.meta.glob("../../assets/icon/{*.png,*.jpg,*.jpeg,*.webp,*.svg}", {
@@ -72,7 +74,7 @@ export default function WalletModal({ wallet, onSaved }) {
     const submitWallet = async (values) => {
         let user
         try {
-            user = JSON.parse(localStorage.getItem("user") ?? "null")
+            user = getStoredAuthUser()
         } catch {
             showNotification("Phiên đăng nhập không hợp lệ", "Vui lòng đăng nhập lại rồi thử lại.", "error")
             return
@@ -142,14 +144,23 @@ export default function WalletModal({ wallet, onSaved }) {
                 <Field>
                     <FieldLabel htmlFor="wallet-amount">Số tiền ban đầu</FieldLabel>
                     <InputGroup className="rounded focus-within:border-[#1a73e8] focus-within:ring-2 focus-within:ring-[#1a73e8]/20">
-                        <InputGroupInput
-                            id="wallet-amount"
-                            type="number"
-                            min="0"
-                            step="1"
-                            placeholder="Nhập số tiền ban đầu"
-                            aria-invalid={Boolean(errors.amount)}
-                            {...register("amount")}
+                        <Controller
+                            name="amount"
+                            control={control}
+                            render={({ field }) => (
+                                <NumericFormat
+                                    id="wallet-amount"
+                                    customInput={InputGroupInput}
+                                    value={field.value ?? ""}
+                                    thousandSeparator=","
+                                    decimalScale={0}
+                                    allowNegative={false}
+                                    onValueChange={(values) => field.onChange(values.value)}
+                                    onBlur={field.onBlur}
+                                    placeholder="Nhập số tiền ban đầu"
+                                    aria-invalid={Boolean(errors.amount)}
+                                />
+                            )}
                         />
                         <InputGroupAddon align="inline-end">
                             <InputGroupText>VNĐ</InputGroupText>

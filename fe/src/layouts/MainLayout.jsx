@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Toaster } from "@/components/ui/toast"
+import { Outlet } from "react-router-dom";
 
 const navigation = [
     {
@@ -39,7 +40,7 @@ const navigation = [
     },
 ];
 
-export default function MainLayout({ children }) {
+export default function MainLayout() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -230,7 +231,7 @@ export default function MainLayout({ children }) {
                 {/* Page content */}
                 <main className="p-4 sm:p-6 lg:p-8">
                     <div className="mx-auto w-full max-w-[1600px]">
-                        {children}
+                        <Outlet />
                         <Toaster />
                     </div>
                 </main>

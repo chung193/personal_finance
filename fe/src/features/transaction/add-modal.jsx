@@ -27,6 +27,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from "@/components/ui/popover"
+import { getStoredAuthUser } from "@/utils/auth"
 
 const transactionSchema = z.object({
     date: z.date(),
@@ -123,7 +124,7 @@ export default function TransactionModal({ transaction, onSaved }) {
     const submitTransaction = async (values) => {
         let user
         try {
-            user = JSON.parse(localStorage.getItem("user") ?? "null")
+            user = getStoredAuthUser()
         } catch {
             showNotification("Phiên đăng nhập không hợp lệ", "Vui lòng đăng nhập lại rồi thử lại.", "error")
             return
