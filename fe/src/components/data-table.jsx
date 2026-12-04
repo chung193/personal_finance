@@ -19,7 +19,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Columns3 } from "lucide-react"
+import { ChevronDown, ChevronRight, Columns3 } from "lucide-react"
 
 import { features } from "../features/wallet/data-table-features"
 
@@ -27,11 +27,41 @@ import { features } from "../features/wallet/data-table-features"
 export function DataTable({
     columns,
     data,
+    grouping,
+    groupLabel,
+    showAllRows = false,
+    initialColumnVisibility = {},
 }) {
     const table = useTable({
         features,
         data,
         columns,
+        initialState: {
+            ...(Object.keys(initialColumnVisibility).length
+                ? {
+                    columnVisibility: initialColumnVisibility,
+                }
+                : {}),
+            ...(grouping?.length
+                ? {
+                    grouping,
+                    expanded: true,
+                }
+                : {}),
+            ...(showAllRows
+                ? {
+                    pagination: {
+                        pageIndex: 0,
+                        pageSize: Infinity,
+                    },
+                }
+                : {}),
+        },
+        ...(grouping?.length
+            ? {
+                groupedColumnMode: false,
+            }
+            : {}),
     })
 
     return (
@@ -43,7 +73,7 @@ export function DataTable({
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="rounded border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-blue-800 dark:hover:bg-blue-950 dark:hover:text-blue-300"
+                                className="rounded border-border bg-background text-foreground hover:border-ring hover:bg-muted"
                             />
                         }
                     >
@@ -66,19 +96,19 @@ export function DataTable({
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
-            <div className="overflow-hidden rounded border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950/30">
+            <div className="overflow-hidden rounded border border-border bg-card text-card-foreground">
                 <Table>
-                    <TableHeader className="bg-slate-50 dark:bg-slate-900">
+                    <TableHeader className="bg-muted">
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow
                                 key={headerGroup.id}
-                                className="border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
+                                className="border-border hover:bg-muted/50"
                             >
                                 {headerGroup.headers.map((header) => {
                                     return (
                                         <TableHead
                                             key={header.id}
-                                            className="font-semibold text-slate-700 dark:text-slate-200"
+                                            className="font-semibold text-foreground"
                                         >
                                             {header.isPlaceholder ? null : (
                                                 <table.FlexRender header={header} />
@@ -91,11 +121,36 @@ export function DataTable({
                     </TableHeader>
                     <TableBody>
                         {table.getRowModel().rows?.length ? (
-                            table.getRowModel().rows.map((row) => (
+                            table.getRowModel().rows.map((row) => row.getIsGrouped() ? (
+                                <TableRow
+                                    key={row.id}
+                                    className="bg-muted text-foreground hover:bg-muted/80"
+                                >
+                                    <TableCell
+                                        colSpan={table.getVisibleLeafColumns().length}
+                                        className="py-2 font-semibold text-foreground"
+                                    >
+                                        <button
+                                            type="button"
+                                            className="flex items-center gap-2"
+                                            aria-expanded={row.getIsExpanded()}
+                                            onClick={row.getToggleExpandedHandler()}
+                                        >
+                                            {row.getIsExpanded()
+                                                ? <ChevronDown aria-hidden="true" className="size-4" />
+                                                : <ChevronRight aria-hidden="true" className="size-4" />}
+                                            <span>{groupLabel?.(row.groupingValue) ?? String(row.groupingValue)}</span>
+                                            <span className="font-normal text-muted-foreground">
+                                                ({row.subRows.length} giao dịch)
+                                            </span>
+                                        </button>
+                                    </TableCell>
+                                </TableRow>
+                            ) : (
                                 <TableRow
                                     key={row.id}
                                     data-state={row.getIsSelected() && "selected"}
-                                    className="hover:bg-slate-50 data-[state=selected]:bg-blue-50 dark:hover:bg-slate-900 dark:data-[state=selected]:bg-blue-950/50"
+                                    className="hover:bg-muted/50 data-[state=selected]:bg-accent"
                                 >
                                     {row.getVisibleCells().map((cell) => (
                                         <TableCell key={cell.id}>

@@ -56,7 +56,10 @@ class EventController extends Controller
      */
     public function store(StoreEventRequest $request): JsonResponse
     {
-        $event = $this->eventService->createEvent($request->validated());
+        $data = $request->validated();
+        $data['user_id'] = $request->user()?->getAuthIdentifier() ?? $this->currentUserId();
+        $data['is_completed'] ??= false;
+        $event = $this->eventService->createEvent($data);
 
         return $this->createdResponse(new EventResource($event));
     }

@@ -4,40 +4,229 @@ import { Button } from "@/components/ui/button"
 import apiService from "@/services/common"
 import { useEffect, useState } from "react"
 import { useGlobalContext } from "@/providers/globalProvider"
+import { useSearchParams } from "react-router-dom"
 import TransactionModal from './add-modal'
-import { RefreshCw, Trash2, Plus } from "lucide-react"
+import TransferModal from "./TransferModal"
+import { ArrowRightLeft, CalendarIcon, ChevronDown, RefreshCw, Trash2, Plus } from "lucide-react"
+import { formatMoney } from "@/utils/common"
+import { format, isValid, parseISO } from "date-fns"
+import { vi } from "date-fns/locale"
+import { Calendar } from "@/components/ui/calendar"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Input } from "@/components/ui/input"
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select"
+import { NumericFormat } from "react-number-format"
+import { Collapsible } from "@base-ui/react/collapsible"
+import { DynamicIcon, iconNames } from "lucide-react/dynamic"
+import { CornerDownRight, Tag } from "lucide-react"
+import { orderCategoriesAsTree } from "@/features/category/category-tree"
 
-function getData() {
-    return apiService.getNoAuth('transaction')
-        .then(res => res.data.data)
+const emptyFilters = {
+    from_date: "",
+    to_date: "",
+    wallet_id: "",
+    category_id: "",
+    event_id: "",
+    min_amount: "",
+    max_amount: "",
 }
 
-async function loadData({ setData, showLoading, hideLoading, showNotification }) {
+function getMonthDateRange(year, month) {
+    return {
+        from_date: format(new Date(year, month - 1, 1), "yyyy-MM-dd"),
+        to_date: format(new Date(year, month, 0), "yyyy-MM-dd"),
+    }
+}
+
+const today = new Date()
+const currentYear = today.getFullYear()
+const currentMonth = today.getMonth() + 1
+const currentMonthDate = new Date(currentYear, currentMonth - 1, 1)
+const defaultFilters = {
+    ...emptyFilters,
+    ...getMonthDateRange(currentYear, currentMonth),
+}
+
+const filterKeys = Object.keys(emptyFilters)
+const allCategoriesValue = "__all_categories__"
+
+function getFiltersFromSearchParams(searchParams) {
+    const filters = Object.fromEntries(
+        filterKeys.map((key) => [key, searchParams.get(key) ?? ""])
+    )
+
+    return filterKeys.some((key) => filters[key] !== "") ? filters : defaultFilters
+}
+
+function getSearchParamsFromFilters(filters) {
+    return new URLSearchParams(
+        Object.entries(filters).filter(([, value]) => value !== "")
+    )
+}
+
+function parseFilterDate(value) {
+    if (!value) return undefined
+
+    const date = parseISO(value)
+    return isValid(date) ? date : undefined
+}
+
+function getMonthToView(filters) {
+    const date = parseFilterDate(filters.from_date) ?? parseFilterDate(filters.to_date)
+    return date
+        ? new Date(date.getFullYear(), date.getMonth(), 1)
+        : currentMonthDate
+}
+
+function DateFilter({ id, label, value, onChange, disabled }) {
+    const selectedDate = parseFilterDate(value)
+
+    return (
+        <label className="space-y-1 text-sm">
+            <span className="font-medium">{label}</span>
+            <Popover>
+                <PopoverTrigger
+                    render={
+                        <Button
+                            id={id}
+                            type="button"
+                            variant="outline"
+                            aria-label={label}
+                            className="w-full justify-start rounded text-left font-normal"
+                        />
+                    }
+                >
+                    <CalendarIcon aria-hidden="true" />
+                    {selectedDate
+                        ? format(selectedDate, "PPP", { locale: vi })
+                        : <span>Chọn ngày</span>}
+                </PopoverTrigger>
+                <PopoverContent className="w-auto rounded p-0" align="start">
+                    <Calendar
+                        mode="single"
+                        locale={vi}
+                        selected={selectedDate}
+                        disabled={disabled}
+                        onSelect={(date) => onChange(date ? format(date, "yyyy-MM-dd") : "")}
+                    />
+                </PopoverContent>
+            </Popover>
+        </label>
+    )
+}
+
+function getData(filters) {
+    const params = Object.fromEntries(
+        Object.entries(filters).filter(([, value]) => value !== "")
+    )
+
+    return apiService.getNoAuth("transaction/report", params)
+        .then((response) => response.data.data)
+}
+
+async function loadData({
+    filters,
+    setData,
+    setTotalAmount,
+    showLoading,
+    hideLoading,
+    showNotification,
+}) {
     try {
         showLoading()
-        setData(await getData() ?? [])
-    }
-    catch (err) {
-        console.error(err)
-        const message = err.response?.data?.message ?? "Vui lòng thử lại."
-        showNotification("Không thể tải danh sách ví", message, "error")
+        const report = await getData(filters)
+        setData(report.transactions ?? [])
+        setTotalAmount(report.total_amount ?? 0)
+    } catch (error) {
+        console.error(error)
+        const message = error.response?.data?.message ?? "Vui lòng thử lại."
+        showNotification("Không thể tải danh sách giao dịch", message, "error")
     } finally {
         hideLoading()
     }
 }
 
+async function loadFilterOptions({ setWallets, setCategories, setEvents, showNotification }) {
+    try {
+        const [walletResponse, categoryResponse, eventResponse] = await Promise.all([
+            apiService.getNoAuth("wallet/all"),
+            apiService.getNoAuth("category/all"),
+            apiService.getNoAuth("event/all"),
+        ])
+
+        setWallets(walletResponse.data.data ?? [])
+        setCategories(orderCategoriesAsTree(categoryResponse.data.data ?? []))
+        setEvents(eventResponse.data.data ?? [])
+    } catch (error) {
+        console.error(error)
+        showNotification("Không thể tải bộ lọc", "Vui lòng tải lại trang rồi thử lại.", "error")
+    }
+}
+
 export default function TransactionPage() {
     const { hideLoading, openModal, showConfirm, showLoading, showNotification } = useGlobalContext()
+    const [searchParams, setSearchParams] = useSearchParams()
+    const searchKey = searchParams.toString()
+    const activeFilters = getFiltersFromSearchParams(searchParams)
     const [data, setData] = useState([])
+    const [totalAmount, setTotalAmount] = useState(0)
+    const [wallets, setWallets] = useState([])
+    const [categories, setCategories] = useState([])
+    const [events, setEvents] = useState([])
+    const [filterFormOverride, setFilterFormOverride] = useState(null)
+    const [monthToViewOverride, setMonthToViewOverride] = useState(null)
+    const [filtersOpen, setFiltersOpen] = useState(false)
     const [selectedIds, setSelectedIds] = useState([])
+    const filterForm = filterFormOverride?.searchKey === searchKey
+        ? filterFormOverride.filters
+        : activeFilters
+    const monthToView = monthToViewOverride?.searchKey === searchKey
+        ? monthToViewOverride.date
+        : getMonthToView(activeFilters)
 
     useEffect(() => {
-        void loadData({ setData, showLoading, hideLoading, showNotification })
+        const filters = getFiltersFromSearchParams(searchParams)
+        const hasFilterParams = filterKeys.some((key) => {
+            const value = searchParams.get(key)
+            return value !== null && value !== ""
+        })
+
+        if (!hasFilterParams) {
+            setSearchParams(getSearchParamsFromFilters(filters), { replace: true })
+            return
+        }
+
+        void loadData({
+            filters,
+            setData,
+            setTotalAmount,
+            showLoading,
+            hideLoading,
+            showNotification,
+        })
+        // Loading and notification callbacks should not refetch unless the URL filters change.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [searchParams, setSearchParams])
+
+    useEffect(() => {
+        void loadFilterOptions({ setWallets, setCategories, setEvents, showNotification })
+        // Load filter options once on mount; provider callbacks change identity with loading state.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
     const handleTransactionSaved = async () => {
         try {
-            setData(await getData() ?? [])
+            const report = await getData(activeFilters)
+            setData(report.transactions ?? [])
+            setTotalAmount(report.total_amount ?? 0)
         } catch (error) {
             console.error(error)
             showNotification(
@@ -48,11 +237,67 @@ export default function TransactionPage() {
         }
     }
 
+    const applyFilters = (event) => {
+        event.preventDefault()
+
+        if (filterForm.from_date && filterForm.to_date && filterForm.from_date > filterForm.to_date) {
+            showNotification("Khoảng ngày không hợp lệ", "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.", "error")
+            return
+        }
+
+        if (
+            filterForm.min_amount !== "" &&
+            filterForm.max_amount !== "" &&
+            Number(filterForm.min_amount) > Number(filterForm.max_amount)
+        ) {
+            showNotification("Khoảng tiền không hợp lệ", "Số tiền tối đa phải lớn hơn hoặc bằng số tiền tối thiểu.", "error")
+            return
+        }
+
+        const nextFilters = { ...filterForm }
+        const nextSearchParams = getSearchParamsFromFilters(nextFilters)
+        setFilterFormOverride({ searchKey: nextSearchParams.toString(), filters: nextFilters })
+        setSearchParams(nextSearchParams)
+    }
+
+    const clearFilters = () => {
+        const nextSearchParams = getSearchParamsFromFilters(defaultFilters)
+        const nextSearchKey = nextSearchParams.toString()
+        setFilterFormOverride({ searchKey: nextSearchKey, filters: defaultFilters })
+        setMonthToViewOverride({ searchKey: nextSearchKey, date: currentMonthDate })
+        setSearchParams(nextSearchParams)
+    }
+
+    const applySelectedMonth = () => {
+        const nextFilters = {
+            ...filterForm,
+            ...getMonthDateRange(monthToView.getFullYear(), monthToView.getMonth() + 1),
+        }
+        const nextSearchParams = getSearchParamsFromFilters(nextFilters)
+        const nextSearchKey = nextSearchParams.toString()
+        setFilterFormOverride({ searchKey: nextSearchKey, filters: nextFilters })
+        setMonthToViewOverride({ searchKey: nextSearchKey, date: monthToView })
+        setSearchParams(nextSearchParams)
+    }
+
     const openAddModal = () => {
         openModal("Thêm giao dịch", <TransactionModal onSaved={handleTransactionSaved} />, { loading: true })
     }
 
+    const openTransferModal = (transaction) => {
+        openModal(
+            transaction ? "Sửa chuyển tiền" : "Chuyển tiền",
+            <TransferModal transaction={transaction} onSaved={handleTransactionSaved} />,
+            { loading: true }
+        )
+    }
+
     const openEditModal = (transaction) => {
+        if (transaction.transaction_subtype === "transfer") {
+            openTransferModal(transaction)
+            return
+        }
+
         openModal(
             "Sửa giao dịch",
             <TransactionModal transaction={transaction} onSaved={handleTransactionSaved} />,
@@ -73,32 +318,36 @@ export default function TransactionPage() {
     }
 
     const toggleAllSelected = (isSelected) => {
-        setSelectedIds(isSelected ? data.map((wallet) => wallet.id) : [])
+        setSelectedIds(isSelected ? data.map((transaction) => transaction.id) : [])
     }
 
-    const deleteWallets = async (ids) => {
+    const deleteTransactions = async (ids) => {
         showLoading()
         try {
-            await apiService.delete("wallet/bulk", { ids })
-            const deletedIds = new Set(ids.map(String))
-            setData((current) => current.filter((wallet) => !deletedIds.has(String(wallet.id))))
+            const response = await apiService.delete("transaction/bulk", { ids })
+            const result = response.data.data
+            const deletedIds = new Set((result.deleted_ids ?? ids).map(String))
+            const deletedCount = result.deleted_count ?? ids.length
+            setData((current) => current.filter((transaction) => !deletedIds.has(String(transaction.id))))
             setSelectedIds((current) => current.filter((id) => !deletedIds.has(String(id))))
-            showNotification("Đã xóa ví", `Đã xóa ${ids.length} ví đã chọn.`, "success")
+            showNotification("Đã xóa giao dịch", `Đã xóa ${deletedCount} giao dịch.`, "success")
 
             try {
-                setData(await getData() ?? [])
+                const report = await getData(activeFilters)
+                setData(report.transactions ?? [])
+                setTotalAmount(report.total_amount ?? 0)
             } catch (error) {
                 console.error(error)
                 showNotification(
-                    "Không thể tải lại danh sách ví",
-                    "Ví đã được xóa nhưng danh sách chưa tải lại được.",
+                    "Không thể tải lại danh sách giao dịch",
+                    "Thay đổi đã lưu nhưng danh sách chưa tải lại được.",
                     "warning"
                 )
             }
         } catch (error) {
             console.error(error)
-            const message = error.response?.data?.message ?? "Không thể xóa ví. Vui lòng thử lại."
-            showNotification("Xóa ví thất bại", message, "error")
+            const message = error.response?.data?.message ?? "Không thể xóa giao dịch. Vui lòng thử lại."
+            showNotification("Xóa giao dịch thất bại", message, "error")
         } finally {
             hideLoading()
         }
@@ -108,21 +357,33 @@ export default function TransactionPage() {
         const ids = [...selectedIds]
         if (ids.length === 0) return
 
+        const selectedTransfer = data.some((transaction) =>
+            transaction.transaction_subtype === "transfer" &&
+            ids.some((id) => String(id) === String(transaction.id))
+        )
+        const transferWarning = selectedTransfer
+            ? " Các dòng chuyển tiền liên kết sẽ được xóa cùng nhau và số dư ví được hoàn lại."
+            : ""
+
         showConfirm(
-            "Xóa ví đã chọn?",
-            `Bạn có chắc muốn xóa ${ids.length} ví? Thao tác này không thể hoàn tác.`,
+            "Xóa giao dịch đã chọn?",
+            `Bạn có chắc muốn xóa ${ids.length} giao dịch? Thao tác này không thể hoàn tác.${transferWarning}`,
             () => {
-                void deleteWallets(ids)
+                void deleteTransactions(ids)
             }
         )
     }
 
-    const confirmDeleteWallet = (wallet) => {
+    const confirmDeleteTransaction = (transaction) => {
+        const transferWarning = transaction.transaction_subtype === "transfer"
+            ? " Cả hai dòng chuyển tiền sẽ bị xóa và số dư ví được hoàn lại."
+            : ""
+
         showConfirm(
-            "Xóa ví?",
-            `Bạn có chắc muốn xóa ví "${wallet.name}"? Thao tác này không thể hoàn tác.`,
+            transaction.transaction_subtype === "transfer" ? "Xóa chuyển tiền?" : "Xóa giao dịch?",
+            `Bạn có chắc muốn xóa giao dịch "${transaction.note}"? Thao tác này không thể hoàn tác.${transferWarning}`,
             () => {
-                void deleteWallets([wallet.id])
+                void deleteTransactions([transaction.id])
             }
         )
     }
@@ -132,12 +393,22 @@ export default function TransactionPage() {
         onToggleSelected: toggleSelected,
         onToggleAll: toggleAllSelected,
         onEdit: openEditModal,
-        onDelete: confirmDeleteWallet,
+        onDelete: confirmDeleteTransaction,
     })
+
+    const updateFilter = (key, value) => {
+        setFilterFormOverride((current) => {
+            const filters = current?.searchKey === searchKey ? current.filters : activeFilters
+            return { searchKey, filters: { ...filters, [key]: value } }
+        })
+    }
+
+    const fromDate = parseFilterDate(filterForm.from_date)
+    const toDate = parseFilterDate(filterForm.to_date)
 
     return (
         <div className="container mx-auto space-y-4 py-8">
-            <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-4 dark:border-slate-800">
+            <div className="flex flex-wrap gap-2 border-b border-border pb-4">
                 <Button
                     type="button"
                     variant="default"
@@ -148,10 +419,27 @@ export default function TransactionPage() {
                 <Button
                     type="button"
                     variant="outline"
-                    className="rounded border-slate-200 text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:text-slate-300 dark:hover:border-blue-800 dark:hover:bg-blue-950 dark:hover:text-blue-300"
-                    onClick={() => void loadData({ setData, showLoading, hideLoading, showNotification })}
+                    className="rounded border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950 dark:hover:text-emerald-200"
+                    onClick={() => openTransferModal()}
                 >
-                    <RefreshCw aria-hidden="true" />Tải lại
+                    <ArrowRightLeft aria-hidden="true" />
+                    Chuyển tiền
+                </Button>
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="rounded border-border text-muted-foreground hover:border-ring hover:bg-muted hover:text-foreground"
+                    onClick={() => void loadData({
+                        filters: activeFilters,
+                        setData,
+                        setTotalAmount,
+                        showLoading,
+                        hideLoading,
+                        showNotification,
+                    })}
+                >
+                    <RefreshCw aria-hidden="true" />
+                    Tải lại
                 </Button>
                 <Button
                     type="button"
@@ -164,7 +452,214 @@ export default function TransactionPage() {
                     Xóa đã chọn ({selectedIds.length})
                 </Button>
             </div>
-            <DataTable columns={columns} data={data} />
+
+            <div className="flex flex-wrap items-end gap-3">
+                <div>
+                    <Popover>
+                        <PopoverTrigger
+                            render={
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    aria-label="Chọn tháng giao dịch"
+                                    className="w-56 justify-start rounded text-left font-normal"
+                                />
+                            }
+                        >
+                            <CalendarIcon aria-hidden="true" />
+                            {format(monthToView, "MMMM yyyy", { locale: vi })}
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto rounded p-0" align="start">
+                            <Calendar
+                                month={monthToView}
+                                onMonthChange={(date) => setMonthToViewOverride({ searchKey, date })}
+                                locale={vi}
+                                captionLayout="dropdown"
+                                startMonth={new Date(currentYear - 100, 0)}
+                                endMonth={new Date(currentYear + 100, 11)}
+                            />
+                        </PopoverContent>
+                    </Popover>
+                </div>
+                <Button type="button" className="rounded bg-[#1a73e8] text-white hover:bg-[#1765cc]" onClick={applySelectedMonth}>
+                    Xem tháng
+                </Button>
+            </div>
+
+            <Collapsible.Root
+                open={filtersOpen}
+                onOpenChange={(open) => setFiltersOpen(open)}
+                className="rounded border border-border bg-card p-4 text-card-foreground"
+            >
+                <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-semibold text-card-foreground">Bộ lọc giao dịch</h2>
+                    <Collapsible.Trigger
+                        render={
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                            />
+                        }
+                    >
+                        <ChevronDown
+                            aria-hidden="true"
+                            className={`transition-transform ${filtersOpen ? "rotate-180" : ""}`}
+                        />
+                        {filtersOpen ? "Thu gọn" : "Mở bộ lọc"}
+                    </Collapsible.Trigger>
+                </div>
+                <Collapsible.Panel id="transaction-filter-fields">
+                    <form onSubmit={applyFilters} className="mt-4 space-y-4">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <DateFilter
+                        id="transaction-filter-from-date"
+                        label="Từ ngày"
+                        value={filterForm.from_date}
+                        disabled={toDate
+                            ? { after: toDate }
+                            : undefined}
+                        onChange={(value) => updateFilter("from_date", value)}
+                    />
+                    <DateFilter
+                        id="transaction-filter-to-date"
+                        label="Đến ngày"
+                        value={filterForm.to_date}
+                        disabled={fromDate
+                            ? { before: fromDate }
+                            : undefined}
+                        onChange={(value) => updateFilter("to_date", value)}
+                    />
+                    <label className="space-y-1 text-sm">
+                        <span className="font-medium">Ví</span>
+                        <select
+                            value={filterForm.wallet_id}
+                            onChange={(event) => updateFilter("wallet_id", event.target.value)}
+                            className="h-9 w-full rounded border border-input bg-background px-2.5 text-foreground"
+                        >
+                            <option value="">Tất cả ví</option>
+                            {wallets.map((wallet) => (
+                                <option key={wallet.id} value={wallet.id}>{wallet.name}</option>
+                            ))}
+                        </select>
+                    </label>
+                    <div className="space-y-1 text-sm">
+                        <label htmlFor="transaction-filter-category" className="font-medium">
+                            Danh mục
+                        </label>
+                        <Select
+                            value={filterForm.category_id || allCategoriesValue}
+                            onValueChange={(value) => updateFilter(
+                                "category_id",
+                                value === allCategoriesValue ? "" : value ?? ""
+                            )}
+                            items={[
+                                { label: "Tất cả danh mục", value: allCategoriesValue },
+                                ...categories.map((category) => ({
+                                    label: category.name,
+                                    value: String(category.id),
+                                })),
+                            ]}
+                        >
+                            <SelectTrigger id="transaction-filter-category" className="w-full rounded">
+                                <SelectValue placeholder="Tất cả danh mục" />
+                            </SelectTrigger>
+                            <SelectContent className="max-h-72 rounded">
+                                <SelectItem value={allCategoriesValue}>Tất cả danh mục</SelectItem>
+                                <SelectGroup>
+                                    <SelectLabel>Danh mục</SelectLabel>
+                                    {categories.map((category) => (
+                                        <SelectItem key={category.id} value={String(category.id)}>
+                                            <span
+                                                className="flex items-center gap-2"
+                                                style={{ paddingLeft: `${(category.depth ?? 0) * 0.75}rem` }}
+                                            >
+                                                {category.depth > 0 && (
+                                                    <CornerDownRight
+                                                        aria-hidden="true"
+                                                        className="size-3.5 shrink-0 text-muted-foreground"
+                                                    />
+                                                )}
+                                                {iconNames.includes(category.icon)
+                                                    ? <DynamicIcon name={category.icon} aria-hidden="true" className="size-4 shrink-0" />
+                                                    : <Tag aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
+                                                <span>{category.name}</span>
+                                            </span>
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <label className="space-y-1 text-sm">
+                        <span className="font-medium">Sự kiện</span>
+                        <select
+                            value={filterForm.event_id}
+                            onChange={(event) => updateFilter("event_id", event.target.value)}
+                            className="h-9 w-full rounded border border-input bg-background px-2.5 text-foreground"
+                        >
+                            <option value="">Tất cả sự kiện</option>
+                            {events.map((event) => (
+                                <option key={event.id} value={event.id}>{event.name}</option>
+                            ))}
+                        </select>
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span className="font-medium">Số tiền từ</span>
+                        <NumericFormat
+                            customInput={Input}
+                            value={filterForm.min_amount}
+                            thousandSeparator=","
+                            decimalScale={0}
+                            allowNegative={false}
+                            onValueChange={(values) => updateFilter("min_amount", values.value)}
+                            placeholder="Không giới hạn"
+                            className="h-8 w-full rounded border border-input bg-transparent px-2.5 text-sm focus-visible:border-[#1a73e8] focus-visible:ring-[#1a73e8]/30"
+                        />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span className="font-medium">Số tiền đến</span>
+                        <NumericFormat
+                            customInput={Input}
+                            value={filterForm.max_amount}
+                            thousandSeparator=","
+                            decimalScale={0}
+                            allowNegative={false}
+                            onValueChange={(values) => updateFilter("max_amount", values.value)}
+                            placeholder="Không giới hạn"
+                            className="h-8 w-full rounded border border-input bg-transparent px-2.5 text-sm focus-visible:border-[#1a73e8] focus-visible:ring-[#1a73e8]/30"
+                        />
+                    </label>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    <Button type="submit" className="rounded bg-[#1a73e8] text-white hover:bg-[#1765cc]">
+                        Áp dụng lọc
+                    </Button>
+                    <Button type="button" variant="outline" className="rounded" onClick={clearFilters}>
+                        Xóa bộ lọc
+                    </Button>
+                </div>
+                    </form>
+                </Collapsible.Panel>
+            </Collapsible.Root>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-blue-100 bg-blue-50 px-4 py-3 dark:border-blue-900 dark:bg-blue-950/40">
+                <span className="text-sm text-muted-foreground">
+                    Tổng tiền giao dịch phù hợp ({data.length} giao dịch)
+                </span>
+                <strong className="text-lg text-blue-700 dark:text-blue-300">
+                    {formatMoney(totalAmount)} VNĐ
+                </strong>
+            </div>
+
+            <DataTable
+                columns={columns}
+                data={data}
+                grouping={["date"]}
+                showAllRows
+                initialColumnVisibility={{ date: false }}
+                groupLabel={(date) => format(parseISO(String(date)), "EEEE, d MMMM yyyy", { locale: vi })}
+            />
         </div>
     )
 }

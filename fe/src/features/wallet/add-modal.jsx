@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { useGlobalContext } from "@/providers/globalProvider"
 import apiService from "@/services/common"
 import { getStoredAuthUser } from "@/utils/auth"
+import { getWalletIconFileName } from "@/utils/walletIcons"
 import { NumericFormat } from "react-number-format"
 
 const walletIcons = Object.entries(
@@ -67,7 +68,7 @@ export default function WalletModal({ wallet, onSaved }) {
             amount: wallet?.amount === undefined ? "" : String(wallet.amount),
             wallet_type: wallet?.wallet_type ?? "cash",
             include_in_total: Number(wallet?.include_in_total ?? 1) === 1,
-            icon: wallet?.icon ?? defaultIcon?.fileName ?? "",
+            icon: getWalletIconFileName(wallet?.icon) ?? wallet?.icon ?? defaultIcon?.fileName ?? "",
         },
     })
 
@@ -172,7 +173,7 @@ export default function WalletModal({ wallet, onSaved }) {
                     <FieldLabel htmlFor="wallet-type">Loại ví</FieldLabel>
                     <select
                         id="wallet-type"
-                        className="h-8 w-full rounded border border-input bg-transparent px-2.5 text-sm focus-visible:border-[#1a73e8] focus-visible:ring-2 focus-visible:ring-[#1a73e8]/30"
+                        className="h-8 w-full rounded border border-input bg-background px-2.5 text-sm text-foreground focus-visible:border-[#1a73e8] focus-visible:ring-2 focus-visible:ring-[#1a73e8]/30"
                         aria-invalid={Boolean(errors.wallet_type)}
                         {...register("wallet_type")}
                     >

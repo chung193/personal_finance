@@ -3,6 +3,8 @@ import { useState } from "react";
 import {
     LayoutDashboard,
     ArrowLeftRight,
+    CalendarDays,
+    HandCoins,
     Tags,
     Wallet,
     PiggyBank,
@@ -19,7 +21,7 @@ import {
 } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Toaster } from "@/components/ui/toast"
-import { Outlet } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 
 const navigation = [
     {
@@ -33,7 +35,9 @@ const navigation = [
         title: "QUẢN LÝ TÀI CHÍNH",
         items: [
             { label: "Danh mục", icon: Tags, href: "/categories" },
+            { label: "Sự kiện", icon: CalendarDays, href: "/events" },
             { label: "Ví của tôi", icon: Wallet, href: "/wallets" },
+            { label: "Vay & cho vay", icon: HandCoins, href: "/loans" },
             { label: "Ngân sách", icon: PiggyBank, href: "/budgets" },
             { label: "Báo cáo", icon: ChartNoAxesCombined, href: "/reports" },
         ],
@@ -44,17 +48,17 @@ export default function MainLayout() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-    const currentPath = window.location.pathname;
+    const { pathname: currentPath } = useLocation();
 
     const closeMobileSidebar = () => setSidebarOpen(false);
 
     return (
-        <div className="min-h-screen text-slate-900">
+        <div className="min-h-screen bg-background text-foreground">
 
             {/* Mobile overlay */}
             {sidebarOpen && (
                 <div
-                    className="fixed inset-0 z-40 lg:hidden"
+                    className="fixed inset-0 z-40 bg-black/40 lg:hidden"
                     onClick={closeMobileSidebar}
                 />
             )}
@@ -63,7 +67,7 @@ export default function MainLayout() {
             <aside
                 className={`
                     fixed inset-y-0 left-0 z-50 flex flex-col
-                    border-r border-slate-200 
+                    border-r border-sidebar-border bg-sidebar text-sidebar-foreground
                     transition-all duration-300 ease-in-out
                     ${sidebarCollapsed ? "w-20" : "w-64"}
                     ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
@@ -71,23 +75,23 @@ export default function MainLayout() {
                 `}
             >
                 {/* Logo */}
-                <div className={`flex h-16 items-center border-b border-slate-100
+                <div className={`flex h-16 items-center border-b border-sidebar-border
                     ${sidebarCollapsed ? "justify-center px-2" : "justify-between px-6"}`}
                 >
-                    <a href="/" className="flex items-center gap-3">
+                    <Link to="/" className="flex items-center gap-3">
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
                             <Wallet size={20} />
                         </div>
 
                         {!sidebarCollapsed && (
-                            <span className="text-lg font-bold tracking-tight">
-                                Fin<span className="text-indigo-600">ance</span>
+                            <span className="text-lg font-bold tracking-tight text-sidebar-foreground">
+                                Fin<span className="text-indigo-600 dark:text-indigo-400">ance</span>
                             </span>
                         )}
-                    </a>
+                    </Link>
 
                     <button
-                        className="rounded-lg p-1 hover:bg-slate-100 lg:hidden"
+                        className="rounded-lg p-1 hover:bg-sidebar-accent lg:hidden"
                         onClick={closeMobileSidebar}
                     >
                         <X size={20} />
@@ -103,7 +107,7 @@ export default function MainLayout() {
                     {navigation.map((group) => (
                         <div key={group.title}>
                             {!sidebarCollapsed && (
-                                <p className="mb-3 px-3 text-xs font-semibold tracking-wider text-slate-400">
+                                <p className="mb-3 px-3 text-xs font-semibold tracking-wider text-sidebar-foreground/60">
                                     {group.title}
                                 </p>
                             )}
@@ -114,9 +118,9 @@ export default function MainLayout() {
                                     const active = currentPath === item.href;
 
                                     return (
-                                        <a
+                                        <Link
                                             key={item.href}
-                                            href={item.href}
+                                            to={item.href}
                                             onClick={closeMobileSidebar}
                                             title={sidebarCollapsed ? item.label : undefined}
                                             className={`
@@ -124,15 +128,15 @@ export default function MainLayout() {
                                                 text-sm font-medium transition-colors
                                                 ${sidebarCollapsed ? "justify-center" : ""}
                                                 ${active
-                                                    ? "bg-indigo-50 text-indigo-700"
-                                                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                                                    ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+                                                    : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                                                 }
                                             `}
                                         >
                                             <Icon size={19} className="shrink-0" />
 
                                             {!sidebarCollapsed && item.label}
-                                        </a>
+                                        </Link>
                                     );
                                 })}
                             </div>
@@ -141,17 +145,17 @@ export default function MainLayout() {
                 </nav>
 
                 {/* Sidebar bottom */}
-                <div className="border-t border-slate-100 p-4">
-                    <a
-                        href="/settings"
+                <div className="border-t border-sidebar-border p-4">
+                    <Link
+                        to="/settings"
                         title={sidebarCollapsed ? "Cài đặt" : undefined}
-                        className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100
+                        className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
                             ${sidebarCollapsed ? "justify-center" : ""}`}
                     >
                         <Settings size={19} className="shrink-0" />
 
                         {!sidebarCollapsed && "Cài đặt"}
-                    </a>
+                    </Link>
                 </div>
             </aside>
 
@@ -161,13 +165,13 @@ export default function MainLayout() {
                     ${sidebarCollapsed ? "lg:pl-20" : "lg:pl-64"}`}
             >
                 {/* Header */}
-                <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+                <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/95 px-4 text-foreground backdrop-blur-md sm:px-6 lg:px-8">
 
                     <div className="flex items-center gap-3">
 
                         {/* Mobile open drawer */}
                         <button
-                            className="rounded-lg p-2 hover:bg-slate-100 lg:hidden"
+                            className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
                             onClick={() => setSidebarOpen(true)}
                             aria-label="Mở menu"
                         >
@@ -176,7 +180,7 @@ export default function MainLayout() {
 
                         {/* Desktop collapse / expand */}
                         <button
-                            className="hidden rounded-lg p-2 hover:bg-slate-100 lg:inline-flex"
+                            className="hidden rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground lg:inline-flex"
                             onClick={() => setSidebarCollapsed((prev) => !prev)}
                             aria-label={sidebarCollapsed ? "Mở rộng sidebar" : "Thu gọn sidebar"}
                             title={sidebarCollapsed ? "Mở rộng sidebar" : "Thu gọn sidebar"}
@@ -188,16 +192,16 @@ export default function MainLayout() {
                         </button>
 
                         {/* Search */}
-                        <div className="hidden items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 sm:flex">
-                            <Search size={17} className="text-slate-400" />
+                        <div className="hidden items-center gap-2 rounded-lg bg-muted px-3 py-2 text-foreground sm:flex">
+                            <Search size={17} className="text-muted-foreground" />
 
                             <input
                                 type="text"
                                 placeholder="Tìm kiếm..."
-                                className="w-48 bg-transparent text-sm outline-none placeholder:text-slate-400"
+                                className="w-48 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                             />
 
-                            <kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-xs text-slate-400">
+                            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 text-xs text-muted-foreground">
                                 /
                             </kbd>
                         </div>
@@ -206,24 +210,24 @@ export default function MainLayout() {
                     {/* Header right */}
                     <div className="flex items-center gap-3">
                         <ModeToggle />
-                        <button className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100">
+                        <button className="relative rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground">
                             <Bell size={20} />
-                            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" />
+                            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500 ring-2 ring-background" />
                         </button>
 
-                        <div className="h-8 w-px bg-slate-200" />
+                        <div className="h-8 w-px bg-border" />
 
-                        <button className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-slate-100">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-indigo-700">
+                        <button className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-muted">
+                            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
                                 <CircleUserRound size={21} />
                             </div>
 
                             <div className="hidden text-left sm:block">
-                                <p className="text-sm font-semibold">User</p>
-                                <p className="text-xs text-slate-500">Personal Account</p>
+                                <p className="text-sm font-semibold text-foreground">User</p>
+                                <p className="text-xs text-muted-foreground">Personal Account</p>
                             </div>
 
-                            <ChevronDown size={16} className="hidden text-slate-400 sm:block" />
+                            <ChevronDown size={16} className="hidden text-muted-foreground sm:block" />
                         </button>
                     </div>
                 </header>

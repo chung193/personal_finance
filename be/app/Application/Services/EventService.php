@@ -35,7 +35,10 @@ class EventService extends BaseService implements EventServiceInterface
      */
     public function getAllEvents(): Collection
     {
-        return $this->repository->all();
+        $events = $this->repository->all();
+        $events->loadCount('transactions');
+
+        return $events;
     }
 
     /**
@@ -68,7 +71,6 @@ class EventService extends BaseService implements EventServiceInterface
      */
     public function createEvent(array $data): Model
     {
-        $data['parent_id'] = $data['parent_id'] ?: null;
         return $this->repository->create($data);
     }
 

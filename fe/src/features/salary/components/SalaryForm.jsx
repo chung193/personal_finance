@@ -192,7 +192,7 @@ export default function SalaryForm({ salaryData, updateField, updateFields }) {
                                                 });
                                             }
                                         }}
-                                        className="h-10 rounded border-slate-300 pr-14 text-right tabular-nums focus-visible:border-[#1a73e8] focus-visible:ring-[#1a73e8]/30"
+                                        className="h-10 rounded border-input bg-background pr-14 text-right text-foreground tabular-nums focus-visible:border-[#1a73e8] focus-visible:ring-[#1a73e8]/30"
                                     />
                                     <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-slate-400 dark:text-slate-500">
                                         {fieldSuffixes[field.type]}

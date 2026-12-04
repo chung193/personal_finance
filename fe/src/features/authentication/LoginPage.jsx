@@ -51,7 +51,7 @@ export default function LoginPage() {
             <div className="space-y-2">
                 <label
                     htmlFor="email"
-                    className="text-sm font-medium text-slate-700"
+                    className="text-sm font-medium text-foreground"
                 >
                     Email address
                 </label>
@@ -62,7 +62,7 @@ export default function LoginPage() {
                     placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="h-12 rounded-xl border-slate-200 focus-visible:ring-indigo-500"
+                    className="h-12 rounded-xl border-input bg-background text-foreground focus-visible:ring-indigo-500"
                     required
                 />
             </div>
@@ -72,14 +72,14 @@ export default function LoginPage() {
                 <div className="flex justify-between items-center">
                     <label
                         htmlFor="password"
-                        className="text-sm font-medium text-slate-700"
+                        className="text-sm font-medium text-foreground"
                     >
                         Password
                     </label>
 
                     <a
                         href="/forgot-password"
-                        className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
+                        className="text-sm font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
                     >
                         Forgot password?
                     </a>
@@ -92,14 +92,14 @@ export default function LoginPage() {
                         placeholder="Enter your password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="h-12 rounded-xl border-slate-200 pr-12 focus-visible:ring-indigo-500"
+                        className="h-12 rounded-xl border-input bg-background pr-12 text-foreground focus-visible:ring-indigo-500"
                         required
                     />
 
                     <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                         aria-label={showPassword ? "Hide password" : "Show password"}
                     >
                         {showPassword ? (
@@ -118,17 +118,17 @@ export default function LoginPage() {
                         type="checkbox"
                         checked={rememberMe}
                         onChange={(e) => setRememberMe(e.target.checked)}
-                        className="h-4 w-4 rounded border-slate-300 accent-indigo-600"
+                        className="h-4 w-4 rounded border-input accent-indigo-600"
                     />
 
-                    <span className="text-sm text-slate-600">
+                    <span className="text-sm text-muted-foreground">
                         Remember me
                     </span>
                 </label>
             </div>
 
             {errorMessage && (
-                <p className="text-sm text-red-600" role="alert">
+                <p className="text-sm text-destructive" role="alert">
                     {errorMessage}
                 </p>
             )}

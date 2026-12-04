@@ -5,6 +5,8 @@ namespace App\Infrastructure\Persistence\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Transaction extends Model
 {
@@ -22,6 +24,9 @@ class Transaction extends Model
         'wallet_id',
         'related_wallet_id',
         'transaction_subtype',
+        'transfer_group_id',
+        'transfer_direction',
+        'loan_transaction_id',
         'status',
         'metadata',
     ];
@@ -33,6 +38,7 @@ class Transaction extends Model
         'event_id' => 'integer',
         'wallet_id' => 'integer',
         'related_wallet_id' => 'integer',
+        'loan_transaction_id' => 'integer',
         'metadata' => 'array', // Cast JSON to array
     ];
 
@@ -46,6 +52,8 @@ class Transaction extends Model
     public const SUBTYPE_SAVINGS_INTEREST = 'savings_interest';
     public const SUBTYPE_SAVINGS_WITHDRAWAL = 'savings_withdrawal';
     public const SUBTYPE_TRANSFER = 'transfer';
+    public const TRANSFER_DIRECTION_OUT = 'out';
+    public const TRANSFER_DIRECTION_IN = 'in';
 
     /**
      * Transaction statuses
@@ -53,6 +61,41 @@ class Transaction extends Model
     public const STATUS_PENDING = 'pending';
     public const STATUS_COMPLETED = 'completed';
     public const STATUS_CANCELLED = 'cancelled';
+
+    public const LOAN_TYPE_BORROWING = 'borrowing';
+    public const LOAN_TYPE_BORROWING_REPAYMENT = 'borrowing_repayment';
+    public const LOAN_TYPE_LENDING = 'lending';
+    public const LOAN_TYPE_LENDING_REPAYMENT = 'lending_repayment';
+
+    public static function loanManagementTypeForCategoryName(?string $categoryName): ?string
+    {
+        $categoryName = Str::of($categoryName ?? '')
+            ->ascii()
+            ->lower()
+            ->squish()
+            ->toString();
+
+        return match ($categoryName) {
+            'di vay' => self::LOAN_TYPE_BORROWING,
+            'di tra no' => self::LOAN_TYPE_BORROWING_REPAYMENT,
+            'cho vay' => self::LOAN_TYPE_LENDING,
+            'thu hoi cho vay' => self::LOAN_TYPE_LENDING_REPAYMENT,
+            default => null,
+        };
+    }
+
+    public function loanManagementType(): ?string
+    {
+        return self::loanManagementTypeForCategoryName($this->category?->name);
+    }
+
+    public function isLoanPrincipal(): bool
+    {
+        return in_array($this->loanManagementType(), [
+            self::LOAN_TYPE_BORROWING,
+            self::LOAN_TYPE_LENDING,
+        ], true);
+    }
 
     /**
      * Check if transaction is a loan-related transaction
@@ -138,6 +181,16 @@ class Transaction extends Model
     public function relatedWallet(): BelongsTo
     {
         return $this->belongsTo(Wallet::class, 'related_wallet_id');
+    }
+
+    public function loanTransaction(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'loan_transaction_id');
+    }
+
+    public function loanRepayments(): HasMany
+    {
+        return $this->hasMany(self::class, 'loan_transaction_id');
     }
 
     public function user(): BelongsTo

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Infrastructure\Persistence\Models\Transaction;
 use App\Infrastructure\Persistence\Models\User;
 use App\Infrastructure\Persistence\Models\Wallet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -64,6 +65,30 @@ class WalletManagementTest extends TestCase
                 'wallet_type' => 'cash',
                 'user_id' => $user->id,
             ]));
+        $keepWallet = $wallets->last();
+        $keepWallet->amount = 130;
+        $keepWallet->save();
+
+        Transaction::create([
+            'user_id' => $user->id,
+            'wallet_id' => $wallets[0]->id,
+            'related_wallet_id' => $keepWallet->id,
+            'transaction_subtype' => Transaction::SUBTYPE_TRANSFER,
+            'transfer_group_id' => '123e4567-e89b-12d3-a456-426614174001',
+            'transfer_direction' => Transaction::TRANSFER_DIRECTION_OUT,
+            'date' => '2026-12-05',
+            'amount' => 30,
+        ]);
+        Transaction::create([
+            'user_id' => $user->id,
+            'wallet_id' => $keepWallet->id,
+            'related_wallet_id' => $wallets[0]->id,
+            'transaction_subtype' => Transaction::SUBTYPE_TRANSFER,
+            'transfer_group_id' => '123e4567-e89b-12d3-a456-426614174001',
+            'transfer_direction' => Transaction::TRANSFER_DIRECTION_IN,
+            'date' => '2026-12-05',
+            'amount' => 30,
+        ]);
 
         $this->deleteJson('/api/v1/wallet/bulk', [
             'ids' => $wallets->take(2)->pluck('id')->all(),
@@ -76,5 +101,77 @@ class WalletManagementTest extends TestCase
             'id' => $wallets->last()->id,
             'name' => 'Keep wallet',
         ]);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertSame(100.0, (float) $keepWallet->fresh()->amount);
+    }
+
+    public function test_deleting_wallet_cascades_its_transactions_and_linked_transfer_leg(): void
+    {
+        $user = User::create([
+            'name' => 'Wallet Owner',
+            'email' => 'wallet-transaction-delete@example.com',
+            'password' => 'password',
+        ]);
+        $wallet = Wallet::create([
+            'name' => 'Delete wallet',
+            'user_id' => $user->id,
+            'wallet_type' => 'cash',
+            'amount' => 100,
+        ]);
+        $otherWallet = Wallet::create([
+            'name' => 'Keep wallet',
+            'user_id' => $user->id,
+            'wallet_type' => 'cash',
+            'amount' => 130,
+        ]);
+
+        Transaction::create([
+            'user_id' => $user->id,
+            'wallet_id' => $wallet->id,
+            'date' => '2026-12-05',
+            'amount' => 10,
+            'note' => 'Wallet transaction',
+        ]);
+        Transaction::create([
+            'user_id' => $user->id,
+            'wallet_id' => $otherWallet->id,
+            'date' => '2026-12-05',
+            'amount' => 20,
+            'note' => 'Unrelated transaction',
+        ]);
+        Transaction::create([
+            'user_id' => $user->id,
+            'wallet_id' => $wallet->id,
+            'related_wallet_id' => $otherWallet->id,
+            'transaction_subtype' => Transaction::SUBTYPE_TRANSFER,
+            'transfer_group_id' => '123e4567-e89b-12d3-a456-426614174000',
+            'transfer_direction' => Transaction::TRANSFER_DIRECTION_OUT,
+            'date' => '2026-12-05',
+            'amount' => 30,
+        ]);
+        Transaction::create([
+            'user_id' => $user->id,
+            'wallet_id' => $otherWallet->id,
+            'related_wallet_id' => $wallet->id,
+            'transaction_subtype' => Transaction::SUBTYPE_TRANSFER,
+            'transfer_group_id' => '123e4567-e89b-12d3-a456-426614174000',
+            'transfer_direction' => Transaction::TRANSFER_DIRECTION_IN,
+            'date' => '2026-12-05',
+            'amount' => 30,
+        ]);
+
+        $this->deleteJson("/api/v1/wallet/{$wallet->id}")
+            ->assertNoContent();
+
+        $this->assertDatabaseMissing('wallets', ['id' => $wallet->id]);
+        $this->assertDatabaseHas('wallets', ['id' => $otherWallet->id]);
+        $this->assertDatabaseCount('transactions', 1);
+        $this->assertDatabaseHas('transactions', [
+            'wallet_id' => $otherWallet->id,
+            'note' => 'Unrelated transaction',
+        ]);
+        $this->assertDatabaseMissing('transactions', ['related_wallet_id' => $wallet->id]);
+        $this->assertDatabaseMissing('transactions', ['wallet_id' => $wallet->id]);
+        $this->assertSame(100.0, (float) $otherWallet->fresh()->amount);
     }
 }

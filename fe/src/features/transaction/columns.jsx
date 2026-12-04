@@ -1,7 +1,7 @@
 "use client"
 
 import { createColumnHelper } from "@tanstack/react-table"
-import { ArrowDown, ArrowUp, ArrowUpDown, CornerDownRight, Pencil, Trash2, Wallet } from "lucide-react"
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, CornerDownRight, Pencil, Trash2, Wallet } from "lucide-react"
 import { DynamicIcon, iconNames } from "lucide-react/dynamic"
 import { format, isValid, parseISO } from "date-fns"
 import { Badge } from "@/components/ui/badge"
@@ -60,7 +60,7 @@ export function createTransactionColumns({
             enableSorting: false,
             enableHiding: false,
             header: ({ table }) => {
-                const rows = table.getRowModel().rows
+                const rows = table.getRowModel().rows.filter((row) => !row.getIsGrouped())
                 const selectedCount = rows.filter((row) => selectedIdSet.has(String(row.original.id))).length
                 const checked = rows.length > 0 && selectedCount === rows.length
                     ? true
@@ -70,7 +70,7 @@ export function createTransactionColumns({
 
                 return (
                     <Checkbox
-                        aria-label="Chọn tất cả danh mục"
+                        aria-label="Chọn tất cả giao dịch"
                         checked={checked}
                         onCheckedChange={(value) => onToggleAll(value === true)}
                     />
@@ -78,7 +78,7 @@ export function createTransactionColumns({
             },
             cell: ({ row }) => (
                 <Checkbox
-                    aria-label={`Chọn danh mục ${row.original.name}`}
+                    aria-label={`Chọn giao dịch ${row.original.note || row.original.id}`}
                     checked={selectedIdSet.has(String(row.original.id))}
                     onCheckedChange={(value) => onToggleSelected(row.original.id, value === true)}
                 />
@@ -118,11 +118,27 @@ export function createTransactionColumns({
             header: sortableHeader("Số tiền"),
             enableSorting: true,
             meta: { label: "Số tiền" },
-            cell: ({ getValue }) => {
+            cell: ({ row, getValue }) => {
                 const amount = getValue()
-                return amount ? <strong>{formatMoney(amount)}</strong> : "Không xác định"
+                const transferSign = row.original.transaction_subtype === "transfer"
+                    ? row.original.transfer_direction === "out" ? "-" : "+"
+                    : ""
+
+                return amount
+                    ? <strong className="text-emerald-700 dark:text-emerald-300">{transferSign}{formatMoney(amount)}</strong>
+                    : "Không xác định"
             },
             sortFn: "alphanumeric",
+        }),
+        columnHelper.accessor("note", {
+            header: sortableHeader("Ghi chú"),
+            enableSorting: true,
+            meta: { label: "Ghi chú" },
+            cell: ({ getValue }) => {
+                const note = getValue()
+                return typeof note === "string" && note.trim() ? note : "Không có ghi chú"
+            },
+            sortFn: "text",
         }),
         columnHelper.accessor("event.name", {
             header: sortableHeader("Sự kiện"),
@@ -139,7 +155,9 @@ export function createTransactionColumns({
             enableSorting: true,
             meta: { label: "Danh mục" },
             cell: ({ row, getValue }) => {
-                const categoryName = getValue()
+                const categoryName = row.original.transaction_subtype === "transfer"
+                    ? "Chuyển tiền"
+                    : getValue()
                 const iconName = row.original.category?.icon
 
                 return (
@@ -158,10 +176,21 @@ export function createTransactionColumns({
             sortFn: "alphanumeric",
         }),
         columnHelper.accessor("category.type", {
-            header: sortableHeader("Loại danh mục"),
+            header: sortableHeader("Loại giao dịch"),
             enableSorting: true,
-            meta: { label: "Loại danh mục" },
-            cell: ({ getValue }) => {
+            meta: { label: "Loại giao dịch" },
+            cell: ({ row, getValue }) => {
+                if (row.original.transaction_subtype === "transfer") {
+                    return (
+                        <Badge
+                            variant="outline"
+                            className="border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300"
+                        >
+                            {row.original.transfer_direction === "out" ? "Chuyển đi" : "Chuyển đến"}
+                        </Badge>
+                    )
+                }
+
                 const categoryType = categoryTypes[getValue()]
                 return (
                     <Badge
@@ -179,15 +208,32 @@ export function createTransactionColumns({
             enableSorting: true,
             meta: { label: "Ví" },
             cell: ({ row, getValue }) => {
-                const walletName = getValue()
-                const iconSrc = getWalletIconUrl(row.original.wallet?.icon)
+                const transaction = row.original
+                const isTransfer = transaction.transaction_subtype === "transfer"
+                const sourceWallet = isTransfer && transaction.transfer_direction === "in"
+                    ? transaction.related_wallet
+                    : transaction.wallet
+                const destinationWallet = isTransfer
+                    ? transaction.transfer_direction === "in"
+                        ? transaction.wallet
+                        : transaction.related_wallet
+                    : null
+                const iconSrc = getWalletIconUrl(sourceWallet?.icon)
 
                 return (
                     <div className="flex items-center gap-2">
                         {iconSrc
                             ? <img src={iconSrc} alt="" className="size-5 shrink-0 object-contain" />
                             : <Wallet aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
-                        <span>{walletName ?? "Không xác định"}</span>
+                        <span className="flex items-center gap-1">
+                            {sourceWallet?.name ?? getValue() ?? "Không xác định"}
+                            {isTransfer && (
+                                <>
+                                    <ArrowRight aria-hidden="true" className="size-3 shrink-0" />
+                                    {destinationWallet?.name ?? "Không xác định"}
+                                </>
+                            )}
+                        </span>
                     </div>
                 )
             },

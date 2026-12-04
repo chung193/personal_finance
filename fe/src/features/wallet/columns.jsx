@@ -64,7 +64,7 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
             },
             cell: ({ row }) => (
                 <Checkbox
-                    aria-label={`Chọn ví ${row.original.name}`}
+                    aria-label={`Chọn ví ${row.original.name} (mã ${row.original.id})`}
                     checked={selectedIdSet.has(String(row.original.id))}
                     onCheckedChange={(value) => onToggleSelected(row.original.id, value === true)}
                 />
@@ -128,7 +128,7 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
                         variant="outline"
                         size="sm"
                         className="rounded border-blue-200 text-blue-700 hover:bg-blue-50 hover:text-blue-800 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950 dark:hover:text-blue-200"
-                        aria-label={`Sửa ví ${row.original.name}`}
+                        aria-label={`Sửa ví ${row.original.name} (mã ${row.original.id})`}
                         onClick={() => onEdit(row.original)}
                     >
                         <Pencil aria-hidden="true" />
@@ -139,7 +139,7 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
                         variant="destructive"
                         size="sm"
                         className="rounded"
-                        aria-label={`Xóa nhanh ví ${row.original.name}`}
+                        aria-label={`Xóa nhanh ví ${row.original.name} (mã ${row.original.id})`}
                         onClick={() => onDelete(row.original)}
                     >
                         <Trash2 aria-hidden="true" />

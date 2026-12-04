@@ -156,7 +156,7 @@ export default function CategoryModal({ category, categories, onSaved }) {
                     <FieldLabel htmlFor="category-type">Loại danh mục</FieldLabel>
                     <select
                         id="category-type"
-                        className="h-8 w-full rounded border border-input bg-transparent px-2.5 text-sm focus-visible:border-[#1a73e8] focus-visible:ring-2 focus-visible:ring-[#1a73e8]/30"
+                        className="h-8 w-full rounded border border-input bg-background px-2.5 text-sm text-foreground focus-visible:border-[#1a73e8] focus-visible:ring-2 focus-visible:ring-[#1a73e8]/30"
                         aria-invalid={Boolean(errors.type)}
                         {...register("type")}
                     >
@@ -169,7 +169,7 @@ export default function CategoryModal({ category, categories, onSaved }) {
                     <FieldLabel htmlFor="category-parent">Danh mục cha</FieldLabel>
                     <select
                         id="category-parent"
-                        className="h-8 w-full rounded border border-input bg-transparent px-2.5 text-sm focus-visible:border-[#1a73e8] focus-visible:ring-2 focus-visible:ring-[#1a73e8]/30"
+                        className="h-8 w-full rounded border border-input bg-background px-2.5 text-sm text-foreground focus-visible:border-[#1a73e8] focus-visible:ring-2 focus-visible:ring-[#1a73e8]/30"
                         aria-invalid={Boolean(errors.parent_id)}
                         {...register("parent_id")}
                     >

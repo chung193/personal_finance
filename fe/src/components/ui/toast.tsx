@@ -7,6 +7,34 @@ import { XIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Load
 
 const toast = ToastPrimitive.createToastManager()
 
+const toastVariants: Record<string, { root: string; icon: string; description: string }> = {
+  success: {
+    root: "border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100",
+    icon: "text-emerald-700 dark:text-emerald-300",
+    description: "text-emerald-800 dark:text-emerald-200",
+  },
+  info: {
+    root: "border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100",
+    icon: "text-emerald-700 dark:text-emerald-300",
+    description: "text-emerald-800 dark:text-emerald-200",
+  },
+  warning: {
+    root: "border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100",
+    icon: "text-amber-700 dark:text-amber-300",
+    description: "text-amber-800 dark:text-amber-200",
+  },
+  error: {
+    root: "border-rose-200 bg-rose-50 text-rose-950 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-100",
+    icon: "text-rose-700 dark:text-rose-300",
+    description: "text-rose-800 dark:text-rose-200",
+  },
+  loading: {
+    root: "border-blue-200 bg-blue-50 text-blue-950 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100",
+    icon: "text-blue-700 dark:text-blue-300",
+    description: "text-blue-800 dark:text-blue-200",
+  },
+}
+
 function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
   return <ToastPrimitive.Provider {...props} />
 }
@@ -132,6 +160,7 @@ function ToastClose({
 
 function ToastIcon({ type }: { type: string | undefined }) {
   let icon: React.ReactNode = null
+  const variant = toastVariants[type ?? ""] ?? toastVariants.info
 
   if (type === "success") {
     icon = (
@@ -153,7 +182,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
 
   if (type === "error") {
     icon = (
-      <OctagonXIcon className="text-destructive" aria-hidden="true" />
+      <OctagonXIcon aria-hidden="true" />
     )
   }
 
@@ -170,7 +199,10 @@ function ToastIcon({ type }: { type: string | undefined }) {
   return (
     <span
       data-slot="toast-icon"
-      className="shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4"
+      className={cn(
+        "shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+        variant.icon
+      )}
     >
       {icon}
     </span>
@@ -181,12 +213,18 @@ function ToastList() {
   const { toasts } = ToastPrimitive.useToastManager()
 
   return toasts.map((toastItem) => (
-    <Toast key={toastItem.id} toast={toastItem}>
+    <Toast
+      key={toastItem.id}
+      toast={toastItem}
+      className={toastVariants[toastItem.type ?? ""]?.root ?? toastVariants.info.root}
+    >
       <ToastContent>
         <ToastIcon type={toastItem.type} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <ToastTitle />
-          <ToastDescription />
+          <ToastDescription
+            className={toastVariants[toastItem.type ?? ""]?.description ?? toastVariants.info.description}
+          />
         </div>
         <ToastAction />
         <ToastClose />

@@ -15,6 +15,8 @@ class EventResource extends JsonResource
             'description' => $this->description,
             'start_date' => $this->start_date,
             'end_date' => $this->end_date,
+            'is_completed' => $this->is_completed,
+            'transactions_count' => $this->whenCounted('transactions'),
             'user_id' => $this->user_id,
 
         ];

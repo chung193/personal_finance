@@ -55,7 +55,7 @@ function getWallets() {
 
 
 
-export default function TransactionModal({ transaction, onSaved }) {
+export default function TransactionModal({ transaction, eventId, onSaved }) {
     const [categories, setCategories] = useState([])
     const [events, setEvents] = useState([])
     const [wallets, setWallets] = useState([])
@@ -75,7 +75,9 @@ export default function TransactionModal({ transaction, onSaved }) {
             amount: transaction?.amount,
             wallet_id: transaction?.wallet_id == null ? "" : String(transaction.wallet_id),
             category_id: transaction?.category_id == null ? "" : String(transaction.category_id),
-            event_id: transaction?.event_id == null ? "" : String(transaction.event_id),
+            event_id: transaction?.event_id == null
+                ? eventId == null ? "" : String(eventId)
+                : String(transaction.event_id),
             note: transaction?.note ?? "",
         },
     })

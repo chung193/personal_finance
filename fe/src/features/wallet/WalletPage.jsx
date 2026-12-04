@@ -8,7 +8,7 @@ import WalletModal from './add-modal'
 import { RefreshCw, Trash2, Plus } from "lucide-react"
 
 function getData() {
-    return apiService.getNoAuth('wallet')
+    return apiService.getNoAuth('wallet/all')
         .then(res => res.data.data)
 }
 
@@ -79,7 +79,11 @@ export default function WalletPage() {
             const deletedIds = new Set(ids.map(String))
             setData((current) => current.filter((wallet) => !deletedIds.has(String(wallet.id))))
             setSelectedIds((current) => current.filter((id) => !deletedIds.has(String(id))))
-            showNotification("Đã xóa ví", `Đã xóa ${ids.length} ví đã chọn.`, "success")
+            showNotification(
+                "Đã xóa ví",
+                ids.length === 1 ? `Đã xóa ví mã #${ids[0]}.` : `Đã xóa ${ids.length} ví đã chọn.`,
+                "success"
+            )
 
             try {
                 setData(await getData() ?? [])
@@ -106,7 +110,7 @@ export default function WalletPage() {
 
         showConfirm(
             "Xóa ví đã chọn?",
-            `Bạn có chắc muốn xóa ${ids.length} ví? Thao tác này không thể hoàn tác.`,
+            `Xóa ${ids.length} ví sẽ xóa toàn bộ giao dịch thuộc các ví này. Các giao dịch chuyển tiền liên quan cũng bị xóa ở ví còn lại và số dư ví đó được điều chỉnh. Thao tác này không thể hoàn tác.`,
             () => {
                 void deleteWallets(ids)
             }
@@ -116,7 +120,7 @@ export default function WalletPage() {
     const confirmDeleteWallet = (wallet) => {
         showConfirm(
             "Xóa ví?",
-            `Bạn có chắc muốn xóa ví "${wallet.name}"? Thao tác này không thể hoàn tác.`,
+            `Xóa ví "${wallet.name}" (mã #${wallet.id}) sẽ xóa toàn bộ giao dịch thuộc ví này. Các giao dịch chuyển tiền liên quan cũng bị xóa ở ví còn lại và số dư ví đó được điều chỉnh. Thao tác này không thể hoàn tác.`,
             () => {
                 void deleteWallets([wallet.id])
             }
@@ -160,7 +164,7 @@ export default function WalletPage() {
                     Xóa đã chọn ({selectedIds.length})
                 </Button>
             </div>
-            <DataTable columns={columns} data={data} />
+            <DataTable columns={columns} data={data} showAllRows />
         </div>
     )
 }

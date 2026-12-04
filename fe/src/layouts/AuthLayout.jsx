@@ -6,10 +6,11 @@ import {
     TrendingUp,
     ShieldCheck,
 } from "lucide-react";
+import { ModeToggle } from "@/components/mode-toggle";
 
 export default function AuthLayout() {
     return (
-        <div className="h-dvh w-full overflow-hidden grid lg:grid-cols-2 bg-white">
+        <div className="grid h-dvh w-full grid-cols-1 overflow-hidden bg-background text-foreground lg:grid-cols-2">
 
             {/* LEFT PANEL */}
             <div className="hidden lg:flex relative overflow-hidden bg-[#202B58] text-white p-8 xl:p-12 flex-col justify-between">
@@ -99,7 +100,10 @@ export default function AuthLayout() {
                 </div>
             </div>
             {/* RIGHT PANEL */}
-            <div className="flex items-center justify-center px-6 py-6 sm:px-10 lg:px-12 overflow-y-auto" >
+            <div className="relative flex items-center justify-center overflow-y-auto bg-background px-6 py-6 text-foreground sm:px-10 lg:px-12">
+                <div className="absolute right-4 top-4">
+                    <ModeToggle />
+                </div>
 
                 <div className="w-full max-w-sm">
 
@@ -109,17 +113,17 @@ export default function AuthLayout() {
                             <Wallet size={22} />
                         </div>
 
-                        <span className="text-xl font-bold text-slate-900">
+                        <span className="text-xl font-bold text-foreground">
                             Finora
                         </span>
                     </div>
 
                     <div className="mb-9 space-y-2">
-                        <h1 className="text-3xl xl:text-4xl font-bold leading-tight tracking-tight">
+                        <h1 className="text-3xl font-bold leading-tight tracking-tight text-foreground xl:text-4xl">
                             Welcome back!
                         </h1>
 
-                        <p className="text-slate-500">
+                        <p className="text-muted-foreground">
                             Đăng nhập để tiếp tục quản lý tài chính của bạn.
                         </p>
                     </div>
@@ -127,18 +131,18 @@ export default function AuthLayout() {
                     <Toaster />
                     {/* Footer */}
                     <div className="mt-10 text-center">
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm text-muted-foreground">
                             Don't have an account?{" "}
                             <a
                                 href="/register"
-                                className="font-semibold text-indigo-600 hover:text-indigo-700"
+                                className="font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
                             >
                                 Create account
                             </a>
                         </p>
                     </div>
 
-                    <div className="mt-12 flex justify-center items-center gap-2 text-xs text-slate-400">
+                    <div className="mt-12 flex items-center justify-center gap-2 text-xs text-muted-foreground">
                         <ShieldCheck size={15} />
                         Secure personal finance workspace
                     </div>
