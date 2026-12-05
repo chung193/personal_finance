@@ -30,6 +30,7 @@ class UpdateWalletRequest extends FormRequest
             'amount' => ['sometimes', 'required', 'integer', 'min:0'],
             'include_in_total' => ['sometimes', 'boolean'],
             'wallet_type' => ['sometimes', 'required', new EnumRule(WalletType::class)],
+            'credit_limit' => ['nullable', 'numeric', 'gt:0', 'max:9999999999999.99'],
         ];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Infrastructure\Persistence\Models;
 
 use App\Enums\WalletType;
+use Database\Factories\WalletFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,15 +11,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Wallet extends Model
 {
-    /** @use HasFactory<\Database\Factories\WalletFactory> */
+    /** @use HasFactory<WalletFactory> */
     use HasFactory;
 
     protected $table = 'wallets';
 
-    protected $fillable = ['user_id', 'name', 'icon', 'amount', 'include_in_total', 'wallet_type', 'metadata'];
+    protected $fillable = ['user_id', 'name', 'icon', 'amount', 'include_in_total', 'wallet_type', 'credit_limit', 'metadata'];
 
     protected $casts = [
         'amount' => 'float',
+        'credit_limit' => 'float',
         'include_in_total' => 'integer',
         'metadata' => 'array', // Cast JSON to array
     ];
@@ -27,9 +29,13 @@ class Wallet extends Model
      * Wallet types
      */
     public const TYPE_CASH = 'cash';
+
     public const TYPE_BANK = 'bank';
+
     public const TYPE_SAVINGS = 'savings';
+
     public const TYPE_CREDIT_CARD = 'credit_card';
+
     public const TYPE_LOAN = 'loan';
 
     /**
@@ -89,6 +95,7 @@ class Wallet extends Model
         $metadata = $this->metadata ?? [];
         $metadata[$key] = $value;
         $this->metadata = $metadata;
+
         return $this;
     }
 
@@ -97,11 +104,11 @@ class Wallet extends Model
      */
     public function getAvailableCredit(): float
     {
-        if (!$this->isCreditCard()) {
+        if (! $this->isCreditCard()) {
             return 0;
         }
 
-        $creditLimit = (float) $this->getMetadata('credit_limit', 0);
+        $creditLimit = (float) ($this->credit_limit ?? 0);
         $currentBalance = (float) $this->amount;
 
         return max(0, $creditLimit - $currentBalance);
@@ -112,7 +119,7 @@ class Wallet extends Model
      */
     public function getRemainingLoanBalance(): float
     {
-        if (!$this->isLoan()) {
+        if (! $this->isLoan()) {
             return 0;
         }
 
@@ -124,7 +131,7 @@ class Wallet extends Model
      */
     public function getLoanProgress(): float
     {
-        if (!$this->isLoan()) {
+        if (! $this->isLoan()) {
             return 0;
         }
 
@@ -144,12 +151,12 @@ class Wallet extends Model
      */
     public function getAccruedInterest(): float
     {
-        if (!$this->isSavings()) {
+        if (! $this->isSavings()) {
             return 0;
         }
 
         $maturityDate = $this->getMetadata('maturity_date');
-        if (!$maturityDate) {
+        if (! $maturityDate) {
             return 0;
         }
 
@@ -164,6 +171,7 @@ class Wallet extends Model
         }
 
         $totalInterest = ($initialAmount * $interestRate * $totalDays) / (100 * 365);
+
         return round($totalInterest, 2);
     }
 

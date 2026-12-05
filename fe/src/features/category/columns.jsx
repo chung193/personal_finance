@@ -136,7 +136,7 @@ export function createCategoryColumns({
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="rounded border-blue-200 text-blue-700 hover:bg-blue-50 hover:text-blue-800 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950 dark:hover:text-blue-200"
+                        className="rounded-lg border-primary/20 text-primary hover:bg-primary/10 hover:text-primary"
                         aria-label={`Sửa danh mục ${row.original.name}`}
                         onClick={() => onEdit(row.original)}
                     >

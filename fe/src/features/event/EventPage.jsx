@@ -112,11 +112,11 @@ export default function EventPage() {
     }
 
     return (
-        <div className="container mx-auto space-y-6 py-8">
-            <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="app-page">
+            <header className="app-page-header">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Quản lý sự kiện</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <h1 className="app-page-title">Quản lý sự kiện</h1>
+                    <p className="app-page-description">
                         Tạo sự kiện và theo dõi các giao dịch phát sinh trong từng sự kiện.
                     </p>
                 </div>
@@ -165,7 +165,7 @@ export default function EventPage() {
             ) : (
                 <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="Danh sách sự kiện">
                     {events.map((event) => (
-                        <article key={event.id} className="flex flex-col rounded-lg border border-border bg-card p-5">
+                        <article key={event.id} className="app-panel flex flex-col p-5">
                             <div className="flex items-start justify-between gap-3">
                                 <h2 className="text-lg font-semibold">{event.name}</h2>
                                 <Badge variant="outline" className={event.is_completed
@@ -189,7 +189,7 @@ export default function EventPage() {
                             <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
                                 <Link
                                     to={`/events/${event.id}`}
-                                    className="text-sm font-medium text-indigo-700 hover:underline dark:text-indigo-300"
+                                    className="text-sm font-medium text-primary hover:underline"
                                 >
                                     Quản lý giao dịch
                                 </Link>

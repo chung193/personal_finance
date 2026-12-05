@@ -286,14 +286,14 @@ export default function BudgetPage() {
     }
 
     return (
-        <div className="container mx-auto space-y-6 py-8">
-            <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="app-page">
+            <header className="app-page-header">
                 <div>
-                    <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-                        <PiggyBank aria-hidden="true" className="size-6 text-indigo-600 dark:text-indigo-400" />
+                    <h1 className="app-page-title flex items-center gap-2">
+                        <PiggyBank aria-hidden="true" className="size-6 text-primary" />
                         Ngân sách hàng tháng
                     </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <p className="app-page-description">
                         Đặt hạn mức chi tiêu cho từng danh mục và theo dõi số tiền đã sử dụng.
                     </p>
                 </div>
@@ -323,15 +323,15 @@ export default function BudgetPage() {
             </header>
 
             <section className="grid gap-3 sm:grid-cols-3" aria-label="Tổng quan ngân sách">
-                <div className="rounded-lg border border-border bg-card p-4">
+                <div className="app-panel p-4">
                     <p className="text-sm text-muted-foreground">Tổng ngân sách</p>
                     <p className="mt-1 text-2xl font-semibold">{formatMoney(totals.total_budget)} đ</p>
                 </div>
-                <div className="rounded-lg border border-border bg-card p-4">
+                <div className="app-panel p-4">
                     <p className="text-sm text-muted-foreground">Đã chi trong các danh mục có ngân sách</p>
                     <p className="mt-1 text-2xl font-semibold">{formatMoney(totals.total_spent)} đ</p>
                 </div>
-                <div className="rounded-lg border border-border bg-card p-4">
+                <div className="app-panel p-4">
                     <p className="text-sm text-muted-foreground">Còn lại</p>
                     <p className={`mt-1 text-2xl font-semibold ${
                         totals.total_remaining < 0 ? "text-rose-700 dark:text-rose-300" : ""
@@ -342,7 +342,7 @@ export default function BudgetPage() {
                 </div>
             </section>
 
-            <section className="space-y-3 rounded-lg border border-border bg-card p-4">
+            <section className="app-panel space-y-3 p-4">
                 <h2 className="font-semibold">Thêm ngân sách theo danh mục</h2>
                 <div className="flex flex-col gap-2 sm:flex-row">
                     <label className="sr-only" htmlFor="budget-category">Danh mục chi tiêu</label>
@@ -441,7 +441,7 @@ export default function BudgetPage() {
                     </p>
                 </div>
             ) : (
-                <div className="overflow-x-auto rounded-lg border border-border bg-card">
+                <div className="app-panel overflow-x-auto">
                     <table className="w-full min-w-[720px] text-sm">
                         <thead className="border-b border-border bg-muted/50 text-left">
                             <tr>

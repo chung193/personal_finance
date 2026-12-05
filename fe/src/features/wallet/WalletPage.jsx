@@ -6,10 +6,17 @@ import { useEffect, useState } from "react"
 import { useGlobalContext } from "@/providers/globalProvider"
 import WalletModal from './add-modal'
 import { RefreshCw, Trash2, Plus } from "lucide-react"
+import { getWalletBalanceSummaries } from "@/features/analytics/financeAnalytics"
 
-function getData() {
-    return apiService.getNoAuth('wallet/all')
-        .then(res => res.data.data)
+async function getData() {
+    const [walletResponse, transactionResponse] = await Promise.all([
+        apiService.getNoAuth("wallet/all"),
+        apiService.getNoAuth("transaction/report"),
+    ])
+    const wallets = walletResponse.data.data ?? []
+    const transactions = transactionResponse.data.data.transactions ?? []
+
+    return getWalletBalanceSummaries(wallets, transactions)
 }
 
 async function loadData({ setData, showLoading, hideLoading, showNotification }) {
@@ -136,34 +143,40 @@ export default function WalletPage() {
     })
 
     return (
-        <div className="container mx-auto space-y-4 py-8">
-            <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-4 dark:border-slate-800">
+        <div className="app-page">
+            <header className="app-page-header">
+                <div>
+                    <h1 className="app-page-title">Ví của tôi</h1>
+                    <p className="app-page-description">Quản lý các ví và theo dõi số dư của bạn.</p>
+                </div>
+                <div className="app-page-actions">
                 <Button
                     type="button"
                     variant="default"
-                    className="rounded bg-[#1a73e8] text-white hover:bg-[#1765cc]"
                     onClick={openAddModal}
                 >
-                    <Plus aria-hidden="true" />Thêm ví</Button>
+                    <Plus aria-hidden="true" />
+                    Thêm ví
+                </Button>
                 <Button
                     type="button"
                     variant="outline"
-                    className="rounded border-slate-200 text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:text-slate-300 dark:hover:border-blue-800 dark:hover:bg-blue-950 dark:hover:text-blue-300"
                     onClick={() => void loadData({ setData, showLoading, hideLoading, showNotification })}
                 >
-                    <RefreshCw aria-hidden="true" />Tải lại
+                    <RefreshCw aria-hidden="true" />
+                    Tải lại
                 </Button>
                 <Button
                     type="button"
                     variant="destructive"
-                    className="rounded"
                     disabled={selectedIds.length === 0}
                     onClick={confirmDeleteSelected}
                 >
                     <Trash2 aria-hidden="true" />
                     Xóa đã chọn ({selectedIds.length})
                 </Button>
-            </div>
+                </div>
+            </header>
             <DataTable columns={columns} data={data} showAllRows />
         </div>
     )

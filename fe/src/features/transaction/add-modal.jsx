@@ -1,13 +1,13 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { format } from "date-fns"
 import { vi } from "date-fns/locale"
-import { CalendarIcon, LoaderCircle } from "lucide-react"
+import { CalendarIcon, CornerDownRight, LoaderCircle, Tag, Wallet } from "lucide-react"
+import { DynamicIcon, iconNames } from "lucide-react/dynamic"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Calendar } from "@/components/ui/calendar"
 import { useGlobalContext } from "@/providers/globalProvider"
 import apiService from "@/services/common"
@@ -18,16 +18,34 @@ import {
     SelectItem,
     SelectLabel,
     SelectTrigger,
-    SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { NumericFormat } from "react-number-format"
+import { orderCategoriesAsTree } from "@/features/category/category-tree"
+import MoneyCalculatorInput from "./MoneyCalculatorInput"
 import {
     Popover,
     PopoverContent,
     PopoverTrigger,
 } from "@/components/ui/popover"
 import { getStoredAuthUser } from "@/utils/auth"
+import { getWalletIconUrl } from "@/utils/walletIcons"
+import { formatMoney } from "@/utils/common"
+
+const noEventValue = "__no_event__"
+
+function WalletIcon({ wallet }) {
+    const iconSrc = getWalletIconUrl(wallet?.icon)
+
+    return iconSrc
+        ? <img src={iconSrc} alt="" className="size-4 shrink-0 object-contain" />
+        : <Wallet aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+}
+
+function CategoryIcon({ category }) {
+    return iconNames.includes(category.icon)
+        ? <DynamicIcon name={category.icon} aria-hidden="true" className="size-4 shrink-0" />
+        : <Tag aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+}
 
 const transactionSchema = z.object({
     date: z.date(),
@@ -59,9 +77,11 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
     const [categories, setCategories] = useState([])
     const [events, setEvents] = useState([])
     const [wallets, setWallets] = useState([])
+    const orderedCategories = useMemo(() => orderCategoriesAsTree(categories), [categories])
+    const availableEvents = useMemo(() => events.filter((event) => !event.is_completed), [events])
 
     const isEditing = Boolean(transaction?.id)
-    const { closeModal, setModalLoading, showNotification } = useGlobalContext()
+    const { closeModal, setModalLoading, showConfirm, showNotification } = useGlobalContext()
     const {
         register,
         control,
@@ -100,6 +120,14 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
                 setEvents(eventsData)
                 setWallets(walletsData)
 
+                if (
+                    !isEditing &&
+                    eventId != null &&
+                    !eventsData.some((event) => String(event.id) === String(eventId) && !event.is_completed)
+                ) {
+                    setValue("event_id", "")
+                }
+
                 if (isEditing) {
                     setValue("date", new Date(transaction.date))
                 }
@@ -123,28 +151,7 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
     }, [])
 
 
-    const submitTransaction = async (values) => {
-        let user
-        try {
-            user = getStoredAuthUser()
-        } catch {
-            showNotification("Phiên đăng nhập không hợp lệ", "Vui lòng đăng nhập lại rồi thử lại.", "error")
-            return
-        }
-
-        const userId = Number(user?.id)
-        if (
-            !Number.isSafeInteger(userId) ||
-            userId <= 0 ||
-            typeof user?.token !== "string" ||
-            !user.token ||
-            typeof user?.token_type !== "string" ||
-            !user.token_type.trim()
-        ) {
-            showNotification("Chưa đăng nhập", "Vui lòng đăng nhập lại rồi thử lại.", "error")
-            return
-        }
-
+    const saveTransaction = async (values, userId) => {
         const payload = {
             date: format(values.date, "yyyy-MM-dd"),
             amount: values.amount,
@@ -183,6 +190,88 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
             showNotification(`${isEditing ? "Cập nhật" : "Thêm"} giao dịch thất bại`, message, "error")
         } finally {
             setModalLoading(false)
+        }
+    }
+
+    const submitTransaction = async (values) => {
+        let user
+        try {
+            user = getStoredAuthUser()
+        } catch {
+            showNotification("Phiên đăng nhập không hợp lệ", "Vui lòng đăng nhập lại rồi thử lại.", "error")
+            return
+        }
+
+        const userId = Number(user?.id)
+        if (
+            !Number.isSafeInteger(userId) ||
+            userId <= 0 ||
+            typeof user?.token !== "string" ||
+            !user.token ||
+            typeof user?.token_type !== "string" ||
+            !user.token_type.trim()
+        ) {
+            showNotification("Chưa đăng nhập", "Vui lòng đăng nhập lại rồi thử lại.", "error")
+            return
+        }
+
+        const selectedCategory = categories.find(
+            (category) => String(category.id) === values.category_id
+        )
+        if (selectedCategory?.type !== "expense") {
+            await saveTransaction(values, userId)
+            return
+        }
+
+        const month = format(values.date, "yyyy-MM")
+        try {
+            const response = await apiService.get("budget", { month })
+            const budget = (response.data.data.budgets ?? []).find(
+                (item) => String(item.category_id) === values.category_id
+            )
+            if (!budget) {
+                await saveTransaction(values, userId)
+                return
+            }
+
+            let spentBefore = Number(budget.spent ?? 0)
+            const originalCategoryId = transaction?.category_id ?? transaction?.category?.id
+            const originalCategory = categories.find(
+                (category) => String(category.id) === String(originalCategoryId)
+            )
+            const originalIsExpense = originalCategory?.type === "expense"
+                || transaction?.category?.type === "expense"
+            if (
+                isEditing &&
+                originalIsExpense &&
+                String(originalCategoryId) === values.category_id &&
+                String(transaction.date).slice(0, 7) === month
+            ) {
+                spentBefore = Math.max(0, spentBefore - Number(transaction.amount || 0))
+            }
+
+            const limit = Number(budget.amount)
+            const spentAfter = spentBefore + Number(values.amount)
+            if (spentAfter > limit) {
+                const exceededBy = spentAfter - limit
+                showConfirm(
+                    "Khoản chi vượt ngân sách",
+                    `Sau khi lưu, danh mục ${selectedCategory.name} sẽ chi ${formatMoney(spentAfter)} đ, vượt ngân sách ${formatMoney(exceededBy)} đ. Bạn vẫn muốn lưu giao dịch?`,
+                    () => {
+                        void saveTransaction(values, userId)
+                    }
+                )
+                return
+            }
+
+            await saveTransaction(values, userId)
+        } catch (error) {
+            console.error(error)
+            showNotification(
+                "Không thể kiểm tra ngân sách",
+                error.response?.data?.message ?? "Vui lòng thử lại trước khi lưu giao dịch.",
+                "error"
+            )
         }
     }
 
@@ -233,25 +322,15 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
                     <Controller
                         name="amount"
                         control={control}
-                        render={({ field }) => (<NumericFormat
-                            id="transaction-amount"
-                            customInput={Input}
-                            value={field.value ?? ""}
-                            thousandSeparator=","
-                            decimalScale={0}
-                            allowNegative={false}
-                            onValueChange={(values) => {
-                                field.onChange(
-                                    values.value === ""
-                                        ? undefined
-                                        : Number(values.value)
-                                )
-                            }}
-                            onBlur={field.onBlur}
-                            placeholder="Nhập số tiền"
-                            className="h-8 w-full rounded border border-input bg-transparent px-2.5 text-sm focus-visible:border-[#1a73e8] focus-visible:ring-[#1a73e8]/30"
-                            aria-invalid={Boolean(errors.amount)}
-                        />
+                        render={({ field }) => (
+                            <MoneyCalculatorInput
+                                id="transaction-amount"
+                                value={field.value}
+                                onChange={field.onChange}
+                                onBlur={field.onBlur}
+                                placeholder="Ví dụ: 150000 + 25000"
+                                aria-invalid={Boolean(errors.amount)}
+                            />
                         )}
                     />
                     <FieldError errors={[errors.amount]} />
@@ -260,7 +339,7 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
                 <Field>
                     <FieldLabel htmlFor="transaction-name">Ghi chú</FieldLabel>
                     <Textarea
-                        className="h-20 w-full rounded border border-input bg-transparent px-2.5 py-1.5 text-sm focus-visible:border-[#1a73e8] focus-visible:ring-[#1a73e8]/30"
+                        className="h-20 w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
                         id="transaction-name"
                         placeholder="Nhập ghi chú"
                         aria-invalid={Boolean(errors.note)}
@@ -274,36 +353,52 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
                     <Controller
                         name="wallet_id"
                         control={control}
-                        render={({ field }) => (
-                            <Select
-                                value={field.value}
-                                onValueChange={(value) => field.onChange(value ?? "")}
-                                items={wallets.map((wallet) => ({
-                                    label: wallet.name,
-                                    value: String(wallet.id),
-                                }))}
-                            >
-                                <SelectTrigger
-                                    id="transaction-wallet"
-                                    ref={field.ref}
-                                    onBlur={field.onBlur}
-                                    aria-invalid={Boolean(errors.wallet_id)}
-                                    className="w-full rounded"
+                        render={({ field }) => {
+                            const selectedWallet = wallets.find(
+                                (wallet) => String(wallet.id) === field.value
+                            )
+
+                            return (
+                                <Select
+                                    value={field.value}
+                                    onValueChange={(value) => field.onChange(value ?? "")}
+                                    items={wallets.map((wallet) => ({
+                                        label: wallet.name,
+                                        value: String(wallet.id),
+                                    }))}
                                 >
-                                    <SelectValue placeholder="Chọn ví" />
-                                </SelectTrigger>
-                                <SelectContent className="rounded">
-                                    <SelectGroup>
-                                        <SelectLabel>Ví</SelectLabel>
-                                        {wallets.map((wallet) => (
-                                            <SelectItem key={wallet.id} value={String(wallet.id)}>
-                                                {wallet.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
-                        )}
+                                    <SelectTrigger
+                                        id="transaction-wallet"
+                                        ref={field.ref}
+                                        onBlur={field.onBlur}
+                                        aria-invalid={Boolean(errors.wallet_id)}
+                                        className="w-full rounded"
+                                    >
+                                        {selectedWallet
+                                            ? (
+                                                <span className="flex items-center gap-2">
+                                                    <WalletIcon wallet={selectedWallet} />
+                                                    <span>{selectedWallet.name}</span>
+                                                </span>
+                                            )
+                                            : <span className="text-muted-foreground">Chọn ví</span>}
+                                    </SelectTrigger>
+                                    <SelectContent className="rounded">
+                                        <SelectGroup>
+                                            <SelectLabel>Ví</SelectLabel>
+                                            {wallets.map((wallet) => (
+                                                <SelectItem key={wallet.id} value={String(wallet.id)}>
+                                                    <span className="flex items-center gap-2">
+                                                        <WalletIcon wallet={wallet} />
+                                                        <span>{wallet.name}</span>
+                                                    </span>
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                            )
+                        }}
                     />
                     <FieldError errors={[errors.wallet_id]} />
                 </Field>
@@ -313,36 +408,61 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
                     <Controller
                         name="category_id"
                         control={control}
-                        render={({ field }) => (
-                            <Select
-                                value={field.value}
-                                onValueChange={(value) => field.onChange(value ?? "")}
-                                items={categories.map((category) => ({
-                                    label: category.name,
-                                    value: String(category.id),
-                                }))}
-                            >
-                                <SelectTrigger
-                                    id="transaction-category"
-                                    ref={field.ref}
-                                    onBlur={field.onBlur}
-                                    aria-invalid={Boolean(errors.category_id)}
-                                    className="w-full rounded"
+                        render={({ field }) => {
+                            const selectedCategory = orderedCategories.find(
+                                (category) => String(category.id) === field.value
+                            )
+
+                            return (
+                                <Select
+                                    value={field.value}
+                                    onValueChange={(value) => field.onChange(value ?? "")}
+                                    items={orderedCategories.map((category) => ({
+                                        label: category.name,
+                                        value: String(category.id),
+                                    }))}
                                 >
-                                    <SelectValue placeholder="Chọn danh mục" />
-                                </SelectTrigger>
-                                <SelectContent className="rounded">
-                                    <SelectGroup>
-                                        <SelectLabel>Danh mục</SelectLabel>
-                                        {categories.map((category) => (
-                                            <SelectItem key={category.id} value={String(category.id)}>
-                                                {category.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
-                        )}
+                                    <SelectTrigger
+                                        id="transaction-category"
+                                        ref={field.ref}
+                                        onBlur={field.onBlur}
+                                        aria-invalid={Boolean(errors.category_id)}
+                                        className="w-full rounded"
+                                    >
+                                        {selectedCategory
+                                            ? (
+                                                <span className="flex items-center gap-2">
+                                                    <CategoryIcon category={selectedCategory} />
+                                                    <span>{selectedCategory.name}</span>
+                                                </span>
+                                            )
+                                            : <span className="text-muted-foreground">Chọn danh mục</span>}
+                                    </SelectTrigger>
+                                    <SelectContent className="max-h-72 rounded">
+                                        <SelectGroup>
+                                            <SelectLabel>Danh mục</SelectLabel>
+                                            {orderedCategories.map((category) => (
+                                                <SelectItem key={category.id} value={String(category.id)}>
+                                                    <span
+                                                        className="flex items-center gap-2"
+                                                        style={{ paddingLeft: `${(category.depth ?? 0) * 0.75}rem` }}
+                                                    >
+                                                        {category.depth > 0 && (
+                                                            <CornerDownRight
+                                                                aria-hidden="true"
+                                                                className="size-3.5 shrink-0 text-muted-foreground"
+                                                            />
+                                                        )}
+                                                        <CategoryIcon category={category} />
+                                                        <span>{category.name}</span>
+                                                    </span>
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                            )
+                        }}
                     />
                     <FieldError errors={[errors.category_id]} />
                 </Field>
@@ -352,42 +472,55 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
                     <Controller
                         name="event_id"
                         control={control}
-                        render={({ field }) => (
-                            <Select
-                                value={field.value}
-                                onValueChange={(value) => field.onChange(value ?? "")}
-                                items={events.map((event) => ({
-                                    label: event.name,
-                                    value: String(event.id),
-                                }))}
-                            >
-                                <SelectTrigger
-                                    id="transaction-event"
-                                    ref={field.ref}
-                                    onBlur={field.onBlur}
-                                    className="w-full rounded"
+                        render={({ field }) => {
+                            const selectedEvent = events.find(
+                                (event) => String(event.id) === field.value
+                            )
+
+                            return (
+                                <Select
+                                    value={field.value || noEventValue}
+                                    onValueChange={(value) => field.onChange(
+                                        !value || value === noEventValue ? "" : value
+                                    )}
+                                    items={[
+                                        { label: "Không chọn", value: noEventValue },
+                                        ...availableEvents.map((event) => ({
+                                            label: event.name,
+                                            value: String(event.id),
+                                        })),
+                                    ]}
                                 >
-                                    <SelectValue placeholder="Chọn sự kiện (không bắt buộc)" />
-                                </SelectTrigger>
-                                <SelectContent className="rounded">
-                                    <SelectGroup>
-                                        <SelectLabel>Sự kiện</SelectLabel>
-                                        {events.map((event) => (
-                                            <SelectItem key={event.id} value={String(event.id)}>
-                                                {event.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
-                        )}
+                                    <SelectTrigger
+                                        id="transaction-event"
+                                        ref={field.ref}
+                                        onBlur={field.onBlur}
+                                        className="w-full rounded"
+                                    >
+                                        {selectedEvent
+                                            ? `${selectedEvent.name}${selectedEvent.is_completed ? " (đã hoàn thành)" : ""}`
+                                            : "Không chọn"}
+                                    </SelectTrigger>
+                                    <SelectContent className="rounded">
+                                        <SelectGroup>
+                                            <SelectLabel>Sự kiện</SelectLabel>
+                                            <SelectItem value={noEventValue}>Không chọn</SelectItem>
+                                            {availableEvents.map((event) => (
+                                                <SelectItem key={event.id} value={String(event.id)}>
+                                                    {event.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                            )
+                        }}
                     />
                 </Field>
 
                 <Button
                     type="submit"
                     disabled={isSubmitting}
-                    className="rounded bg-[#1a73e8] text-white hover:bg-[#1765cc]"
                 >
                     {isSubmitting && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
                     {isSubmitting ? "Đang lưu..." : isEditing ? "Cập nhật" : "Lưu"}

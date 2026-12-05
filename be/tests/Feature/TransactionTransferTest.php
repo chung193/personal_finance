@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Infrastructure\Persistence\Models\Category;
 use App\Infrastructure\Persistence\Models\Transaction;
 use App\Infrastructure\Persistence\Models\User;
 use App\Infrastructure\Persistence\Models\Wallet;
@@ -76,6 +77,62 @@ class TransactionTransferTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
         $this->assertSame(100.0, (float) $source->fresh()->amount);
         $this->assertSame(250.0, (float) $destination->fresh()->amount);
+    }
+
+    public function test_transfer_uses_income_and_expense_transactions_to_check_current_balance(): void
+    {
+        [$user, $source, $destination] = $this->createWallets(1000, 0);
+        $incomeCategory = Category::create([
+            'name' => 'Income',
+            'type' => 'income',
+            'user_id' => $user->id,
+        ]);
+        $expenseCategory = Category::create([
+            'name' => 'Expense',
+            'type' => 'expense',
+            'user_id' => $user->id,
+        ]);
+
+        Transaction::create([
+            'user_id' => $user->id,
+            'wallet_id' => $source->id,
+            'category_id' => $incomeCategory->id,
+            'amount' => 1000,
+            'date' => '2026-12-01',
+            'note' => 'Income',
+        ]);
+        Transaction::create([
+            'user_id' => $user->id,
+            'wallet_id' => $source->id,
+            'category_id' => $expenseCategory->id,
+            'amount' => 400,
+            'date' => '2026-12-02',
+            'note' => 'Expense',
+        ]);
+
+        $this->actingAs($user, 'sanctum')
+            ->postJson('/api/v1/transaction/transfer', [
+                'from_wallet_id' => $source->id,
+                'to_wallet_id' => $destination->id,
+                'amount' => 1500,
+                'date' => '2026-12-04',
+            ])
+            ->assertSuccessful();
+
+        $this->assertSame(-500.0, (float) $source->fresh()->amount);
+
+        $this->actingAs($user, 'sanctum')
+            ->postJson('/api/v1/transaction/transfer', [
+                'from_wallet_id' => $source->id,
+                'to_wallet_id' => $destination->id,
+                'amount' => 101,
+                'date' => '2026-12-05',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('amount');
+
+        $this->assertSame(-500.0, (float) $source->fresh()->amount);
+        $this->assertDatabaseCount('transactions', 4);
     }
 
     public function test_transfer_cannot_use_another_users_wallet(): void

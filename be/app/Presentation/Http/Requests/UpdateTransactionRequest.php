@@ -23,7 +23,12 @@ class UpdateTransactionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'wallet_id' => ['required', 'exists:wallets,id'],
+            'category_id' => ['required', 'exists:categories,id'],
+            'event_id' => ['nullable', 'exists:events,id'],
+            'amount' => ['required', 'integer', 'min:1'],
+            'note' => ['required', 'string', 'max:255'],
+            'date' => ['required', 'date'],
         ];
     }
 }

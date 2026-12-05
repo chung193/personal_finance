@@ -31,6 +31,7 @@ class StoreWalletRequest extends FormRequest
             'include_in_total' => ['boolean'],
             'user_id' => ['required', 'integer'],
             'wallet_type' => ['sometimes', 'required', new EnumRule(WalletType::class)],
+            'credit_limit' => ['nullable', 'numeric', 'gt:0', 'max:9999999999999.99'],
         ];
     }
 }

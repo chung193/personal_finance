@@ -120,15 +120,38 @@ export function createTransactionColumns({
             meta: { label: "Số tiền" },
             cell: ({ row, getValue }) => {
                 const amount = getValue()
-                const transferSign = row.original.transaction_subtype === "transfer"
-                    ? row.original.transfer_direction === "out" ? "-" : "+"
+                const transaction = row.original
+                const transactionType = transaction.transaction_subtype === "transfer"
+                    ? transaction.transfer_direction === "out" ? "expense" : "income"
+                    : transaction.category?.type
+                const amountClassName = transactionType === "expense"
+                    ? "text-rose-700 dark:text-rose-300"
+                    : transactionType === "income"
+                        ? "text-emerald-700 dark:text-emerald-300"
+                        : "text-foreground"
+                const transferSign = transaction.transaction_subtype === "transfer"
+                    ? transaction.transfer_direction === "out" ? "-" : "+"
                     : ""
 
                 return amount
-                    ? <strong className="text-emerald-700 dark:text-emerald-300">{transferSign}{formatMoney(amount)}</strong>
+                    ? <strong className={amountClassName}>{transferSign}{formatMoney(amount)}</strong>
                     : "Không xác định"
             },
             sortFn: "alphanumeric",
+        }),
+        columnHelper.accessor("balance_after", {
+            header: sortableHeader("Số dư sau giao dịch"),
+            enableSorting: true,
+            meta: { label: "Số dư sau giao dịch" },
+            cell: ({ row, getValue }) => {
+                const balance = getValue()
+                if (balance == null) {
+                    return <span className="text-muted-foreground">{row.original.balance_after_status ?? "Không xác định"}</span>
+                }
+
+                return <span className="font-medium tabular-nums">{formatMoney(balance)} đ</span>
+            },
+            sortFn: "basic",
         }),
         columnHelper.accessor("note", {
             header: sortableHeader("Ghi chú"),
@@ -250,7 +273,7 @@ export function createTransactionColumns({
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="rounded border-blue-200 text-blue-700 hover:bg-blue-50 hover:text-blue-800 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950 dark:hover:text-blue-200"
+                        className="rounded-lg border-primary/20 text-primary hover:bg-primary/10 hover:text-primary"
                         aria-label={`Sửa giao dịch ${row.original.note}`}
                         onClick={() => onEdit(row.original)}
                     >

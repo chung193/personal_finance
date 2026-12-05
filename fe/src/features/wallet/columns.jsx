@@ -85,12 +85,26 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
             cell: ({ getValue }) => walletTypeLabels[getValue()] ?? getValue(),
             sortFn: "alphanumeric",
         }),
-        columnHelper.accessor("amount", {
+        columnHelper.accessor("initial_amount", {
             header: sortableHeader("Số dư ban đầu"),
             enableSorting: true,
             enableHiding: true,
             meta: { label: "Số dư ban đầu" },
-            cell: ({ getValue }) => formatMoney(getValue()),
+            cell: ({ getValue }) => {
+                const amount = getValue()
+                return amount == null ? "Không xác định" : `${formatMoney(amount)} đ`
+            },
+            sortFn: "basic",
+        }),
+        columnHelper.accessor("current_balance", {
+            header: sortableHeader("Số dư hiện tại"),
+            enableSorting: true,
+            enableHiding: true,
+            meta: { label: "Số dư hiện tại" },
+            cell: ({ getValue }) => {
+                const amount = getValue()
+                return amount == null ? "Không xác định" : `${formatMoney(amount)} đ`
+            },
             sortFn: "basic",
         }),
         columnHelper.accessor("include_in_total", {
@@ -127,7 +141,7 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="rounded border-blue-200 text-blue-700 hover:bg-blue-50 hover:text-blue-800 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950 dark:hover:text-blue-200"
+                        className="rounded-lg border-primary/20 text-primary hover:bg-primary/10 hover:text-primary"
                         aria-label={`Sửa ví ${row.original.name} (mã ${row.original.id})`}
                         onClick={() => onEdit(row.original)}
                     >

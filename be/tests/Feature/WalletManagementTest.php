@@ -49,6 +49,42 @@ class WalletManagementTest extends TestCase
         ]);
     }
 
+    public function test_credit_card_limit_can_be_saved_and_returned(): void
+    {
+        $user = User::create([
+            'name' => 'Card Owner',
+            'email' => 'credit-card-limit@example.com',
+            'password' => 'password',
+        ]);
+        $wallet = Wallet::create([
+            'name' => 'Credit card',
+            'icon' => 'credit_card.png',
+            'amount' => 0,
+            'include_in_total' => true,
+            'wallet_type' => 'credit_card',
+            'user_id' => $user->id,
+        ]);
+
+        $this->putJson("/api/v1/wallet/{$wallet->id}", [
+            'wallet_type' => 'credit_card',
+            'credit_limit' => 5000000,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.credit_limit', 5000000);
+
+        $this->assertDatabaseHas('wallets', [
+            'id' => $wallet->id,
+            'credit_limit' => 5000000,
+        ]);
+        $this->assertSame(5000000.0, $wallet->fresh()->getAvailableCredit());
+
+        $this->putJson("/api/v1/wallet/{$wallet->id}", [
+            'wallet_type' => 'credit_card',
+            'credit_limit' => 0,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('credit_limit');
+    }
+
     public function test_multiple_wallets_can_be_deleted(): void
     {
         $user = User::create([

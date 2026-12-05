@@ -7,6 +7,7 @@ import {
     HandCoins,
     Tags,
     Wallet,
+    CreditCard,
     PiggyBank,
     ChartNoAxesCombined,
     Settings,
@@ -37,6 +38,7 @@ const navigation = [
             { label: "Danh mục", icon: Tags, href: "/categories" },
             { label: "Sự kiện", icon: CalendarDays, href: "/events" },
             { label: "Ví của tôi", icon: Wallet, href: "/wallets" },
+            { label: "Thẻ tín dụng", icon: CreditCard, href: "/credit-cards" },
             { label: "Vay & cho vay", icon: HandCoins, href: "/loans" },
             { label: "Ngân sách", icon: PiggyBank, href: "/budgets" },
             { label: "Báo cáo", icon: ChartNoAxesCombined, href: "/reports" },
@@ -79,13 +81,13 @@ export default function MainLayout() {
                     ${sidebarCollapsed ? "justify-center px-2" : "justify-between px-6"}`}
                 >
                     <Link to="/" className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                             <Wallet size={20} />
                         </div>
 
                         {!sidebarCollapsed && (
                             <span className="text-lg font-bold tracking-tight text-sidebar-foreground">
-                                Fin<span className="text-indigo-600 dark:text-indigo-400">ance</span>
+                                Fin<span className="text-primary">ance</span>
                             </span>
                         )}
                     </Link>
@@ -115,7 +117,9 @@ export default function MainLayout() {
                             <div className="space-y-1">
                                 {group.items.map((item) => {
                                     const Icon = item.icon;
-                                    const active = currentPath === item.href;
+                                    const active = item.href === "/"
+                                        ? currentPath === "/" || currentPath === "/dashboard"
+                                        : currentPath === item.href || currentPath.startsWith(`${item.href}/`);
 
                                     return (
                                         <Link
@@ -128,7 +132,7 @@ export default function MainLayout() {
                                                 text-sm font-medium transition-colors
                                                 ${sidebarCollapsed ? "justify-center" : ""}
                                                 ${active
-                                                    ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+                                                    ? "bg-primary/10 text-primary"
                                                     : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                                                 }
                                             `}

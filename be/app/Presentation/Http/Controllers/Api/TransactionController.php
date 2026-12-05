@@ -477,15 +477,36 @@ class TransactionController extends Controller
         foreach ($wallets as $wallet) {
             $amount = round((float) $wallet->amount + (float) ($deltas[$wallet->id] ?? 0), 2);
 
-            if ($wallet->id === $nonNegativeWalletId && $amount < 0) {
-                throw ValidationException::withMessages([
-                    'amount' => 'Số dư ví nguồn không đủ để chuyển số tiền này.',
-                ]);
+            if ($wallet->id === $nonNegativeWalletId) {
+                $currentBalance = round($amount + $this->getWalletActivityDelta((int) $wallet->id), 2);
+                if ($currentBalance < 0) {
+                    throw ValidationException::withMessages([
+                        'amount' => 'Số dư ví nguồn không đủ để chuyển số tiền này.',
+                    ]);
+                }
             }
 
             $wallet->amount = $amount;
             $wallet->save();
         }
+    }
+
+    private function getWalletActivityDelta(int $walletId): float
+    {
+        $activityByType = DB::table('transactions')
+            ->join('categories', 'categories.id', '=', 'transactions.category_id')
+            ->where('transactions.wallet_id', $walletId)
+            ->where(function ($query): void {
+                $query->whereNull('transactions.transaction_subtype')
+                    ->orWhere('transactions.transaction_subtype', '!=', Transaction::SUBTYPE_TRANSFER);
+            })
+            ->select('categories.type as category_type')
+            ->selectRaw('SUM(transactions.amount) as total')
+            ->groupBy('categories.type')
+            ->pluck('total', 'category_type');
+
+        return (float) ($activityByType['income'] ?? 0)
+            - (float) ($activityByType['expense'] ?? 0);
     }
 
     /**

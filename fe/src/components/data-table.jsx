@@ -96,7 +96,7 @@ export function DataTable({
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
-            <div className="overflow-hidden rounded border border-border bg-card text-card-foreground">
+            <div className="overflow-hidden rounded-xl border border-border bg-card text-card-foreground">
                 <Table>
                     <TableHeader className="bg-muted">
                         {table.getHeaderGroups().map((headerGroup) => (
@@ -162,7 +162,7 @@ export function DataTable({
                         ) : (
                             <TableRow>
                                 <TableCell colSpan={table.getVisibleLeafColumns().length} className="h-24 text-center">
-                                    No results.
+                                    Không có kết quả.
                                 </TableCell>
                             </TableRow>
                         )}

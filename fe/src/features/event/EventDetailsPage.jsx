@@ -199,8 +199,8 @@ export default function EventDetailsPage() {
     }
 
     return (
-        <div className="container mx-auto space-y-6 py-8">
-            <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="app-page">
+            <div className="app-page-header">
                 <div className="space-y-2">
                     <Link
                         to="/events"
@@ -210,7 +210,7 @@ export default function EventDetailsPage() {
                         Danh sách sự kiện
                     </Link>
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
+                        <h1 className="app-page-title">
                             {event?.name ?? (isLoading ? "Đang tải sự kiện..." : "Không tìm thấy sự kiện")}
                         </h1>
                         {event?.description && (
@@ -250,17 +250,17 @@ export default function EventDetailsPage() {
 
             {event && (
                 <section className="grid gap-3 sm:grid-cols-3" aria-label="Tổng quan giao dịch sự kiện">
-                    <div className="rounded-lg border border-border bg-card p-4">
+                    <div className="app-panel p-4">
                         <p className="text-sm text-muted-foreground">Số giao dịch</p>
                         <p className="mt-1 text-2xl font-semibold">{transactions.length}</p>
                     </div>
-                    <div className="rounded-lg border border-border bg-card p-4">
+                    <div className="app-panel p-4">
                         <p className="text-sm text-muted-foreground">Tổng chi</p>
                         <p className="mt-1 text-2xl font-semibold text-rose-700 dark:text-rose-300">
                             {formatMoney(totals.expense)} đ
                         </p>
                     </div>
-                    <div className="rounded-lg border border-border bg-card p-4">
+                    <div className="app-panel p-4">
                         <p className="text-sm text-muted-foreground">Tổng thu</p>
                         <p className="mt-1 text-2xl font-semibold text-emerald-700 dark:text-emerald-300">
                             {formatMoney(totals.income)} đ

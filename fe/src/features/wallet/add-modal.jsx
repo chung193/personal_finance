@@ -1,4 +1,4 @@
-import { Controller, useForm } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Button } from "@/components/ui/button"
@@ -44,6 +44,14 @@ const walletSchema = z.object({
         .transform(Number)
         .refine(Number.isSafeInteger, "Số tiền vượt quá giới hạn cho phép."),
     wallet_type: z.enum(["cash", "bank", "credit_card"]),
+    credit_limit: z.string()
+        .trim()
+        .refine((value) => value === "" || /^\d+$/.test(value), "Hạn mức phải là số nguyên không âm.")
+        .transform((value) => value === "" ? null : Number(value))
+        .refine(
+            (value) => value === null || (Number.isSafeInteger(value) && value <= 9999999999999),
+            "Hạn mức vượt quá giới hạn cho phép."
+        ),
     include_in_total: z.boolean(),
     icon: z.string()
         .min(1, "Vui lòng chọn biểu tượng ví.")
@@ -51,6 +59,14 @@ const walletSchema = z.object({
             (iconName) => walletIcons.some((icon) => icon.fileName === iconName),
             "Biểu tượng ví không hợp lệ."
         ),
+}).superRefine((values, context) => {
+    if (values.wallet_type === "credit_card" && (!values.credit_limit || values.credit_limit <= 0)) {
+        context.addIssue({
+            code: "custom",
+            path: ["credit_limit"],
+            message: "Hạn mức thẻ tín dụng phải lớn hơn 0.",
+        })
+    }
 })
 
 export default function WalletModal({ wallet, onSaved }) {
@@ -65,12 +81,16 @@ export default function WalletModal({ wallet, onSaved }) {
         resolver: zodResolver(walletSchema),
         defaultValues: {
             name: wallet?.name ?? "",
-            amount: wallet?.amount === undefined ? "" : String(wallet.amount),
+            amount: wallet?.initial_amount == null
+                ? wallet?.amount == null ? "" : String(wallet.amount)
+                : String(wallet.initial_amount),
             wallet_type: wallet?.wallet_type ?? "cash",
+            credit_limit: wallet?.credit_limit == null ? "" : String(wallet.credit_limit),
             include_in_total: Number(wallet?.include_in_total ?? 1) === 1,
             icon: getWalletIconFileName(wallet?.icon) ?? wallet?.icon ?? defaultIcon?.fileName ?? "",
         },
     })
+    const walletType = useWatch({ control, name: "wallet_type" })
 
     const submitWallet = async (values) => {
         let user
@@ -94,13 +114,21 @@ export default function WalletModal({ wallet, onSaved }) {
             return
         }
 
+        const payload = {
+            ...values,
+            amount: isEditing
+                ? values.amount + Number(wallet.transfer_net_amount ?? 0)
+                : values.amount,
+            credit_limit: values.wallet_type === "credit_card" ? values.credit_limit : null,
+        }
+
         showLoading()
         try {
             if (isEditing) {
-                await apiService.put(`wallet/${wallet.id}`, values)
+                await apiService.put(`wallet/${wallet.id}`, payload)
             } else {
                 await apiService.post("wallet", {
-                    ...values,
+                    ...payload,
                     user_id: userId,
                 })
             }
@@ -132,7 +160,7 @@ export default function WalletModal({ wallet, onSaved }) {
             <FieldGroup className="max-w-sm">
                 <Field>
                     <FieldLabel htmlFor="wallet-name">Tên ví</FieldLabel>
-                    <InputGroup className="rounded focus-within:border-[#1a73e8] focus-within:ring-2 focus-within:ring-[#1a73e8]/20">
+                    <InputGroup className="rounded-lg focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
                         <InputGroupInput
                             id="wallet-name"
                             placeholder="Nhập tên ví"
@@ -144,7 +172,7 @@ export default function WalletModal({ wallet, onSaved }) {
                 </Field>
                 <Field>
                     <FieldLabel htmlFor="wallet-amount">Số tiền ban đầu</FieldLabel>
-                    <InputGroup className="rounded focus-within:border-[#1a73e8] focus-within:ring-2 focus-within:ring-[#1a73e8]/20">
+                    <InputGroup className="rounded-lg focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
                         <Controller
                             name="amount"
                             control={control}
@@ -173,7 +201,7 @@ export default function WalletModal({ wallet, onSaved }) {
                     <FieldLabel htmlFor="wallet-type">Loại ví</FieldLabel>
                     <select
                         id="wallet-type"
-                        className="h-8 w-full rounded border border-input bg-background px-2.5 text-sm text-foreground focus-visible:border-[#1a73e8] focus-visible:ring-2 focus-visible:ring-[#1a73e8]/30"
+                        className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
                         aria-invalid={Boolean(errors.wallet_type)}
                         {...register("wallet_type")}
                     >
@@ -183,6 +211,35 @@ export default function WalletModal({ wallet, onSaved }) {
                     </select>
                     <FieldError errors={[errors.wallet_type]} />
                 </Field>
+                {walletType === "credit_card" && (
+                    <Field>
+                        <FieldLabel htmlFor="wallet-credit-limit">Hạn mức thẻ tín dụng</FieldLabel>
+                        <InputGroup className="rounded-lg focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
+                            <Controller
+                                name="credit_limit"
+                                control={control}
+                                render={({ field }) => (
+                                    <NumericFormat
+                                        id="wallet-credit-limit"
+                                        customInput={InputGroupInput}
+                                        value={field.value ?? ""}
+                                        thousandSeparator=","
+                                        decimalScale={0}
+                                        allowNegative={false}
+                                        onValueChange={(values) => field.onChange(values.value)}
+                                        onBlur={field.onBlur}
+                                        placeholder="Nhập hạn mức thẻ"
+                                        aria-invalid={Boolean(errors.credit_limit)}
+                                    />
+                                )}
+                            />
+                            <InputGroupAddon align="inline-end">
+                                <InputGroupText>VNĐ</InputGroupText>
+                            </InputGroupAddon>
+                        </InputGroup>
+                        <FieldError errors={[errors.credit_limit]} />
+                    </Field>
+                )}
                 <Field orientation="horizontal" className="items-center">
                     <Controller
                         name="include_in_total"
@@ -214,8 +271,8 @@ export default function WalletModal({ wallet, onSaved }) {
                                         aria-label={`Chọn biểu tượng ${icon.name}`}
                                         className={`aspect-square h-auto w-full cursor-pointer rounded p-1.5 ${
                                             field.value === icon.fileName
-                                                ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-200"
-                                                : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                                                ? "border-primary bg-primary/10 text-primary"
+                                                : "border-border hover:bg-muted"
                                         }`}
                                         onClick={() => field.onChange(icon.fileName)}
                                         onBlur={field.onBlur}
@@ -231,7 +288,6 @@ export default function WalletModal({ wallet, onSaved }) {
                 <Button
                     type="submit"
                     disabled={isSubmitting}
-                    className="rounded bg-[#1a73e8] text-white hover:bg-[#1765cc]"
                 >
                     {isSubmitting ? "Đang lưu..." : isEditing ? "Cập nhật" : "Lưu"}
                 </Button>

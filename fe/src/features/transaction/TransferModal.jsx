@@ -5,17 +5,16 @@ import { z } from "zod"
 import { format } from "date-fns"
 import { vi } from "date-fns/locale"
 import { CalendarIcon, LoaderCircle } from "lucide-react"
-import { NumericFormat } from "react-number-format"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { useGlobalContext } from "@/providers/globalProvider"
 import apiService from "@/services/common"
 import { getStoredAuthUser } from "@/utils/auth"
+import MoneyCalculatorInput from "./MoneyCalculatorInput"
 
 const transferSchema = z.object({
     date: z.date(),
@@ -228,19 +227,12 @@ export default function TransferModal({ transaction, onSaved }) {
                         name="amount"
                         control={control}
                         render={({ field }) => (
-                            <NumericFormat
+                            <MoneyCalculatorInput
                                 id="transfer-amount"
-                                customInput={Input}
-                                value={field.value ?? ""}
-                                thousandSeparator=","
-                                decimalScale={0}
-                                allowNegative={false}
-                                onValueChange={(values) => {
-                                    field.onChange(values.value === "" ? undefined : Number(values.value))
-                                }}
+                                value={field.value}
+                                onChange={field.onChange}
                                 onBlur={field.onBlur}
-                                placeholder="Nhập số tiền"
-                                className="h-8 w-full rounded border border-input bg-transparent px-2.5 text-sm focus-visible:border-[#1a73e8] focus-visible:ring-[#1a73e8]/30"
+                                placeholder="Ví dụ: 150000 + 25000"
                                 aria-invalid={Boolean(errors.amount)}
                             />
                         )}
@@ -271,7 +263,7 @@ export default function TransferModal({ transaction, onSaved }) {
                     <FieldLabel htmlFor="transfer-note">Ghi chú</FieldLabel>
                     <Textarea
                         id="transfer-note"
-                        className="h-20 w-full rounded border border-input bg-transparent px-2.5 py-1.5 text-sm focus-visible:border-[#1a73e8] focus-visible:ring-[#1a73e8]/30"
+                        className="h-20 w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
                         placeholder="Nhập ghi chú (không bắt buộc)"
                         aria-invalid={Boolean(errors.note)}
                         {...register("note")}
@@ -282,7 +274,6 @@ export default function TransferModal({ transaction, onSaved }) {
                 <Button
                     type="submit"
                     disabled={isSubmitting}
-                    className="rounded bg-[#1a73e8] text-white hover:bg-[#1765cc]"
                 >
                     {isSubmitting && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
                     {isSubmitting ? "Đang lưu..." : isEditing ? "Cập nhật chuyển tiền" : "Chuyển tiền"}

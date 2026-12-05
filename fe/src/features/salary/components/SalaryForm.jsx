@@ -51,10 +51,10 @@ export default function SalaryForm({ salaryData, updateField, updateFields }) {
             {salaryFieldGroups.map((group) => (
                 <section key={group.title} className="space-y-4">
                     <div>
-                        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        <h3 className="text-sm font-semibold text-foreground">
                             {group.title}
                         </h3>
-                        <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">
                             {group.description}
                         </p>
                     </div>
@@ -64,7 +64,7 @@ export default function SalaryForm({ salaryData, updateField, updateFields }) {
                             <div key={field.name} className="space-y-1.5">
                                 <label
                                     htmlFor={field.name}
-                                    className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                                    className="block text-sm font-medium text-foreground"
                                 >
                                     {field.label}
                                 </label>
@@ -192,19 +192,19 @@ export default function SalaryForm({ salaryData, updateField, updateFields }) {
                                                 });
                                             }
                                         }}
-                                        className="h-10 rounded border-input bg-background pr-14 text-right text-foreground tabular-nums focus-visible:border-[#1a73e8] focus-visible:ring-[#1a73e8]/30"
+                                        className="h-10 pr-14 text-right text-foreground tabular-nums"
                                     />
-                                    <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-slate-400 dark:text-slate-500">
+                                    <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
                                         {fieldSuffixes[field.type]}
                                     </span>
                                 </div>
                                 {field.description && (
-                                    <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
+                                    <p className="text-xs leading-5 text-muted-foreground">
                                         {field.description}
                                     </p>
                                 )}
                                 {field.name === "trialDays" && (
-                                    <p className="text-xs font-medium text-blue-700 dark:text-blue-300">
+                                    <p className="text-xs font-medium text-primary">
                                         Ngày công thường chính thức:{" "}
                                         {new Intl.NumberFormat("vi-VN", {
                                             maximumFractionDigits: 1,
@@ -215,7 +215,7 @@ export default function SalaryForm({ salaryData, updateField, updateFields }) {
                                     </p>
                                 )}
                                 {field.name === "trialHolidayWorkDays" && (
-                                    <p className="text-xs font-medium text-blue-700 dark:text-blue-300">
+                                    <p className="text-xs font-medium text-primary">
                                         Ngày lễ đi làm chính thức:{" "}
                                         {new Intl.NumberFormat("vi-VN", {
                                             maximumFractionDigits: 1,
@@ -230,7 +230,7 @@ export default function SalaryForm({ salaryData, updateField, updateFields }) {
                                     </p>
                                 )}
                                 {field.name === "trialHolidayOffDays" && (
-                                    <p className="text-xs font-medium text-blue-700 dark:text-blue-300">
+                                    <p className="text-xs font-medium text-primary">
                                         Ngày nghỉ lễ hưởng lương chính thức:{" "}
                                         {new Intl.NumberFormat("vi-VN", {
                                             maximumFractionDigits: 1,

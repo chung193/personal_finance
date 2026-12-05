@@ -16,17 +16,17 @@ export default function AuthLayout() {
             <div className="hidden lg:flex relative overflow-hidden bg-[#202B58] text-white p-8 xl:p-12 flex-col justify-between">
 
                 {/* Background decoration */}
-                <div className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-indigo-500/20 blur-3xl" />
-                <div className="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-blue-500/20 blur-3xl" />
+                <div className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
+                <div className="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-primary/10 blur-3xl" />
 
                 {/* Brand */}
                 <div className="relative flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-xl bg-indigo-500 flex items-center justify-center">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                         <Wallet size={23} />
                     </div>
 
                     <span className="text-xl font-bold tracking-tight">
-                        Finora
+                        Finance
                     </span>
                 </div>
 
@@ -34,19 +34,19 @@ export default function AuthLayout() {
                 <div className="relative max-w-lg space-y-8">
 
                     <div className="space-y-4">
-                        <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm text-indigo-100">
+                        <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm text-primary-foreground/80">
                             <ShieldCheck size={16} />
                             Smart Personal Finance
                         </div>
 
                         <h1 className="text-4xl xl:text-5xl font-bold leading-tight tracking-tight">
                             Take control of
-                            <span className="block text-indigo-300">
+                            <span className="block text-primary">
                                 your money.
                             </span>
                         </h1>
 
-                        <p className="text-slate-300 text-base leading-relaxed max-w-md">
+                        <p className="max-w-md text-base leading-relaxed text-white/75">
                             Quản lý thu nhập, chi tiêu và tài sản
                             của bạn trên một nền tảng duy nhất.
                             Đơn giản, trực quan và hiệu quả.
@@ -58,7 +58,7 @@ export default function AuthLayout() {
 
                         <div className="flex justify-between items-center mb-6">
                             <div>
-                                <p className="text-sm text-slate-300">
+                                <p className="text-sm text-white/70">
                                     Total Balance
                                 </p>
 
@@ -75,7 +75,7 @@ export default function AuthLayout() {
                         <div className="flex items-center gap-2 text-sm text-emerald-300 mb-5">
                             <TrendingUp size={16} />
                             <span>12.8%</span>
-                            <span className="text-slate-300">
+                            <span className="text-white/70">
                                 compared to last month
                             </span>
                         </div>
@@ -85,7 +85,7 @@ export default function AuthLayout() {
                                 (height, index) => (
                                     <div
                                         key={index}
-                                        className="flex-1 rounded-t-md bg-indigo-300/70 hover:bg-indigo-200 transition-colors"
+                                        className="flex-1 rounded-t-md bg-primary/70 hover:bg-primary transition-colors"
                                         style={{ height: `${height}%` }}
                                     />
                                 )
@@ -94,7 +94,7 @@ export default function AuthLayout() {
                     </div>
                 </div>
 
-                <div className="relative flex justify-between text-sm text-slate-400">
+                <div className="relative flex justify-between text-sm text-white/55">
                     <span>© 2026 Finora</span>
                     <span>Personal Finance Management</span>
                 </div>
@@ -109,12 +109,12 @@ export default function AuthLayout() {
 
                     {/* Mobile brand */}
                     <div className="flex lg:hidden items-center gap-3 mb-12">
-                        <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                             <Wallet size={22} />
                         </div>
 
                         <span className="text-xl font-bold text-foreground">
-                            Finora
+                            Finance
                         </span>
                     </div>
 
@@ -135,7 +135,7 @@ export default function AuthLayout() {
                             Don't have an account?{" "}
                             <a
                                 href="/register"
-                                className="font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
+                                className="font-semibold text-primary hover:underline"
                             >
                                 Create account
                             </a>

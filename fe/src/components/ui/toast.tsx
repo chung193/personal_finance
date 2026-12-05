@@ -29,9 +29,9 @@ const toastVariants: Record<string, { root: string; icon: string; description: s
     description: "text-rose-800 dark:text-rose-200",
   },
   loading: {
-    root: "border-blue-200 bg-blue-50 text-blue-950 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100",
-    icon: "text-blue-700 dark:text-blue-300",
-    description: "text-blue-800 dark:text-blue-200",
+    root: "border-primary/20 bg-primary/5 text-foreground",
+    icon: "text-primary",
+    description: "text-muted-foreground",
   },
 }
 

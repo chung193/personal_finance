@@ -17,7 +17,7 @@ function Calendar({
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
-        "group/calendar w-fit bg-background p-3 [--rdp-accent-color:#1a73e8] [--rdp-accent-background-color:#e8f0fe] [--rdp-day-height:2.25rem] [--rdp-day-width:2.25rem] [--rdp-day_button-height:2.25rem] [--rdp-day_button-width:2.25rem]",
+        "group/calendar w-fit bg-background p-3 [--rdp-accent-color:var(--primary)] [--rdp-accent-background-color:color-mix(in_oklch,var(--primary),transparent_90%)] [--rdp-day-height:2.25rem] [--rdp-day-width:2.25rem] [--rdp-day_button-height:2.25rem] [--rdp-day_button-width:2.25rem]",
         className
       )}
       classNames={{
@@ -29,11 +29,11 @@ function Calendar({
           defaultClassNames.nav
         ),
         button_previous: cn(
-          "size-8 rounded hover:bg-blue-50 dark:hover:bg-blue-950",
+          "size-8 rounded-lg hover:bg-primary/10",
           defaultClassNames.button_previous
         ),
         button_next: cn(
-          "size-8 rounded hover:bg-blue-50 dark:hover:bg-blue-950",
+          "size-8 rounded-lg hover:bg-primary/10",
           defaultClassNames.button_next
         ),
         month_caption: cn(
@@ -49,11 +49,11 @@ function Calendar({
         week: cn("mt-1 flex w-full", defaultClassNames.week),
         day: cn("p-0 text-center text-sm", defaultClassNames.day),
         day_button: cn(
-          "rounded font-normal hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a73e8]/40 dark:hover:bg-blue-950",
+          "rounded-lg font-normal hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
           defaultClassNames.day_button
         ),
         today: cn(
-          "[&_.rdp-day_button]:text-[#1a73e8]",
+          "[&_.rdp-day_button]:text-primary",
           defaultClassNames.today
         ),
         outside: cn("text-muted-foreground opacity-50", defaultClassNames.outside),
@@ -89,7 +89,7 @@ function CalendarDayButton({
       data-range-end={modifiers.range_end}
       data-range-middle={modifiers.range_middle}
       className={cn(
-        "relative isolate z-10 flex aspect-square size-auto w-full min-w-(--rdp-day_button-width) flex-col gap-1 rounded border-0 leading-none font-normal group-data-[focused=true]/day:border-[#1a73e8] group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-[#1a73e8]/40 data-[selected-single=true]:bg-[#1a73e8] data-[selected-single=true]:text-white data-[selected-single=true]:hover:bg-[#1765cc]",
+        "relative isolate z-10 flex aspect-square size-auto w-full min-w-(--rdp-day_button-width) flex-col gap-1 rounded-lg border-0 leading-none font-normal group-data-[focused=true]/day:border-primary group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-primary/40 data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground data-[selected-single=true]:hover:bg-primary/80",
         className
       )}
       {...props}

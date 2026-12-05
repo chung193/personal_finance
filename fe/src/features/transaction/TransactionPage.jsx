@@ -2,7 +2,7 @@ import { createTransactionColumns } from "./columns"
 import { DataTable } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import apiService from "@/services/common"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useGlobalContext } from "@/providers/globalProvider"
 import { useSearchParams } from "react-router-dom"
 import TransactionModal from './add-modal'
@@ -28,6 +28,7 @@ import { Collapsible } from "@base-ui/react/collapsible"
 import { DynamicIcon, iconNames } from "lucide-react/dynamic"
 import { CornerDownRight, Tag } from "lucide-react"
 import { orderCategoriesAsTree } from "@/features/category/category-tree"
+import { addWalletBalancesAfterTransactions } from "@/features/analytics/financeAnalytics"
 
 const emptyFilters = {
     from_date: "",
@@ -154,20 +155,44 @@ async function loadData({
     }
 }
 
-async function loadFilterOptions({ setWallets, setCategories, setEvents, showNotification }) {
+async function loadFilterOptions({ setCategories, setEvents, showNotification }) {
     try {
-        const [walletResponse, categoryResponse, eventResponse] = await Promise.all([
-            apiService.getNoAuth("wallet/all"),
+        const [categoryResponse, eventResponse] = await Promise.all([
             apiService.getNoAuth("category/all"),
             apiService.getNoAuth("event/all"),
         ])
 
-        setWallets(walletResponse.data.data ?? [])
         setCategories(orderCategoriesAsTree(categoryResponse.data.data ?? []))
         setEvents(eventResponse.data.data ?? [])
     } catch (error) {
         console.error(error)
         showNotification("Không thể tải bộ lọc", "Vui lòng tải lại trang rồi thử lại.", "error")
+    }
+}
+
+async function loadBalanceHistory({
+    setWallets,
+    setAllTransactions,
+    setBalanceHistoryError,
+    showNotification,
+}) {
+    try {
+        const [walletResponse, transactionResponse] = await Promise.all([
+            apiService.getNoAuth("wallet/all"),
+            apiService.getNoAuth("transaction/report"),
+        ])
+        setWallets(walletResponse.data.data ?? [])
+        setAllTransactions(transactionResponse.data.data.transactions ?? [])
+        setBalanceHistoryError(false)
+    } catch (error) {
+        console.error(error)
+        setAllTransactions(null)
+        setBalanceHistoryError(true)
+        showNotification(
+            "Không thể tải lịch sử số dư",
+            error.response?.data?.message ?? "Không thể tính số dư sau từng giao dịch.",
+            "error"
+        )
     }
 }
 
@@ -178,6 +203,8 @@ export default function TransactionPage() {
     const activeFilters = getFiltersFromSearchParams(searchParams)
     const [data, setData] = useState([])
     const [totalAmount, setTotalAmount] = useState(0)
+    const [allTransactions, setAllTransactions] = useState(null)
+    const [balanceHistoryError, setBalanceHistoryError] = useState(false)
     const [wallets, setWallets] = useState([])
     const [categories, setCategories] = useState([])
     const [events, setEvents] = useState([])
@@ -191,6 +218,15 @@ export default function TransactionPage() {
     const monthToView = monthToViewOverride?.searchKey === searchKey
         ? monthToViewOverride.date
         : getMonthToView(activeFilters)
+    const transactionsWithBalance = useMemo(() => (
+        allTransactions === null
+            ? data.map((transaction) => ({
+                ...transaction,
+                balance_after: null,
+                balance_after_status: balanceHistoryError ? "Không thể tính" : "Đang tải",
+            }))
+            : addWalletBalancesAfterTransactions(data, wallets, allTransactions)
+    ), [allTransactions, balanceHistoryError, data, wallets])
 
     useEffect(() => {
         const filters = getFiltersFromSearchParams(searchParams)
@@ -217,7 +253,8 @@ export default function TransactionPage() {
     }, [searchParams, setSearchParams])
 
     useEffect(() => {
-        void loadFilterOptions({ setWallets, setCategories, setEvents, showNotification })
+        void loadFilterOptions({ setCategories, setEvents, showNotification })
+        void loadBalanceHistory({ setWallets, setAllTransactions, setBalanceHistoryError, showNotification })
         // Load filter options once on mount; provider callbacks change identity with loading state.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
@@ -227,6 +264,7 @@ export default function TransactionPage() {
             const report = await getData(activeFilters)
             setData(report.transactions ?? [])
             setTotalAmount(report.total_amount ?? 0)
+            await loadBalanceHistory({ setWallets, setAllTransactions, setBalanceHistoryError, showNotification })
         } catch (error) {
             console.error(error)
             showNotification(
@@ -336,6 +374,7 @@ export default function TransactionPage() {
                 const report = await getData(activeFilters)
                 setData(report.transactions ?? [])
                 setTotalAmount(report.total_amount ?? 0)
+                await loadBalanceHistory({ setWallets, setAllTransactions, setBalanceHistoryError, showNotification })
             } catch (error) {
                 console.error(error)
                 showNotification(
@@ -407,19 +446,24 @@ export default function TransactionPage() {
     const toDate = parseFilterDate(filterForm.to_date)
 
     return (
-        <div className="container mx-auto space-y-4 py-8">
-            <div className="flex flex-wrap gap-2 border-b border-border pb-4">
+        <div className="app-page">
+            <header className="app-page-header">
+                <div>
+                    <h1 className="app-page-title">Giao dịch</h1>
+                    <p className="app-page-description">Theo dõi và lọc các khoản thu, chi và chuyển tiền.</p>
+                </div>
+                <div className="app-page-actions">
                 <Button
                     type="button"
                     variant="default"
-                    className="rounded bg-[#1a73e8] text-white hover:bg-[#1765cc]"
                     onClick={openAddModal}
                 >
-                    <Plus aria-hidden="true" />Thêm giao dịch</Button>
+                    <Plus aria-hidden="true" />
+                    Thêm giao dịch
+                </Button>
                 <Button
                     type="button"
                     variant="outline"
-                    className="rounded border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950 dark:hover:text-emerald-200"
                     onClick={() => openTransferModal()}
                 >
                     <ArrowRightLeft aria-hidden="true" />
@@ -428,7 +472,6 @@ export default function TransactionPage() {
                 <Button
                     type="button"
                     variant="outline"
-                    className="rounded border-border text-muted-foreground hover:border-ring hover:bg-muted hover:text-foreground"
                     onClick={() => void loadData({
                         filters: activeFilters,
                         setData,
@@ -436,7 +479,12 @@ export default function TransactionPage() {
                         showLoading,
                         hideLoading,
                         showNotification,
-                    })}
+                    }).then(() => loadBalanceHistory({
+                        setWallets,
+                        setAllTransactions,
+                        setBalanceHistoryError,
+                        showNotification,
+                    }))}
                 >
                     <RefreshCw aria-hidden="true" />
                     Tải lại
@@ -444,14 +492,14 @@ export default function TransactionPage() {
                 <Button
                     type="button"
                     variant="destructive"
-                    className="rounded"
                     disabled={selectedIds.length === 0}
                     onClick={confirmDeleteSelected}
                 >
                     <Trash2 aria-hidden="true" />
                     Xóa đã chọn ({selectedIds.length})
                 </Button>
-            </div>
+                </div>
+            </header>
 
             <div className="flex flex-wrap items-end gap-3">
                 <div>
@@ -462,14 +510,14 @@ export default function TransactionPage() {
                                     type="button"
                                     variant="outline"
                                     aria-label="Chọn tháng giao dịch"
-                                    className="w-56 justify-start rounded text-left font-normal"
+                                    className="w-56 justify-start rounded-lg text-left font-normal"
                                 />
                             }
                         >
                             <CalendarIcon aria-hidden="true" />
                             {format(monthToView, "MMMM yyyy", { locale: vi })}
                         </PopoverTrigger>
-                        <PopoverContent className="w-auto rounded p-0" align="start">
+                        <PopoverContent className="w-auto rounded-lg p-0" align="start">
                             <Calendar
                                 month={monthToView}
                                 onMonthChange={(date) => setMonthToViewOverride({ searchKey, date })}
@@ -481,7 +529,7 @@ export default function TransactionPage() {
                         </PopoverContent>
                     </Popover>
                 </div>
-                <Button type="button" className="rounded bg-[#1a73e8] text-white hover:bg-[#1765cc]" onClick={applySelectedMonth}>
+                <Button type="button" onClick={applySelectedMonth}>
                     Xem tháng
                 </Button>
             </div>
@@ -489,7 +537,7 @@ export default function TransactionPage() {
             <Collapsible.Root
                 open={filtersOpen}
                 onOpenChange={(open) => setFiltersOpen(open)}
-                className="rounded border border-border bg-card p-4 text-card-foreground"
+                className="app-panel p-4"
             >
                 <div className="flex items-center justify-between gap-2">
                     <h2 className="font-semibold text-card-foreground">Bộ lọc giao dịch</h2>
@@ -614,7 +662,7 @@ export default function TransactionPage() {
                             allowNegative={false}
                             onValueChange={(values) => updateFilter("min_amount", values.value)}
                             placeholder="Không giới hạn"
-                            className="h-8 w-full rounded border border-input bg-transparent px-2.5 text-sm focus-visible:border-[#1a73e8] focus-visible:ring-[#1a73e8]/30"
+                            className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
                         />
                     </label>
                     <label className="space-y-1 text-sm">
@@ -627,12 +675,12 @@ export default function TransactionPage() {
                             allowNegative={false}
                             onValueChange={(values) => updateFilter("max_amount", values.value)}
                             placeholder="Không giới hạn"
-                            className="h-8 w-full rounded border border-input bg-transparent px-2.5 text-sm focus-visible:border-[#1a73e8] focus-visible:ring-[#1a73e8]/30"
+                            className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
                         />
                     </label>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    <Button type="submit" className="rounded bg-[#1a73e8] text-white hover:bg-[#1765cc]">
+                    <Button type="submit" >
                         Áp dụng lọc
                     </Button>
                     <Button type="button" variant="outline" className="rounded" onClick={clearFilters}>
@@ -643,18 +691,18 @@ export default function TransactionPage() {
                 </Collapsible.Panel>
             </Collapsible.Root>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-blue-100 bg-blue-50 px-4 py-3 dark:border-blue-900 dark:bg-blue-950/40">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
                 <span className="text-sm text-muted-foreground">
                     Tổng tiền giao dịch phù hợp ({data.length} giao dịch)
                 </span>
-                <strong className="text-lg text-blue-700 dark:text-blue-300">
+                <strong className="text-lg text-primary">
                     {formatMoney(totalAmount)} VNĐ
                 </strong>
             </div>
 
             <DataTable
                 columns={columns}
-                data={data}
+                data={transactionsWithBalance}
                 grouping={["date"]}
                 showAllRows
                 initialColumnVisibility={{ date: false }}

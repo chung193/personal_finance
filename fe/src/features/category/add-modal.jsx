@@ -145,7 +145,7 @@ export default function CategoryModal({ category, categories, onSaved }) {
                     <FieldLabel htmlFor="category-name">Tên danh mục</FieldLabel>
                     <Input
                         id="category-name"
-                        className="rounded focus-visible:border-[#1a73e8] focus-visible:ring-[#1a73e8]/30"
+                        className="rounded-lg focus-visible:border-ring focus-visible:ring-ring/30"
                         placeholder="Nhập tên danh mục"
                         aria-invalid={Boolean(errors.name)}
                         {...register("name")}
@@ -156,7 +156,7 @@ export default function CategoryModal({ category, categories, onSaved }) {
                     <FieldLabel htmlFor="category-type">Loại danh mục</FieldLabel>
                     <select
                         id="category-type"
-                        className="h-8 w-full rounded border border-input bg-background px-2.5 text-sm text-foreground focus-visible:border-[#1a73e8] focus-visible:ring-2 focus-visible:ring-[#1a73e8]/30"
+                        className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
                         aria-invalid={Boolean(errors.type)}
                         {...register("type")}
                     >
@@ -169,7 +169,7 @@ export default function CategoryModal({ category, categories, onSaved }) {
                     <FieldLabel htmlFor="category-parent">Danh mục cha</FieldLabel>
                     <select
                         id="category-parent"
-                        className="h-8 w-full rounded border border-input bg-background px-2.5 text-sm text-foreground focus-visible:border-[#1a73e8] focus-visible:ring-2 focus-visible:ring-[#1a73e8]/30"
+                        className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
                         aria-invalid={Boolean(errors.parent_id)}
                         {...register("parent_id")}
                     >
@@ -192,7 +192,7 @@ export default function CategoryModal({ category, categories, onSaved }) {
                         render={({ field }) => (
                             <>
                                 <Input
-                                    className="rounded focus-visible:border-[#1a73e8] focus-visible:ring-[#1a73e8]/30"
+                                    className="rounded-lg focus-visible:border-ring focus-visible:ring-ring/30"
                                     value={iconSearch}
                                     onChange={(event) => {
                                         setIconSearch(event.target.value)
@@ -216,8 +216,8 @@ export default function CategoryModal({ category, categories, onSaved }) {
                                             title={iconName}
                                             className={`aspect-square h-auto w-full rounded p-1.5 ${
                                                 field.value === iconName
-                                                    ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-200"
-                                                    : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                                                    ? "border-primary bg-primary/10 text-primary"
+                                                    : "border-border hover:bg-muted"
                                             }`}
                                             onClick={() => field.onChange(iconName)}
                                             onBlur={field.onBlur}
@@ -251,7 +251,6 @@ export default function CategoryModal({ category, categories, onSaved }) {
                 <Button
                     type="submit"
                     disabled={isSubmitting}
-                    className="rounded bg-[#1a73e8] text-white hover:bg-[#1765cc]"
                 >
                     {isSubmitting ? "Đang lưu..." : isEditing ? "Cập nhật" : "Lưu"}
                 </Button>

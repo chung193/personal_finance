@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react"
 import { createColumnHelper } from "@tanstack/react-table"
 import { format, isValid, parseISO } from "date-fns"
-import { vi } from "date-fns/locale"
-import { Check, HandCoins, RefreshCw } from "lucide-react"
+import { Check, HandCoins, RefreshCw, Wallet } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/data-table"
 import apiService from "@/services/common"
 import { useGlobalContext } from "@/providers/globalProvider"
 import { formatMoney } from "@/utils/common"
+import { getWalletIconUrl } from "@/utils/walletIcons"
 
 const columnHelper = createColumnHelper()
 const principalLoanTypes = new Set(["borrowing", "lending"])
@@ -43,11 +43,6 @@ function matchesLoanTab(transaction, activeTab) {
         : transaction.loan_type === "lending" || transaction.loan_type === "lending_repayment"
 }
 
-function formatDateGroup(value) {
-    const date = parseISO(String(value))
-    return isValid(date) ? format(date, "EEEE, d MMMM yyyy", { locale: vi }) : String(value)
-}
-
 function createLoanColumns(onStatusChange) {
     return [
         columnHelper.accessor("date", {
@@ -64,15 +59,6 @@ function createLoanColumns(onStatusChange) {
             meta: { label: "Loại giao dịch" },
             cell: ({ getValue }) => loanTypeLabels[getValue()] ?? "Không xác định",
         }),
-        columnHelper.accessor("loan_transaction_id", {
-            header: "Liên kết khoản gốc",
-            meta: { label: "Liên kết khoản gốc" },
-            cell: ({ row, getValue }) => {
-                if (principalLoanTypes.has(row.original.loan_type)) return "Khoản gốc"
-                const loanTransactionId = getValue()
-                return loanTransactionId ? `Khoản #${loanTransactionId}` : "Chưa ghép"
-            },
-        }),
         columnHelper.accessor("note", {
             header: "Ghi chú",
             meta: { label: "Ghi chú" },
@@ -84,7 +70,19 @@ function createLoanColumns(onStatusChange) {
         columnHelper.accessor("wallet.name", {
             header: "Ví",
             meta: { label: "Ví" },
-            cell: ({ getValue }) => getValue() ?? "Không xác định",
+            cell: ({ row, getValue }) => {
+                const wallet = row.original.wallet
+                const iconSrc = getWalletIconUrl(wallet?.icon)
+
+                return (
+                    <div className="flex items-center gap-2">
+                        {iconSrc
+                            ? <img src={iconSrc} alt="" className="size-5 shrink-0 object-contain" />
+                            : <Wallet aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
+                        <span>{wallet?.name ?? getValue() ?? "Không xác định"}</span>
+                    </div>
+                )
+            },
         }),
         columnHelper.accessor("amount", {
             header: "Số tiền",
@@ -107,7 +105,7 @@ function createLoanColumns(onStatusChange) {
             cell: ({ row, getValue }) => {
                 if (!principalLoanTypes.has(row.original.loan_type)) {
                     return (
-                        <Badge variant="outline" className="border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                        <Badge variant="outline" className="border-border text-muted-foreground">
                             Đã ghi nhận
                         </Badge>
                     )
@@ -241,14 +239,14 @@ export default function LoanManagementPage() {
     const columns = createLoanColumns(updateStatus)
 
     return (
-        <div className="container mx-auto space-y-6 py-8">
-            <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="app-page">
+            <header className="app-page-header">
                 <div>
-                    <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-                        <HandCoins aria-hidden="true" className="size-6 text-indigo-600 dark:text-indigo-400" />
+                    <h1 className="app-page-title flex items-center gap-2">
+                        <HandCoins aria-hidden="true" className="size-6 text-primary" />
                         Quản lý đi vay và cho vay
                     </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <p className="app-page-description">
                         Lịch sử giao dịch từ trước đến nay và trạng thái hoàn thành của từng khoản.
                     </p>
                 </div>
@@ -274,17 +272,17 @@ export default function LoanManagementPage() {
             </header>
 
             <section className="grid gap-3 sm:grid-cols-3" aria-label="Tổng quan khoản vay">
-                <div className="rounded-lg border border-border bg-card p-4">
+                <div className="app-panel p-4">
                     <p className="text-sm text-muted-foreground">Khoản chưa hoàn thành</p>
                     <p className="mt-1 text-2xl font-semibold">{pendingTransactions.length}</p>
                 </div>
-                <div className="rounded-lg border border-border bg-card p-4">
+                <div className="app-panel p-4">
                     <p className="text-sm text-muted-foreground">Tổng tiền chưa hoàn thành</p>
                     <p className="mt-1 text-2xl font-semibold">{formatMoney(
                         pendingTransactions.reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0)
                     )}</p>
                 </div>
-                <div className="rounded-lg border border-border bg-card p-4">
+                <div className="app-panel p-4">
                     <p className="text-sm text-muted-foreground">Khoản đã hoàn thành</p>
                     <p className="mt-1 text-2xl font-semibold">{completedTransactions.length}</p>
                 </div>
@@ -332,8 +330,6 @@ export default function LoanManagementPage() {
                     <DataTable
                         columns={columns}
                         data={visibleTransactions}
-                        grouping={["date"]}
-                        groupLabel={formatDateGroup}
                         showAllRows
                     />
                 )

@@ -79,7 +79,7 @@ export default function LoginPage() {
 
                     <a
                         href="/forgot-password"
-                        className="text-sm font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
+                        className="text-sm font-medium text-primary hover:underline"
                     >
                         Forgot password?
                     </a>
@@ -137,7 +137,7 @@ export default function LoginPage() {
             <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-lg shadow-indigo-600/20"
+                className="h-12 w-full rounded-xl font-semibold shadow-lg shadow-primary/20"
             >
                 {isSubmitting ? "Signing in..." : "Sign in"}
                 <ArrowRight size={18} className="ml-2" />
