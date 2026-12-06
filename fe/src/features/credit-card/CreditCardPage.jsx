@@ -192,7 +192,33 @@ function CardTransactions({ transactions, wallets }) {
                     Chưa có giao dịch thẻ trong tháng này.
                 </p>
             ) : (
-                <div className="overflow-x-auto">
+                <>
+                <div className="space-y-3 md:hidden">
+                    {transactions.map((transaction) => {
+                        const isDebit = transactionIsDebit(transaction)
+                        return (
+                            <article key={transaction.id} className="rounded-lg border border-border p-3">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="font-medium">{getCardTransactionLabel(transaction)}</p>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            {formatTransactionDate(transaction.date)} · {transaction.wallet?.name ?? walletNames.get(String(transaction.wallet_id))}
+                                        </p>
+                                    </div>
+                                    <strong className={`shrink-0 text-right text-sm tabular-nums ${
+                                        isDebit ? "text-rose-700 dark:text-rose-300" : "text-emerald-700 dark:text-emerald-300"
+                                    }`}>
+                                        {isDebit ? "−" : "+"}{formatMoney(Number(transaction.amount) || 0)} đ
+                                    </strong>
+                                </div>
+                                <p className="mt-2 break-words text-sm text-muted-foreground">
+                                    {transaction.note || "Không có ghi chú"}
+                                </p>
+                            </article>
+                        )
+                    })}
+                </div>
+                <div className="hidden overflow-x-auto md:block">
                     <table className="w-full min-w-[640px] text-sm">
                         <thead className="border-b border-border bg-muted/50 text-left">
                             <tr>
@@ -225,6 +251,7 @@ function CardTransactions({ transactions, wallets }) {
                         </tbody>
                     </table>
                 </div>
+                </>
             )}
         </section>
     )
@@ -243,8 +270,8 @@ export default function CreditCardPage() {
         let isActive = true
 
         Promise.all([
-            apiService.getNoAuth("wallet/all"),
-            apiService.getNoAuth("transaction/report"),
+            apiService.get("wallet/all"),
+            apiService.get("transaction/report"),
         ])
             .then(([walletResponse, transactionResponse]) => {
                 if (!isActive) return

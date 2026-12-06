@@ -152,6 +152,16 @@ body {
     @apply flex flex-wrap items-center gap-2;
   }
 
+  @media (max-width: 639px) {
+    .app-page-actions {
+      @apply w-full;
+    }
+
+    .app-page-actions > [data-slot="button"] {
+      flex: 1 1 auto;
+    }
+  }
+
   .app-panel {
     @apply rounded-xl border border-border bg-card text-card-foreground;
   }

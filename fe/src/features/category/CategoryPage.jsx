@@ -2,14 +2,14 @@ import { createCategoryColumns } from "./columns"
 import { DataTable } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import apiService from "@/services/common"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useGlobalContext } from "@/providers/globalProvider"
 import CategoryModal from "./add-modal"
 import { Plus, RefreshCw, Trash2 } from "lucide-react"
 import { orderCategoriesAsTree } from "./category-tree"
 
 function getData() {
-    return apiService.getNoAuth("category/all")
+    return apiService.get("category/all")
         .then((response) => orderCategoriesAsTree(response.data.data ?? []))
 }
 
@@ -29,6 +29,33 @@ export default function CategoryPage() {
     const { hideLoading, openModal, showConfirm, showLoading, showNotification } = useGlobalContext()
     const [data, setData] = useState([])
     const [selectedIds, setSelectedIds] = useState([])
+    const [collapsedCategoryIds, setCollapsedCategoryIds] = useState(() => new Set())
+
+    const categoryById = useMemo(
+        () => new Map(data.map((category) => [String(category.id), category])),
+        [data]
+    )
+    const childCounts = useMemo(() => {
+        const counts = new Map()
+        data.forEach((category) => {
+            if (category.parent_id == null) return
+            const parentId = String(category.parent_id)
+            counts.set(parentId, (counts.get(parentId) ?? 0) + 1)
+        })
+        return counts
+    }, [data])
+    const visibleCategories = useMemo(() => data.filter((category) => {
+        let parentId = category.parent_id == null ? null : String(category.parent_id)
+        const visited = new Set([String(category.id)])
+        while (parentId !== null) {
+            if (visited.has(parentId)) break
+            visited.add(parentId)
+            if (collapsedCategoryIds.has(parentId)) return false
+            parentId = categoryById.get(parentId)?.parent_id
+            parentId = parentId == null ? null : String(parentId)
+        }
+        return true
+    }), [categoryById, collapsedCategoryIds, data])
 
     useEffect(() => {
         void loadData({ setData, showLoading, hideLoading, showNotification })
@@ -75,6 +102,28 @@ export default function CategoryPage() {
 
     const toggleAllSelected = (isSelected) => {
         setSelectedIds(isSelected ? data.map((category) => category.id) : [])
+    }
+
+    const toggleCategoryCollapsed = (id) => {
+        const key = String(id)
+        setCollapsedCategoryIds((current) => {
+            const next = new Set(current)
+            if (next.has(key)) next.delete(key)
+            else next.add(key)
+            return next
+        })
+    }
+
+    const toggleAllCategoriesCollapsed = () => {
+        if (collapsedCategoryIds.size > 0) {
+            setCollapsedCategoryIds(new Set())
+            return
+        }
+        setCollapsedCategoryIds(new Set(
+            [...childCounts.entries()]
+                .filter(([, count]) => count > 0)
+                .map(([id]) => id)
+        ))
     }
 
     const deleteCategories = async (ids) => {
@@ -130,11 +179,14 @@ export default function CategoryPage() {
 
     const columns = createCategoryColumns({
         categories: data,
+        collapsedCategoryIds,
+        childCounts,
         selectedIds,
         onToggleSelected: toggleSelected,
         onToggleAll: toggleAllSelected,
         onEdit: openEditModal,
         onDelete: confirmDeleteCategory,
+        onToggleCollapse: toggleCategoryCollapsed,
     })
 
     return (
@@ -145,6 +197,14 @@ export default function CategoryPage() {
                     <p className="app-page-description">Sắp xếp danh mục thu chi theo nhóm để quản lý rõ ràng hơn.</p>
                 </div>
                 <div className="app-page-actions">
+                <Button
+                    type="button"
+                    variant="outline"
+                    onClick={toggleAllCategoriesCollapsed}
+                    disabled={childCounts.size === 0}
+                >
+                    {collapsedCategoryIds.size > 0 ? "Mở rộng tất cả" : "Thu gọn tất cả"}
+                </Button>
                 <Button
                     type="button"
                     variant="default"
@@ -172,7 +232,7 @@ export default function CategoryPage() {
                 </Button>
                 </div>
             </header>
-            <DataTable columns={columns} data={data} showAllRows />
+            <DataTable columns={columns} data={visibleCategories} showAllRows />
         </div>
     )
 }

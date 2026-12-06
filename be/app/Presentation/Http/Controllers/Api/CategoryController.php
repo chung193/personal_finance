@@ -57,7 +57,9 @@ class CategoryController extends Controller
      */
     public function store(StoreCategoryRequest $request): JsonResponse
     {
-        $category = $this->categoryService->createCategory($request->validated());
+        $data = $request->validated();
+        $data['user_id'] = $request->user()->getAuthIdentifier();
+        $category = $this->categoryService->createCategory($data);
 
         return $this->createdResponse(new CategoryResource($category));
     }

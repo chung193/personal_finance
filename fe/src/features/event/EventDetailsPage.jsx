@@ -13,8 +13,8 @@ import EventModal from "./EventModal"
 
 async function fetchEventDetails(eventId) {
     const [eventResponse, transactionResponse] = await Promise.all([
-        apiService.getNoAuth(`event/${eventId}`),
-        apiService.getNoAuth("transaction/report", { event_id: eventId }),
+        apiService.get(`event/${eventId}`),
+        apiService.get("transaction/report", { event_id: eventId }),
     ])
 
     return {

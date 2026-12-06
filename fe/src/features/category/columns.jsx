@@ -1,7 +1,7 @@
 "use client"
 
 import { createColumnHelper } from "@tanstack/react-table"
-import { ArrowDown, ArrowUp, ArrowUpDown, CornerDownRight, Pencil, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, CornerDownRight, Pencil, Trash2 } from "lucide-react"
 import { DynamicIcon, iconNames } from "lucide-react/dynamic"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -37,11 +37,14 @@ function sortableHeader(label) {
 
 export function createCategoryColumns({
     categories,
+    collapsedCategoryIds,
+    childCounts,
     selectedIds,
     onToggleSelected,
     onToggleAll,
     onEdit,
     onDelete,
+    onToggleCollapse,
 }) {
     const selectedIdSet = new Set(selectedIds.map(String))
     const categoryNames = new Map(categories.map((category) => [String(category.id), category.name]))
@@ -85,13 +88,30 @@ export function createCategoryColumns({
                     className="flex items-center"
                     style={{ paddingLeft: `${(row.original.depth ?? 0) * 1.25}rem` }}
                 >
-                    {row.original.depth > 0 && (
+                    {(childCounts.get(String(row.original.id)) ?? 0) > 0 ? (
+                        <button
+                            type="button"
+                            className="mr-1 flex size-6 shrink-0 items-center justify-center rounded hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            aria-label={`${collapsedCategoryIds.has(String(row.original.id)) ? "Mở rộng" : "Thu gọn"} danh mục con của ${row.original.name}`}
+                            aria-expanded={!collapsedCategoryIds.has(String(row.original.id))}
+                            onClick={() => onToggleCollapse(row.original.id)}
+                        >
+                            {collapsedCategoryIds.has(String(row.original.id))
+                                ? <ChevronRight aria-hidden="true" className="size-4" />
+                                : <ChevronDown aria-hidden="true" className="size-4" />}
+                        </button>
+                    ) : row.original.depth > 0 ? (
                         <CornerDownRight
                             aria-hidden="true"
                             className="mr-2 size-4 shrink-0 text-muted-foreground"
                         />
-                    )}
+                    ) : <span className="mr-1 size-6 shrink-0" />}
                     <span>{getValue()}</span>
+                    {(childCounts.get(String(row.original.id)) ?? 0) > 0 && (
+                        <span className="ml-2 text-xs text-muted-foreground">
+                            {childCounts.get(String(row.original.id))}
+                        </span>
+                    )}
                 </div>
             ),
             sortFn: "alphanumeric",

@@ -56,7 +56,9 @@ class WalletController extends Controller
      */
     public function store(StoreWalletRequest $request): JsonResponse
     {
-        $category = $this->walletService->createWallet($request->validated());
+        $data = $request->validated();
+        $data['user_id'] = $request->user()->getAuthIdentifier();
+        $category = $this->walletService->createWallet($data);
 
         return $this->createdResponse(new WalletResource($category));
     }

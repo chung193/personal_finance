@@ -38,6 +38,8 @@ const emptyFilters = {
     event_id: "",
     min_amount: "",
     max_amount: "",
+    note: "",
+    type: "",
 }
 
 function getMonthDateRange(year, month) {
@@ -129,7 +131,7 @@ function getData(filters) {
         Object.entries(filters).filter(([, value]) => value !== "")
     )
 
-    return apiService.getNoAuth("transaction/report", params)
+    return apiService.get("transaction/report", params)
         .then((response) => response.data.data)
 }
 
@@ -158,8 +160,8 @@ async function loadData({
 async function loadFilterOptions({ setCategories, setEvents, showNotification }) {
     try {
         const [categoryResponse, eventResponse] = await Promise.all([
-            apiService.getNoAuth("category/all"),
-            apiService.getNoAuth("event/all"),
+            apiService.get("category/all"),
+            apiService.get("event/all"),
         ])
 
         setCategories(orderCategoriesAsTree(categoryResponse.data.data ?? []))
@@ -178,8 +180,8 @@ async function loadBalanceHistory({
 }) {
     try {
         const [walletResponse, transactionResponse] = await Promise.all([
-            apiService.getNoAuth("wallet/all"),
-            apiService.getNoAuth("transaction/report"),
+            apiService.get("wallet/all"),
+            apiService.get("transaction/report"),
         ])
         setWallets(walletResponse.data.data ?? [])
         setAllTransactions(transactionResponse.data.data.transactions ?? [])
@@ -260,6 +262,7 @@ export default function TransactionPage() {
     }, [])
 
     const handleTransactionSaved = async () => {
+        window.dispatchEvent(new Event("finance:notifications-refresh"));
         try {
             const report = await getData(activeFilters)
             setData(report.transactions ?? [])
@@ -560,6 +563,16 @@ export default function TransactionPage() {
                 <Collapsible.Panel id="transaction-filter-fields">
                     <form onSubmit={applyFilters} className="mt-4 space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <label className="space-y-1 text-sm">
+                        <span className="font-medium">Ghi chú</span>
+                        <Input value={filterForm.note} onChange={(event) => updateFilter("note", event.target.value)} placeholder="Tìm trong ghi chú" />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span className="font-medium">Loại giao dịch</span>
+                        <select value={filterForm.type} onChange={(event) => updateFilter("type", event.target.value)} className="h-9 w-full rounded border border-input bg-background px-2.5 text-foreground">
+                            <option value="">Tất cả thu chi</option><option value="expense">Khoản chi</option><option value="income">Khoản thu</option>
+                        </select>
+                    </label>
                     <DateFilter
                         id="transaction-filter-from-date"
                         label="Từ ngày"

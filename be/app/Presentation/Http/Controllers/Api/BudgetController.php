@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class BudgetController extends Controller
 {
@@ -40,7 +41,10 @@ class BudgetController extends Controller
         $validated = $request->validate([
             'month' => ['required', 'date_format:Y-m'],
             'items' => ['present', 'array'],
-            'items.*.category_id' => ['required', 'integer', 'distinct', 'exists:categories,id'],
+            'items.*.category_id' => [
+                'required', 'integer', 'distinct',
+                Rule::exists('categories', 'id')->where('user_id', $request->user()->id),
+            ],
             'items.*.amount' => ['required', 'numeric', 'gt:0'],
         ]);
         /** @var User $user */

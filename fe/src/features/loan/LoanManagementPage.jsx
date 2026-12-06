@@ -31,7 +31,7 @@ const loanTypeLabels = {
 }
 
 function getData() {
-    return apiService.getNoAuth("transaction/report")
+    return apiService.get("transaction/report")
         .then((response) => response.data.data.transactions ?? [])
 }
 

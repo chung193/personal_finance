@@ -7,11 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Enums\CategoryType;
+use App\Infrastructure\Persistence\Models\Concerns\BelongsToAuthenticatedUser;
 
 class Category extends Model
 {
     /** @use HasFactory<\Database\Factories\CategoryFactory> */
-    use HasFactory;
+    use HasFactory, BelongsToAuthenticatedUser;
     protected $table = 'categories';
 
     protected $fillable = ['user_id', 'name', 'icon', 'parent_id', 'type'];

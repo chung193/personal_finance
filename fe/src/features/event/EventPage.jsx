@@ -8,7 +8,7 @@ import apiService from "@/services/common"
 import EventModal from "./EventModal"
 
 function getData() {
-    return apiService.getNoAuth("event/all")
+    return apiService.get("event/all")
         .then((response) => response.data.data ?? [])
 }
 

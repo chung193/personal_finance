@@ -91,26 +91,142 @@ function BreakdownList({ kind, label, entries, total, type }) {
     )
 }
 
+function PieBreakdownCard({ label, entries, total, type }) {
+    const colors = [
+        "var(--chart-1)",
+        "var(--chart-2)",
+        "var(--chart-3)",
+        "var(--chart-4)",
+        "var(--chart-5)",
+    ]
+    const safeTotal = Math.max(0, Number(total) || 0)
+    const segments = entries
+        .filter((entry) => Number(entry.amount) > 0)
+        .slice(0, 5)
+        .map((entry, index) => ({ ...entry, color: colors[index] }))
+    const shownTotal = segments.reduce((sum, entry) => sum + Number(entry.amount), 0)
+    const otherAmount = Math.max(0, safeTotal - shownTotal)
+
+    if (otherAmount > 0) {
+        segments.push({
+            id: `other-${type}`,
+            name: "Khác",
+            amount: otherAmount,
+            color: "var(--muted-foreground)",
+        })
+    }
+
+    const circumference = 2 * Math.PI * 36
+    let offset = 0
+
+    return (
+        <section className="min-w-0 rounded-lg border border-border bg-background/60 p-3">
+            <div className="min-w-0">
+                <h3 className={`text-sm font-semibold ${typePresentation[type].textClassName}`}>{label}</h3>
+                <p className="mt-1 text-sm tabular-nums text-muted-foreground">
+                    Tổng {typePresentation[type].label.toLowerCase()}: <strong className="font-semibold text-foreground">{formatMoney(safeTotal)} đ</strong>
+                </p>
+            </div>
+            <div className="mt-3 flex min-w-0 flex-col items-center gap-3 sm:flex-row sm:gap-3">
+                <div className="size-28 shrink-0 sm:size-32">
+                    <svg
+                        viewBox="0 0 100 100"
+                        className="size-full -rotate-90"
+                        role="img"
+                        aria-label={`Biểu đồ ${label.toLocaleLowerCase("vi")}`}
+                    >
+                        <circle
+                            cx="50"
+                            cy="50"
+                            r="36"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="22"
+                            className="text-muted"
+                        />
+                        {safeTotal > 0 && segments.map((segment) => {
+                            const length = (Number(segment.amount) / safeTotal) * circumference
+                            const segmentOffset = offset
+                            offset += length
+
+                            return (
+                                <circle
+                                    key={segment.id}
+                                    cx="50"
+                                    cy="50"
+                                    r="36"
+                                    fill="none"
+                                    stroke={segment.color}
+                                    strokeWidth="22"
+                                    strokeDasharray={`${length} ${circumference - length}`}
+                                    strokeDashoffset={-segmentOffset}
+                                />
+                            )
+                        })}
+                    </svg>
+                </div>
+
+                <ul className="w-full min-w-0 flex-1 space-y-2 sm:w-auto">
+                    {segments.length > 0 ? segments.map((segment) => {
+                        const percent = safeTotal > 0 ? (Number(segment.amount) / safeTotal) * 100 : 0
+                        return (
+                            <li key={segment.id} className="flex min-w-0 items-center gap-2 text-xs">
+                                <span
+                                    aria-hidden="true"
+                                    className="size-2.5 shrink-0 rounded-full"
+                                    style={{ backgroundColor: segment.color }}
+                                />
+                                <span className="min-w-0 flex-1 truncate" title={segment.name}>{segment.name}</span>
+                                <span className="shrink-0 tabular-nums text-muted-foreground">{percent.toFixed(0)}%</span>
+                                <span className="shrink-0 tabular-nums">{formatMoney(segment.amount)} đ</span>
+                            </li>
+                        )
+                    }) : (
+                        <li className="text-sm text-muted-foreground">Chưa có dữ liệu.</li>
+                    )}
+                </ul>
+            </div>
+        </section>
+    )
+}
+
 function BreakdownPanel({ title, kind, income, expense, incomeTotal, expenseTotal }) {
     return (
         <section className="space-y-5 rounded-xl border border-border bg-card p-5">
             <h2 className="font-semibold">{title}</h2>
-            <div className="grid gap-5 md:grid-cols-2">
-                <BreakdownList
-                    kind={kind}
-                    label="Chi tiêu"
-                    entries={expense}
-                    total={expenseTotal}
-                    type="expense"
-                />
-                <BreakdownList
-                    kind={kind}
-                    label="Thu nhập"
-                    entries={income}
-                    total={incomeTotal}
-                    type="income"
-                />
-            </div>
+            {kind === "category" ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <PieBreakdownCard
+                        label="Chi theo danh mục"
+                        entries={expense}
+                        total={expenseTotal}
+                        type="expense"
+                    />
+                    <PieBreakdownCard
+                        label="Thu theo danh mục"
+                        entries={income}
+                        total={incomeTotal}
+                        type="income"
+                    />
+                </div>
+            ) : (
+                <div className="grid gap-5 md:grid-cols-2">
+                    <BreakdownList
+                        kind={kind}
+                        label="Chi tiêu"
+                        entries={expense}
+                        total={expenseTotal}
+                        type="expense"
+                    />
+                    <BreakdownList
+                        kind={kind}
+                        label="Thu nhập"
+                        entries={income}
+                        total={incomeTotal}
+                        type="income"
+                    />
+                </div>
+            )}
         </section>
     )
 }
@@ -479,7 +595,7 @@ export default function DashboardPage() {
         let isActive = true
 
         Promise.all([
-            apiService.getNoAuth("transaction/report", {
+            apiService.get("transaction/report", {
                 from_date: monthRange.fromDate,
                 to_date: monthRange.toDate,
             }),
@@ -523,11 +639,11 @@ export default function DashboardPage() {
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
-                    <CalendarDays aria-hidden="true" className="size-4 text-muted-foreground" />
                     <label className="sr-only" htmlFor="dashboard-month">Tháng thống kê</label>
                     <input
                         id="dashboard-month"
                         type="month"
+                        lang="vi-VN"
                         max={currentMonth}
                         value={month}
                         onChange={(event) => {
@@ -630,7 +746,7 @@ export default function DashboardPage() {
 
                     <BudgetOverview budget={budget} />
 
-                    <section className="grid gap-4 xl:grid-cols-2" aria-label="Cơ cấu thu chi">
+                    <section className="grid gap-4" aria-label="Cơ cấu thu chi">
                         <BreakdownPanel
                             title="Cơ cấu theo danh mục"
                             kind="category"

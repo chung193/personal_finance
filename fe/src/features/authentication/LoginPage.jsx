@@ -1,6 +1,7 @@
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
     Eye,
     EyeOff,
@@ -19,6 +20,7 @@ export default function LoginPage() {
     const [errorMessage, setErrorMessage] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const navigate = useNavigate();
+    const location = useLocation();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -34,7 +36,8 @@ export default function LoginPage() {
 
             storage.setItem("user", JSON.stringify(authenticatedUser));
             otherStorage.removeItem("user");
-            navigate("/wallets", { replace: true });
+            const destination = location.state?.from;
+            navigate(destination ? `${destination.pathname}${destination.search || ""}` : "/", { replace: true });
         } catch (error) {
             setErrorMessage(
                 error.response?.data?.message || "Đăng nhập thất bại. Vui lòng thử lại."
@@ -46,6 +49,7 @@ export default function LoginPage() {
 
     return (
         <form onSubmit={handleSubmit} className="space-y-6">
+            {location.state?.message && <p role="status" className="text-sm text-green-600">{location.state.message}</p>}
 
             {/* Email */}
             <div className="space-y-2">
@@ -77,12 +81,12 @@ export default function LoginPage() {
                         Password
                     </label>
 
-                    <a
-                        href="/forgot-password"
+                    <Link
+                        to="/forgot-password"
                         className="text-sm font-medium text-primary hover:underline"
                     >
                         Forgot password?
-                    </a>
+                    </Link>
                 </div>
 
                 <div className="relative">

@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { format } from "date-fns"
 import { vi } from "date-fns/locale"
-import { CalendarIcon, CornerDownRight, LoaderCircle, Tag, Wallet } from "lucide-react"
+import { CalendarIcon, Check, CornerDownRight, LoaderCircle, Search, Tag, Wallet } from "lucide-react"
 import { DynamicIcon, iconNames } from "lucide-react/dynamic"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -20,6 +20,7 @@ import {
     SelectTrigger,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { Input } from "@/components/ui/input"
 import { orderCategoriesAsTree } from "@/features/category/category-tree"
 import MoneyCalculatorInput from "./MoneyCalculatorInput"
 import {
@@ -57,17 +58,17 @@ const transactionSchema = z.object({
 })
 
 function getCategories() {
-    return apiService.getNoAuth("category/all")
+    return apiService.get("category/all")
         .then(res => res.data.data)
 }
 
 function getEvents() {
-    return apiService.getNoAuth("event/all")
+    return apiService.get("event/all")
         .then(res => res.data.data)
 }
 
 function getWallets() {
-    return apiService.getNoAuth("wallet/all")
+    return apiService.get("wallet/all")
         .then(res => res.data.data)
 }
 
@@ -75,9 +76,23 @@ function getWallets() {
 
 export default function TransactionModal({ transaction, eventId, onSaved }) {
     const [categories, setCategories] = useState([])
+    const [categoryPickerOpen, setCategoryPickerOpen] = useState(false)
+    const [categorySearch, setCategorySearch] = useState("")
     const [events, setEvents] = useState([])
     const [wallets, setWallets] = useState([])
     const orderedCategories = useMemo(() => orderCategoriesAsTree(categories), [categories])
+    const filteredCategories = useMemo(() => {
+        const normalize = (value) => String(value ?? "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/đ/gi, "d")
+            .toLocaleLowerCase("vi")
+        const query = normalize(categorySearch.trim())
+
+        return query
+            ? orderedCategories.filter((category) => normalize(category.name).includes(query))
+            : orderedCategories
+    }, [categorySearch, orderedCategories])
     const availableEvents = useMemo(() => events.filter((event) => !event.is_completed), [events])
 
     const isEditing = Boolean(transaction?.id)
@@ -414,38 +429,69 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
                             )
 
                             return (
-                                <Select
-                                    value={field.value}
-                                    onValueChange={(value) => field.onChange(value ?? "")}
-                                    items={orderedCategories.map((category) => ({
-                                        label: category.name,
-                                        value: String(category.id),
-                                    }))}
+                                <Popover
+                                    open={categoryPickerOpen}
+                                    onOpenChange={(open) => {
+                                        setCategoryPickerOpen(open)
+                                        if (!open) setCategorySearch("")
+                                    }}
                                 >
-                                    <SelectTrigger
-                                        id="transaction-category"
-                                        ref={field.ref}
-                                        onBlur={field.onBlur}
-                                        aria-invalid={Boolean(errors.category_id)}
-                                        className="w-full rounded"
+                                    <PopoverTrigger
+                                        render={
+                                            <Button
+                                                id="transaction-category"
+                                                ref={field.ref}
+                                                type="button"
+                                                variant="outline"
+                                                aria-haspopup="listbox"
+                                                aria-expanded={categoryPickerOpen}
+                                                aria-invalid={Boolean(errors.category_id)}
+                                                className="w-full justify-between rounded font-normal"
+                                                onBlur={field.onBlur}
+                                            />
+                                        }
                                     >
                                         {selectedCategory
                                             ? (
-                                                <span className="flex items-center gap-2">
+                                                <span className="flex min-w-0 items-center gap-2">
                                                     <CategoryIcon category={selectedCategory} />
-                                                    <span>{selectedCategory.name}</span>
+                                                    <span className="truncate">{selectedCategory.name}</span>
                                                 </span>
                                             )
                                             : <span className="text-muted-foreground">Chọn danh mục</span>}
-                                    </SelectTrigger>
-                                    <SelectContent className="max-h-72 rounded">
-                                        <SelectGroup>
-                                            <SelectLabel>Danh mục</SelectLabel>
-                                            {orderedCategories.map((category) => (
-                                                <SelectItem key={category.id} value={String(category.id)}>
-                                                    <span
-                                                        className="flex items-center gap-2"
-                                                        style={{ paddingLeft: `${(category.depth ?? 0) * 0.75}rem` }}
+                                    </PopoverTrigger>
+                                    <PopoverContent
+                                        align="start"
+                                        className="w-[var(--anchor-width)] rounded p-2"
+                                    >
+                                        <div className="relative">
+                                            <Search aria-hidden="true" className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                                            <Input
+                                                autoFocus
+                                                aria-label="Tìm danh mục"
+                                                placeholder="Tìm danh mục..."
+                                                value={categorySearch}
+                                                onChange={(event) => setCategorySearch(event.target.value)}
+                                                className="pl-8"
+                                            />
+                                        </div>
+                                        <div role="listbox" aria-label="Danh mục" className="mt-2 max-h-60 overflow-y-auto">
+                                            {filteredCategories.length > 0 ? filteredCategories.map((category) => {
+                                                const isSelected = String(category.id) === field.value
+
+                                                return (
+                                                    <button
+                                                        key={category.id}
+                                                        type="button"
+                                                        role="option"
+                                                        aria-selected={isSelected}
+                                                        className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:outline-none"
+                                                        style={{ paddingLeft: `${0.5 + (category.depth ?? 0) * 0.75}rem` }}
+                                                        onClick={() => {
+                                                            field.onChange(String(category.id))
+                                                            setCategoryPickerOpen(false)
+                                                            setCategorySearch("")
+                                                        }}
                                                     >
                                                         {category.depth > 0 && (
                                                             <CornerDownRight
@@ -454,13 +500,18 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
                                                             />
                                                         )}
                                                         <CategoryIcon category={category} />
-                                                        <span>{category.name}</span>
-                                                    </span>
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
+                                                        <span className="min-w-0 flex-1 truncate">{category.name}</span>
+                                                        {isSelected && <Check aria-hidden="true" className="size-4 shrink-0" />}
+                                                    </button>
+                                                )
+                                            }) : (
+                                                <p className="px-2 py-3 text-center text-sm text-muted-foreground">
+                                                    Không tìm thấy danh mục.
+                                                </p>
+                                            )}
+                                        </div>
+                                    </PopoverContent>
+                                </Popover>
                             )
                         }}
                     />

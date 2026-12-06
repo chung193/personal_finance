@@ -6,6 +6,7 @@ use App\Enums\CategoryType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use App\Infrastructure\Persistence\Models\Category;
 
 class UpdateCategoryRequest extends FormRequest
 {
@@ -28,7 +29,14 @@ class UpdateCategoryRequest extends FormRequest
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'type' => ['sometimes', 'required', Rule::in(CategoryType::values())],
             'icon' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'parent_id' => ['sometimes', 'nullable', 'integer', 'min:0'],
+            'parent_id' => [
+                'sometimes', 'nullable', 'integer', 'min:0',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if ($value !== null && (int) $value > 0 && ! Category::query()->whereKey($value)->exists()) {
+                        $fail('Danh mục cha không tồn tại trong tài khoản hiện tại.');
+                    }
+                },
+            ],
         ];
     }
 }

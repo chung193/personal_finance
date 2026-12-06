@@ -4,6 +4,7 @@ namespace App\Presentation\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreTransactionRequest extends FormRequest
 {
@@ -22,11 +23,12 @@ class StoreTransactionRequest extends FormRequest
      */
     public function rules(): array
     {
+        $userId = $this->user()->getAuthIdentifier();
+
         return [
-            'wallet_id' => 'required|exists:wallets,id',
-            'category_id' => 'required|exists:categories,id',
-            'user_id' => 'required|exists:users,id',
-            'event_id' => 'nullable|exists:events,id',
+            'wallet_id' => ['required', 'integer', Rule::exists('wallets', 'id')->where('user_id', $userId)],
+            'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where('user_id', $userId)],
+            'event_id' => ['nullable', 'integer', Rule::exists('events', 'id')->where('user_id', $userId)],
             'amount' => 'required|integer|min:1',
             'note' => 'nullable|string|max:255',
             'name' => 'required',

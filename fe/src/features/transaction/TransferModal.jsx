@@ -28,7 +28,7 @@ const transferSchema = z.object({
 })
 
 function getWallets() {
-    return apiService.getNoAuth("wallet/all").then((response) => response.data.data)
+    return apiService.get("wallet/all").then((response) => response.data.data)
 }
 
 function WalletField({ id, label, name, control, wallets, error, placeholder }) {

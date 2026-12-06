@@ -1,6 +1,6 @@
 
 import { Toaster } from "@/components/ui/toast"
-import { Outlet } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import {
     Wallet,
     TrendingUp,
@@ -9,6 +9,7 @@ import {
 import { ModeToggle } from "@/components/mode-toggle";
 
 export default function AuthLayout() {
+    const { pathname } = useLocation();
     return (
         <div className="grid h-dvh w-full grid-cols-1 overflow-hidden bg-background text-foreground lg:grid-cols-2">
 
@@ -130,17 +131,8 @@ export default function AuthLayout() {
                     <Outlet />
                     <Toaster />
                     {/* Footer */}
-                    <div className="mt-10 text-center">
-                        <p className="text-sm text-muted-foreground">
-                            Don't have an account?{" "}
-                            <a
-                                href="/register"
-                                className="font-semibold text-primary hover:underline"
-                            >
-                                Create account
-                            </a>
-                        </p>
-                    </div>
+                    {pathname === "/login" && <div className="mt-10 text-center"><p className="text-sm text-muted-foreground">Chưa có tài khoản? <Link to="/register" className="font-semibold text-primary hover:underline">Đăng ký</Link></p></div>}
+                    {pathname === "/register" && <div className="mt-10 text-center"><p className="text-sm text-muted-foreground">Đã có tài khoản? <Link to="/login" className="font-semibold text-primary hover:underline">Đăng nhập</Link></p></div>}
 
                     <div className="mt-12 flex items-center justify-center gap-2 text-xs text-muted-foreground">
                         <ShieldCheck size={15} />

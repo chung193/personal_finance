@@ -61,6 +61,8 @@ class TransactionController extends Controller
             'event_id' => ['nullable', 'integer', 'min:1'],
             'min_amount' => ['nullable', 'numeric', 'min:0'],
             'max_amount' => ['nullable', 'numeric', 'min:0'],
+            'note' => ['nullable', 'string', 'max:255'],
+            'type' => ['nullable', Rule::in(['income', 'expense'])],
         ]);
 
         if (
@@ -105,6 +107,12 @@ class TransactionController extends Controller
         }
         if (isset($filters['max_amount'])) {
             $query->where('amount', '<=', $filters['max_amount']);
+        }
+        if (isset($filters['note']) && trim($filters['note']) !== '') {
+            $query->where('note', 'like', '%' . addcslashes(trim($filters['note']), '%_\\') . '%');
+        }
+        if (isset($filters['type'])) {
+            $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('type', $filters['type']));
         }
 
         $transactions = $query
@@ -221,7 +229,9 @@ class TransactionController extends Controller
      */
     public function store(StoreTransactionRequest $request): JsonResponse
     {
-        $transaction = $this->transactionService->createTransaction($request->validated());
+        $data = $request->validated();
+        $data['user_id'] = $request->user()->getAuthIdentifier();
+        $transaction = $this->transactionService->createTransaction($data);
 
         return $this->createdResponse(new TransactionResource($transaction));
     }
@@ -478,7 +488,7 @@ class TransactionController extends Controller
             $amount = round((float) $wallet->amount + (float) ($deltas[$wallet->id] ?? 0), 2);
 
             if ($wallet->id === $nonNegativeWalletId) {
-                $currentBalance = round($amount + $this->getWalletActivityDelta((int) $wallet->id), 2);
+                $currentBalance = round($amount + $this->getWalletActivityDelta($userId, (int) $wallet->id), 2);
                 if ($currentBalance < 0) {
                     throw ValidationException::withMessages([
                         'amount' => 'Số dư ví nguồn không đủ để chuyển số tiền này.',
@@ -491,10 +501,11 @@ class TransactionController extends Controller
         }
     }
 
-    private function getWalletActivityDelta(int $walletId): float
+    private function getWalletActivityDelta(int $userId, int $walletId): float
     {
         $activityByType = DB::table('transactions')
             ->join('categories', 'categories.id', '=', 'transactions.category_id')
+            ->where('transactions.user_id', $userId)
             ->where('transactions.wallet_id', $walletId)
             ->where(function ($query): void {
                 $query->whereNull('transactions.transaction_subtype')

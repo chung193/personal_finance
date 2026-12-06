@@ -2,134 +2,92 @@
 
 namespace App\Presentation\Http\Controllers\Api;
 
-use App\Presentation\Http\Requests\StoreUserRequest;
-use App\Presentation\Http\Resources\UserResource;
-use App\Application\DTOs\UserDTO;
-use App\Application\Services\UserService;
+use App\Enums\UserType;
+use App\Infrastructure\Persistence\Models\User;
+use App\Infrastructure\Persistence\Scopes\AuthenticatedUserScope;
 use Illuminate\Http\JsonResponse;
-use App\Presentation\Http\Controllers\Api\BaseController as Controller;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
-class UserController extends Controller
+class UserController extends BaseController
 {
-    public function create(
-        StoreUserRequest $request,
-        UserService $service
-    ): JsonResponse {
-        try {
-            // 1. Chuyển request thành DTO
-            $dto = UserDTO::fromRequest($request->validated());
+    private function ensureAdmin(Request $request): void
+    {
+        abort_unless($request->user()?->type === UserType::ADMIN, 403, 'Bạn không có quyền quản lý người dùng.');
+    }
 
-            // 2. Gọi Service xử lý logic
-            $userEntity = $service->create($dto);
+    public function index(Request $request): JsonResponse
+    {
+        $this->ensureAdmin($request);
 
-            // 3. Trả về kết quả qua ApiResponse Trait kết hợp API Resource
-            return $this->success(
-                new UserResource($userEntity),
-                'Đăng ký tài khoản thành công!',
-                201
-            );
-        } catch (\Exception $e) {
-            return $this->error($e->getMessage(), 400);
+        $query = User::query()
+            ->where('type', UserType::USER->value)
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $term = trim((string) $request->input('search'));
+                $query->where(fn ($users) => $users->where('name', 'like', "%{$term}%")
+                    ->orWhere('email', 'like', "%{$term}%"));
+            })
+            ->orderBy('name')
+            ->get(['id', 'name', 'email', 'type', 'created_at']);
+
+        return $this->successResponse($query);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $this->ensureAdmin($request);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8'],
+        ]);
+
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+            'type' => UserType::USER,
+        ]);
+
+        return $this->successResponse($user->only(['id', 'name', 'email', 'type']), 'Đã tạo tài khoản user.', 201);
+    }
+
+    public function update(Request $request, int $id): JsonResponse
+    {
+        $this->ensureAdmin($request);
+        $user = User::query()->where('type', UserType::USER->value)->findOrFail($id);
+        $data = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'password' => ['sometimes', 'nullable', 'string', 'min:8'],
+        ]);
+
+        if (!empty($data['password'])) {
+            $user->password = Hash::make($data['password']);
+            $user->tokens()->delete();
         }
+        unset($data['password']);
+        $user->fill($data)->save();
+
+        return $this->successResponse($user->only(['id', 'name', 'email', 'type']), 'Đã cập nhật tài khoản.');
     }
 
-    /**
-     * CategoryController constructor.
-     */
-    public function __construct(
-        protected readonly CategoryServiceInterface $categoryService
-    ) {}
-
-    /**
-     * Display a listing of the categorys with filtering, sorting, and pagination.
-     */
-    public function index(): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
-        $categories = $this->categoryService->getFilteredCategories(request());
+        $this->ensureAdmin($request);
+        $user = User::query()->where('type', UserType::USER->value)->findOrFail($id);
+        DB::transaction(function () use ($user) {
+            $user->transactions()->withoutGlobalScope(AuthenticatedUserScope::class)->delete();
+            \App\Infrastructure\Persistence\Models\Budget::withoutGlobalScope(AuthenticatedUserScope::class)->where('user_id', $user->id)->delete();
+            \App\Infrastructure\Persistence\Models\Event::withoutGlobalScope(AuthenticatedUserScope::class)->where('user_id', $user->id)->delete();
+            $user->wallets()->withoutGlobalScope(AuthenticatedUserScope::class)->delete();
+            $user->categories()->withoutGlobalScope(AuthenticatedUserScope::class)->delete();
+            $user->tokens()->delete();
+            $user->delete();
+        });
 
-        return $this->successResponse(CategoryWithParentResource::collection($categories));
-    }
-
-    /**
-     * Display all categorys.
-     */
-    public function all(): JsonResponse
-    {
-        $categories = $this->categoryService->getAllCategories();
-
-        return $this->successResponse(CategoryResource::collection($categories));
-    }
-
-    /**
-     * Display the specified category.
-     */
-    public function show(int $id): JsonResponse
-    {
-        $category = $this->categoryService->getCategoryById($id);
-
-        return $this->successResponse(new CategoryResource($category));
-    }
-
-    /**
-     * Store a newly created category in storage.
-     */
-    public function store(CategoryStoreRequest $request): JsonResponse
-    {
-        $category = $this->categoryService->createCategory($request->validated());
-
-        return $this->createdResponse(new CategoryResource($category));
-    }
-
-    /**
-     * Update the specified category in storage.
-     */
-    public function update(CategoryUpdateRequest $request, int $id): JsonResponse
-    {
-        $category = $this->categoryService->updateCategory($id, $request->validated());
-
-        return $this->successResponse(new CategoryResource($category));
-    }
-
-    /**
-     * Remove the specified category from storage.
-     */
-    public function destroy(int $id): JsonResponse
-    {
-        $this->categoryService->deleteCategory($id);
-
-        return $this->noContentResponse();
-    }
-
-    /**
-     * Display a listing of active categorys.
-     */
-    public function active(): JsonResponse
-    {
-        $categories = $this->categoryService->getActiveCategories();
-
-        return $this->successResponse(CategoryResource::collection($categories));
-    }
-
-    /**
-     * Remove the specified Users from storage.
-     */
-    public function bulkDestroy(Request $request): JsonResponse
-    {
-        $validated = $request->validate([
-            'ids' => 'required|array|min:1',
-            'ids.*' => 'integer|exists:categories,id',
-        ]);
-
-        $count = $this->categoryService->deleteCategories($validated['ids']);
-
-        return $this->successResponse([
-            'message' => "Deleted {$count} categories successfully"
-        ]);
-    }
-
-
-    public function export()
-    {
-        return Excel::download(new CategoryExport(), 'categories.xlsx');
+        return $this->successResponse(null, 'Đã xoá tài khoản user.');
     }
 }

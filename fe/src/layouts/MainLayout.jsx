@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     LayoutDashboard,
     ArrowLeftRight,
@@ -15,14 +15,20 @@ import {
     X,
     Search,
     Bell,
-    ChevronDown,
     CircleUserRound,
     PanelLeftClose,
     PanelLeftOpen,
+    LogOut,
+    Users,
+    Banknote
 } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Toaster } from "@/components/ui/toast"
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { getStoredAuthUser } from "@/utils/auth";
+import apiService from "@/services/common";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
 
 const navigation = [
     {
@@ -37,11 +43,20 @@ const navigation = [
         items: [
             { label: "Danh mục", icon: Tags, href: "/categories" },
             { label: "Sự kiện", icon: CalendarDays, href: "/events" },
-            { label: "Ví của tôi", icon: Wallet, href: "/wallets" },
+            { label: "Ví", icon: Wallet, href: "/wallets" },
             { label: "Thẻ tín dụng", icon: CreditCard, href: "/credit-cards" },
             { label: "Vay & cho vay", icon: HandCoins, href: "/loans" },
             { label: "Ngân sách", icon: PiggyBank, href: "/budgets" },
-            { label: "Báo cáo", icon: ChartNoAxesCombined, href: "/reports" },
+        ],
+    },
+    {
+        title: "QUẢN TRỊ",
+        items: [{ label: "Người dùng", icon: Users, href: "/users", adminOnly: true }],
+    },
+    {
+        title: "TIỆN ÍCH",
+        items: [
+            { label: "Tính lương", icon: Banknote, href: "/salary" },
         ],
     },
 ];
@@ -49,10 +64,42 @@ const navigation = [
 export default function MainLayout() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+    const [searchTerm, setSearchTerm] = useState("");
+    const [notifications, setNotifications] = useState([]);
 
     const { pathname: currentPath } = useLocation();
+    const navigate = useNavigate();
+    const authUser = getStoredAuthUser();
+    const visibleNavigation = navigation.filter((group) => group.title !== "QUẢN TRỊ" || authUser?.type === "admin");
+
+    useEffect(() => {
+        let active = true;
+        const loadNotifications = async () => {
+            try {
+                const response = await apiService.get("notifications/summary");
+                if (active) setNotifications(response.data.data.notifications ?? []);
+            } catch { if (active) setNotifications([]); }
+        };
+        void loadNotifications();
+        window.addEventListener("finance:notifications-refresh", loadNotifications);
+        const timer = window.setInterval(loadNotifications, 5 * 60 * 1000);
+        return () => { active = false; window.clearInterval(timer); window.removeEventListener("finance:notifications-refresh", loadNotifications); };
+    }, []);
 
     const closeMobileSidebar = () => setSidebarOpen(false);
+    const logout = () => {
+        localStorage.removeItem("user");
+        sessionStorage.removeItem("user");
+        navigate("/login", { replace: true });
+    };
+    const searchExpenses = (event) => {
+        event.preventDefault();
+        const note = searchTerm.trim();
+        if (!note) return;
+        navigate(`/transactions?${new URLSearchParams({ type: "expense", note }).toString()}`);
+        setSearchTerm("");
+        closeMobileSidebar();
+    };
 
     return (
         <div className="min-h-screen bg-background text-foreground">
@@ -106,7 +153,7 @@ export default function MainLayout() {
                 <nav className={`flex-1 space-y-7 overflow-y-auto py-6
                     ${sidebarCollapsed ? "px-3" : "px-4"}`}
                 >
-                    {navigation.map((group) => (
+                    {visibleNavigation.map((group) => (
                         <div key={group.title}>
                             {!sidebarCollapsed && (
                                 <p className="mb-3 px-3 text-xs font-semibold tracking-wider text-sidebar-foreground/60">
@@ -196,42 +243,50 @@ export default function MainLayout() {
                         </button>
 
                         {/* Search */}
-                        <div className="hidden items-center gap-2 rounded-lg bg-muted px-3 py-2 text-foreground sm:flex">
-                            <Search size={17} className="text-muted-foreground" />
-
+                        <form onSubmit={searchExpenses} className="flex items-center gap-2 rounded-lg bg-muted px-2.5 py-2 text-foreground sm:px-3">
+                            <button type="submit" aria-label="Tìm khoản chi theo ghi chú" title="Tìm khoản chi theo ghi chú" className="text-muted-foreground hover:text-foreground"><Search size={17} /></button>
                             <input
                                 type="text"
-                                placeholder="Tìm kiếm..."
-                                className="w-48 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                                value={searchTerm}
+                                onChange={(event) => setSearchTerm(event.target.value)}
+                                placeholder="Tìm khoản chi theo ghi chú"
+                                aria-label="Tìm khoản chi theo ghi chú"
+                                className="w-32 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground sm:w-48"
                             />
-
-                            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 text-xs text-muted-foreground">
+                            <kbd className="hidden rounded border border-border bg-card px-1.5 py-0.5 text-xs text-muted-foreground sm:inline">
                                 /
                             </kbd>
-                        </div>
+                        </form>
                     </div>
 
                     {/* Header right */}
                     <div className="flex items-center gap-3">
                         <ModeToggle />
-                        <button className="relative rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground">
-                            <Bell size={20} />
-                            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500 ring-2 ring-background" />
-                        </button>
+                        <Popover>
+                            <PopoverTrigger render={<Button type="button" variant="ghost" size="icon" aria-label="Thông báo" className="relative" />}>
+                                <Bell size={20} />
+                                {notifications.length > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] text-destructive-foreground">{notifications.length > 9 ? "9+" : notifications.length}</span>}
+                            </PopoverTrigger>
+                            <PopoverContent align="end" className="w-[min(22rem,calc(100vw-2rem))] rounded-lg p-0">
+                                <div className="border-b px-4 py-3 font-semibold">Thông báo</div>
+                                {notifications.length === 0 ? <p className="px-4 py-5 text-sm text-muted-foreground">Bạn chưa có thông báo mới.</p> : <div className="max-h-80 divide-y overflow-y-auto">{notifications.map((item) => <div key={item.id} className="px-4 py-3"><p className="text-sm font-medium">{item.title}</p><p className="mt-1 text-sm text-muted-foreground">{item.message}</p></div>)}</div>}
+                            </PopoverContent>
+                        </Popover>
 
                         <div className="h-8 w-px bg-border" />
 
-                        <button className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-muted">
+                        <div className="flex items-center gap-2 rounded-lg p-1.5">
                             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
                                 <CircleUserRound size={21} />
                             </div>
 
-                            <div className="hidden text-left sm:block">
-                                <p className="text-sm font-semibold text-foreground">User</p>
-                                <p className="text-xs text-muted-foreground">Personal Account</p>
+                            <div className="hidden max-w-40 text-left sm:block sm:max-w-56">
+                                <p className="truncate text-sm font-semibold text-foreground">{authUser?.name || "Người dùng"}</p>
+                                <p className="truncate text-xs text-muted-foreground">{authUser?.email || ""}{authUser?.type === "admin" ? " · Quản trị viên" : " · User"}</p>
                             </div>
-
-                            <ChevronDown size={16} className="hidden text-muted-foreground sm:block" />
+                        </div>
+                        <button type="button" onClick={logout} aria-label="Đăng xuất" title="Đăng xuất" className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground">
+                            <LogOut size={19} />
                         </button>
                     </div>
                 </header>

@@ -19,7 +19,9 @@ class BaseController extends Controller
 
     protected function currentUserId(): int
     {
-        // Helper chung cho các controller con
-        return 1; // Trả về ID user hiện tại hoặc mặc định
+        $userId = auth()->id();
+        abort_unless($userId !== null, 401, 'Vui lòng đăng nhập.');
+
+        return (int) $userId;
     }
 }

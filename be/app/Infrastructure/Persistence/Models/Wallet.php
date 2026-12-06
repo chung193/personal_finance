@@ -8,11 +8,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Infrastructure\Persistence\Models\Concerns\BelongsToAuthenticatedUser;
 
 class Wallet extends Model
 {
     /** @use HasFactory<WalletFactory> */
-    use HasFactory;
+    use HasFactory, BelongsToAuthenticatedUser;
 
     protected $table = 'wallets';
 

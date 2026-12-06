@@ -2,7 +2,12 @@ export function getStoredAuthUser() {
     const storedUser = localStorage.getItem("user") || sessionStorage.getItem("user")
     if (!storedUser) return null
 
-    const authData = JSON.parse(storedUser)
+    let authData
+    try {
+        authData = JSON.parse(storedUser)
+    } catch {
+        return null
+    }
     if (!authData || typeof authData !== "object") return null
 
     const profile = authData.user && typeof authData.user === "object"

@@ -76,7 +76,7 @@ export default function WalletModal({ wallet, onSaved }) {
         register,
         control,
         handleSubmit,
-        formState: { errors, isSubmitting },
+        formState: { errors, isSubmitting, dirtyFields },
     } = useForm({
         resolver: zodResolver(walletSchema),
         defaultValues: {
@@ -114,11 +114,16 @@ export default function WalletModal({ wallet, onSaved }) {
             return
         }
 
+        const { amount, ...walletValues } = values
         const payload = {
-            ...values,
-            amount: isEditing
-                ? values.amount + Number(wallet.transfer_net_amount ?? 0)
-                : values.amount,
+            ...walletValues,
+            ...(
+                !isEditing
+                    ? { amount }
+                    : dirtyFields.amount
+                        ? { amount: amount + Number(wallet.transfer_net_amount ?? 0) }
+                        : {}
+            ),
             credit_limit: values.wallet_type === "credit_card" ? values.credit_limit : null,
         }
 

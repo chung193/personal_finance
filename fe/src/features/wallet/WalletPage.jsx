@@ -10,8 +10,8 @@ import { getWalletBalanceSummaries } from "@/features/analytics/financeAnalytics
 
 async function getData() {
     const [walletResponse, transactionResponse] = await Promise.all([
-        apiService.getNoAuth("wallet/all"),
-        apiService.getNoAuth("transaction/report"),
+        apiService.get("wallet/all"),
+        apiService.get("transaction/report"),
     ])
     const wallets = walletResponse.data.data ?? []
     const transactions = transactionResponse.data.data.transactions ?? []

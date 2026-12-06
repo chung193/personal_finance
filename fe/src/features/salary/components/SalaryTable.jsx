@@ -23,7 +23,70 @@ export default function SalaryTable({ salaryData, calculatedSalary = {} }) {
     };
 
     return (
-        <div className="app-panel overflow-hidden">
+        <div>
+            <div className="space-y-3 md:hidden">
+                {salaryTableSections.map((section) => (
+                    <section key={`mobile-${section.code}`} className="app-panel overflow-hidden">
+                        <header className="flex items-center justify-between gap-3 bg-primary/10 px-3 py-3">
+                            <h2 className="font-semibold text-primary">{section.code}. {section.title}</h2>
+                            <span className="shrink-0 text-xs text-muted-foreground">{section.columnTitle}</span>
+                        </header>
+                        <div className="divide-y divide-border">
+                            {section.rows.map((row, rowIndex) => {
+                                if (row.type === "group") {
+                                    return (
+                                        <p
+                                            key={`mobile-${section.code}-${row.id}-${rowIndex}`}
+                                            className="bg-muted/40 px-3 py-2 text-sm font-semibold"
+                                        >
+                                            {row.label}
+                                        </p>
+                                    )
+                                }
+
+                                if (row.subRows) {
+                                    return row.subRows.map((subRow, index) => (
+                                        <div
+                                            key={`mobile-${section.code}-${row.id}-${index}`}
+                                            className="flex items-start justify-between gap-3 px-3 py-3"
+                                        >
+                                            <p className="min-w-0 text-sm">
+                                                <span className="mr-1 text-xs text-muted-foreground">{row.id}</span>
+                                                {row.label} · {subRow.label}
+                                            </p>
+                                            <strong className="shrink-0 text-right text-sm tabular-nums">
+                                                {renderValue(subRow.field, section.code === "A")}
+                                            </strong>
+                                        </div>
+                                    ))
+                                }
+
+                                const isQuantity = section.code === "A" || row.field === "numberOfDependents"
+                                const isNetSalary = row.field === "netSalary"
+                                return (
+                                    <div
+                                        key={`mobile-${section.code}-${row.id}`}
+                                        className={`flex items-start justify-between gap-3 px-3 py-3 ${
+                                            isNetSalary ? "bg-emerald-50 dark:bg-emerald-950/50" : ""
+                                        }`}
+                                    >
+                                        <p className={`min-w-0 text-sm ${isNetSalary ? "font-semibold text-emerald-800 dark:text-emerald-200" : ""}`}>
+                                            {row.id !== "*" && <span className="mr-1 text-xs text-muted-foreground">{row.id}</span>}
+                                            {row.label}
+                                        </p>
+                                        <strong className={`shrink-0 text-right text-sm tabular-nums ${
+                                            isNetSalary ? "text-emerald-800 dark:text-emerald-200" : ""
+                                        }`}>
+                                            {renderValue(row.field, isQuantity)}
+                                        </strong>
+                                    </div>
+                                )
+                            })}
+                        </div>
+                    </section>
+                ))}
+            </div>
+            <div className="app-panel hidden overflow-hidden md:block">
             <Table className="min-w-[590px]">
                 <TableHeader>
                     <TableRow className="bg-muted hover:bg-muted">
@@ -125,6 +188,7 @@ export default function SalaryTable({ salaryData, calculatedSalary = {} }) {
                     ))}
                 </TableBody>
             </Table>
+            </div>
         </div>
     );
 }
