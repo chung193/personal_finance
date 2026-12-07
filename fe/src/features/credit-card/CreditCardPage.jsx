@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import apiService from "@/services/common"
 import { formatMoney } from "@/utils/common"
 import { getWalletIconUrl } from "@/utils/walletIcons"
+import { bi } from "@/lib/bilingual"
 import {
     getCurrentMonth,
     getTransactionType,
@@ -87,7 +88,7 @@ function CardOverview({ wallet, summary }) {
                 <CardIcon wallet={wallet} />
                 <div className="min-w-0 flex-1">
                     <h2 className="truncate font-semibold" title={wallet.name}>{wallet.name}</h2>
-                    <p className="text-sm text-muted-foreground">Thẻ tín dụng</p>
+                    <p className="text-sm text-muted-foreground">{bi("Thẻ tín dụng", "Credit card")}</p>
                 </div>
                 {isOverLimit && <Badge variant="destructive">Vượt hạn mức</Badge>}
             </div>
@@ -182,7 +183,7 @@ function CardTransactions({ transactions, wallets }) {
     return (
         <section className="space-y-4 rounded-xl border border-border bg-card p-5">
             <div>
-                <h2 className="font-semibold">Giao dịch thẻ trong tháng</h2>
+                <h2 className="font-semibold">{bi("Giao dịch thẻ trong tháng", "Card transactions this month")}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                     Gồm chi tiêu, thu/hoàn tiền và các khoản thanh toán thẻ.
                 </p>
@@ -222,11 +223,11 @@ function CardTransactions({ transactions, wallets }) {
                     <table className="w-full min-w-[640px] text-sm">
                         <thead className="border-b border-border bg-muted/50 text-left">
                             <tr>
-                                <th className="px-3 py-3 font-medium">Ngày</th>
-                                <th className="px-3 py-3 font-medium">Thẻ</th>
-                                <th className="px-3 py-3 font-medium">Giao dịch</th>
-                                <th className="px-3 py-3 font-medium">Ghi chú</th>
-                                <th className="px-3 py-3 text-right font-medium">Số tiền</th>
+                                <th className="px-3 py-3 font-medium">{bi("Ngày", "Date")}</th>
+                                <th className="px-3 py-3 font-medium">{bi("Thẻ", "Card")}</th>
+                                <th className="px-3 py-3 font-medium">{bi("Giao dịch", "Transaction")}</th>
+                                <th className="px-3 py-3 font-medium">{bi("Ghi chú", "Note")}</th>
+                                <th className="px-3 py-3 text-right font-medium">{bi("Số tiền", "Amount")}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
@@ -322,14 +323,12 @@ export default function CreditCardPage() {
                 <div>
                     <h1 className="app-page-title flex items-center gap-2">
                         <CreditCard aria-hidden="true" className="size-6 text-primary" />
-                        Thẻ tín dụng
+                        {bi("Thẻ tín dụng", "Credit cards")}
                     </h1>
-                    <p className="app-page-description">
-                        Theo dõi chi tiêu, thu/hoàn tiền và mức sử dụng hạn mức của từng thẻ.
-                    </p>
+                    <p className="app-page-description">{bi("Theo dõi chi tiêu, thu/hoàn tiền và mức sử dụng hạn mức của từng thẻ.", "Track spending, refunds and credit utilization for each card.")}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                    <label className="sr-only" htmlFor="credit-card-month">Tháng thống kê</label>
+                    <label className="sr-only" htmlFor="credit-card-month">{bi("Tháng thống kê", "Report month")}</label>
                     <input
                         id="credit-card-month"
                         type="month"
@@ -359,7 +358,7 @@ export default function CreditCardPage() {
 
             {loadError ? (
                 <div className="rounded-lg border border-dashed border-border px-4 py-12 text-center">
-                    <p className="font-medium">Không thể tải dữ liệu thẻ tín dụng</p>
+                    <p className="font-medium">{bi("Không thể tải dữ liệu thẻ tín dụng", "Could not load credit card data")}</p>
                     <p className="mt-1 text-sm text-muted-foreground">Kiểm tra kết nối rồi thử lại.</p>
                     <Button
                         type="button"
@@ -371,7 +370,7 @@ export default function CreditCardPage() {
                             setReloadToken((token) => token + 1)
                         }}
                     >
-                        Thử lại
+                        {bi("Thử lại", "Try again")}
                     </Button>
                 </div>
             ) : isLoading ? (
@@ -396,22 +395,22 @@ export default function CreditCardPage() {
                 <>
                     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Tổng quan thẻ tín dụng">
                         <Metric
-                            label="Chi trong tháng"
+                            label={bi("Chi trong tháng", "Spent this month")}
                             value={`${formatMoney(totals.expense)} đ`}
                             tone="text-rose-700 dark:text-rose-300"
                         />
                         <Metric
-                            label="Thu / hoàn tiền"
+                            label={bi("Thu / hoàn tiền", "Income / refunds")}
                             value={`${formatMoney(totals.income)} đ`}
                             tone="text-emerald-700 dark:text-emerald-300"
                         />
                         <Metric
-                            label="Dư nợ ước tính"
+                            label={bi("Dư nợ ước tính", "Estimated balance")}
                             value={`${formatMoney(totals.used)} đ`}
                             tone="text-primary"
                         />
                         <Metric
-                            label="Hạn mức còn lại"
+                            label={bi("Hạn mức còn lại", "Available credit")}
                             value={totals.limitCount === cards.length
                                 ? `${formatMoney(totals.available)} đ`
                                 : "Chưa đủ dữ liệu"}

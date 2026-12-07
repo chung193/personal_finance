@@ -10,6 +10,7 @@ import { useGlobalContext } from "@/providers/globalProvider"
 import apiService from "@/services/common"
 import { getStoredAuthUser } from "@/utils/auth"
 import { getWalletIconFileName } from "@/utils/walletIcons"
+import { bi } from "@/lib/bilingual"
 import { NumericFormat } from "react-number-format"
 
 const walletIcons = Object.entries(
@@ -294,7 +295,7 @@ export default function WalletModal({ wallet, onSaved }) {
                     type="submit"
                     disabled={isSubmitting}
                 >
-                    {isSubmitting ? "Đang lưu..." : isEditing ? "Cập nhật" : "Lưu"}
+                    {isSubmitting ? bi("Đang lưu...", "Saving...") : isEditing ? bi("Cập nhật", "Update") : bi("Lưu", "Save")}
                 </Button>
             </FieldGroup>
         </form>

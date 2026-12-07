@@ -4,14 +4,10 @@ import { createColumnHelper } from "@tanstack/react-table"
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, CornerDownRight, Pencil, Trash2 } from "lucide-react"
 import { DynamicIcon, iconNames } from "lucide-react/dynamic"
 import { Button } from "@/components/ui/button"
+import { bi } from "@/lib/bilingual"
 import { Checkbox } from "@/components/ui/checkbox"
 
 const columnHelper = createColumnHelper()
-const categoryTypeLabels = {
-    expense: "Chi tiêu",
-    income: "Thu nhập",
-}
-
 function sortableHeader(label) {
     return ({ column }) => {
         if (!column.getCanSort()) return label
@@ -48,6 +44,10 @@ export function createCategoryColumns({
 }) {
     const selectedIdSet = new Set(selectedIds.map(String))
     const categoryNames = new Map(categories.map((category) => [String(category.id), category.name]))
+    const categoryTypeLabels = {
+        expense: bi("Chi tiêu", "Expense"),
+        income: bi("Thu nhập", "Income"),
+    }
 
     return columnHelper.columns([
         columnHelper.display({
@@ -80,9 +80,9 @@ export function createCategoryColumns({
             ),
         }),
         columnHelper.accessor("name", {
-            header: sortableHeader("Tên"),
+            header: sortableHeader(bi("Tên", "Name")),
             enableSorting: true,
-            meta: { label: "Tên" },
+            meta: { label: bi("Tên", "Name") },
             cell: ({ row, getValue }) => (
                 <div
                     className="flex items-center"
@@ -117,16 +117,16 @@ export function createCategoryColumns({
             sortFn: "alphanumeric",
         }),
         columnHelper.accessor("type", {
-            header: sortableHeader("Loại"),
+            header: sortableHeader(bi("Loại", "Type")),
             enableSorting: true,
-            meta: { label: "Loại" },
+            meta: { label: bi("Loại", "Type") },
             cell: ({ getValue }) => categoryTypeLabels[getValue()] ?? getValue(),
             sortFn: "alphanumeric",
         }),
         columnHelper.accessor("parent_id", {
-            header: sortableHeader("Danh mục cha"),
+            header: sortableHeader(bi("Danh mục cha", "Parent category")),
             enableSorting: true,
-            meta: { label: "Danh mục cha" },
+            meta: { label: bi("Danh mục cha", "Parent category") },
             cell: ({ getValue }) => {
                 const parentId = getValue()
                 return parentId ? categoryNames.get(String(parentId)) ?? "Không xác định" : "Danh mục gốc"
@@ -134,9 +134,9 @@ export function createCategoryColumns({
             sortFn: "basic",
         }),
         columnHelper.accessor("icon", {
-            header: sortableHeader("Biểu tượng"),
+            header: sortableHeader(bi("Biểu tượng", "Icon")),
             enableSorting: true,
-            meta: { label: "Biểu tượng" },
+            meta: { label: bi("Biểu tượng", "Icon") },
             cell: ({ getValue }) => {
                 const iconName = getValue()
                 return iconNames.includes(iconName)
@@ -149,7 +149,7 @@ export function createCategoryColumns({
             id: "actions",
             enableSorting: false,
             enableHiding: false,
-            header: "Thao tác",
+            header: bi("Thao tác", "Actions"),
             cell: ({ row }) => (
                 <div className="flex gap-2">
                     <Button

@@ -6,22 +6,12 @@ import { DynamicIcon, iconNames } from "lucide-react/dynamic"
 import { format, isValid, parseISO } from "date-fns"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { bi } from "@/lib/bilingual"
 import { Checkbox } from "@/components/ui/checkbox"
 import { formatMoney } from "@/utils/common"
 import { getWalletIconUrl } from "@/utils/walletIcons"
 
 const columnHelper = createColumnHelper()
-const categoryTypes = {
-    expense: {
-        label: "Chi phí",
-        className: "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-300",
-    },
-    income: {
-        label: "Thu nhập",
-        className: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300",
-    },
-}
-
 function sortableHeader(label) {
     return ({ column }) => {
         if (!column.getCanSort()) return label
@@ -53,6 +43,16 @@ export function createTransactionColumns({
     onDelete,
 }) {
     const selectedIdSet = new Set(selectedIds.map(String))
+    const categoryTypes = {
+        expense: {
+            label: bi("Chi phí", "Expense"),
+            className: "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-300",
+        },
+        income: {
+            label: bi("Thu nhập", "Income"),
+            className: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300",
+        },
+    }
 
     return columnHelper.columns([
         columnHelper.display({
@@ -85,9 +85,9 @@ export function createTransactionColumns({
             ),
         }),
         columnHelper.accessor("date", {
-            header: sortableHeader("Ngày"),
+            header: sortableHeader(bi("Ngày", "Date")),
             enableSorting: true,
-            meta: { label: "Ngày" },
+            meta: { label: bi("Ngày", "Date") },
             cell: ({ row, getValue }) => {
                 const value = getValue()
                 const date = value instanceof Date
@@ -115,9 +115,9 @@ export function createTransactionColumns({
         }),
 
         columnHelper.accessor("amount", {
-            header: sortableHeader("Số tiền"),
+            header: sortableHeader(bi("Số tiền", "Amount")),
             enableSorting: true,
-            meta: { label: "Số tiền" },
+            meta: { label: bi("Số tiền", "Amount") },
             cell: ({ row, getValue }) => {
                 const amount = getValue()
                 const transaction = row.original
@@ -140,9 +140,9 @@ export function createTransactionColumns({
             sortFn: "alphanumeric",
         }),
         columnHelper.accessor("balance_after", {
-            header: sortableHeader("Số dư sau giao dịch"),
+            header: sortableHeader(bi("Số dư sau giao dịch", "Balance after transaction")),
             enableSorting: true,
-            meta: { label: "Số dư sau giao dịch" },
+            meta: { label: bi("Số dư sau giao dịch", "Balance after transaction") },
             cell: ({ row, getValue }) => {
                 const balance = getValue()
                 if (balance == null) {
@@ -154,9 +154,9 @@ export function createTransactionColumns({
             sortFn: "basic",
         }),
         columnHelper.accessor("note", {
-            header: sortableHeader("Ghi chú"),
+            header: sortableHeader(bi("Ghi chú", "Note")),
             enableSorting: true,
-            meta: { label: "Ghi chú" },
+            meta: { label: bi("Ghi chú", "Note") },
             cell: ({ getValue }) => {
                 const note = getValue()
                 return typeof note === "string" && note.trim() ? note : "Không có ghi chú"
@@ -164,9 +164,9 @@ export function createTransactionColumns({
             sortFn: "text",
         }),
         columnHelper.accessor("event.name", {
-            header: sortableHeader("Sự kiện"),
+            header: sortableHeader(bi("Sự kiện", "Event")),
             enableSorting: true,
-            meta: { label: "Sự kiện" },
+            meta: { label: bi("Sự kiện", "Event") },
             cell: ({ getValue }) => {
                 const eventName = getValue()
                 return eventName ?? "Không xác định"
@@ -174,9 +174,9 @@ export function createTransactionColumns({
             sortFn: "basic",
         }),
         columnHelper.accessor("category.name", {
-            header: sortableHeader("Danh mục"),
+            header: sortableHeader(bi("Danh mục", "Category")),
             enableSorting: true,
-            meta: { label: "Danh mục" },
+            meta: { label: bi("Danh mục", "Category") },
             cell: ({ row, getValue }) => {
                 const categoryName = row.original.transaction_subtype === "transfer"
                     ? "Chuyển tiền"
@@ -199,9 +199,9 @@ export function createTransactionColumns({
             sortFn: "alphanumeric",
         }),
         columnHelper.accessor("category.type", {
-            header: sortableHeader("Loại giao dịch"),
+            header: sortableHeader(bi("Loại giao dịch", "Transaction type")),
             enableSorting: true,
-            meta: { label: "Loại giao dịch" },
+            meta: { label: bi("Loại giao dịch", "Transaction type") },
             cell: ({ row, getValue }) => {
                 if (row.original.transaction_subtype === "transfer") {
                     return (
@@ -227,9 +227,9 @@ export function createTransactionColumns({
             sortFn: "alphanumeric",
         }),
         columnHelper.accessor("wallet.name", {
-            header: sortableHeader("Ví"),
+            header: sortableHeader(bi("Ví", "Wallet")),
             enableSorting: true,
-            meta: { label: "Ví" },
+            meta: { label: bi("Ví", "Wallet") },
             cell: ({ row, getValue }) => {
                 const transaction = row.original
                 const isTransfer = transaction.transaction_subtype === "transfer"
@@ -266,7 +266,7 @@ export function createTransactionColumns({
             id: "actions",
             enableSorting: false,
             enableHiding: false,
-            header: "Thao tác",
+            header: bi("Thao tác", "Actions"),
             cell: ({ row }) => (
                 <div className="flex gap-2">
                     <Button

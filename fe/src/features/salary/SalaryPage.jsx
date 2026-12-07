@@ -4,6 +4,7 @@ import useSalary from "./hooks/useSalary";
 import SalaryForm from "./components/SalaryForm";
 import SalaryTable from "./components/SalaryTable";
 import { formatMoney } from "./utils/formatMoney";
+import { bi } from "@/lib/bilingual";
 
 export default function SalaryPage() {
     const {
@@ -23,14 +24,12 @@ export default function SalaryPage() {
             <header className="app-page-header">
                 <div>
                     <p className="text-sm font-semibold text-primary">
-                        BẢNG TÍNH THU NHẬP
+                        {bi("BẢNG TÍNH THU NHẬP", "INCOME CALCULATOR")}
                     </p>
                     <h1 className="app-page-title mt-1">
-                        Tính lương hàng tháng
+                        {bi("Tính lương hàng tháng", "Monthly salary calculator")}
                     </h1>
-                    <p className="app-page-description max-w-2xl">
-                        Nhập ngày công, phụ cấp và các khoản giảm trừ để xem ước tính thực lĩnh.
-                    </p>
+                    <p className="app-page-description max-w-2xl">{bi("Nhập ngày công, phụ cấp và các khoản giảm trừ để xem ước tính thực lĩnh.", "Enter workdays, allowances and deductions to estimate your take-home pay.")}</p>
                 </div>
                 <Button
                     type="button"
@@ -39,7 +38,7 @@ export default function SalaryPage() {
                     className="h-10 gap-2 self-start sm:self-auto"
                 >
                     <RotateCcw size={16} />
-                    Khôi phục mặc định
+                    {bi("Khôi phục mặc định", "Restore defaults")}
                 </Button>
             </header>
 
@@ -47,37 +46,37 @@ export default function SalaryPage() {
                 <div className="rounded-xl bg-primary p-5 text-primary-foreground sm:col-span-2 xl:col-span-1">
                     <div className="flex items-center gap-2 text-sm font-medium text-primary-foreground/80">
                         <WalletCards size={18} />
-                        Thực lĩnh ước tính
+                        {bi("Thực lĩnh ước tính", "Estimated take-home pay")}
                     </div>
                     <p className="mt-5 text-3xl font-bold tracking-tight tabular-nums">
                         {formatMoney(calculatedSalary.netSalary)} đ
                     </p>
                     <p className="mt-2 text-xs text-primary-foreground/80">
-                        Sau thuế, bảo hiểm và các khoản điều chỉnh
+                        {bi("Sau thuế, bảo hiểm và các khoản điều chỉnh", "After tax, insurance and adjustments")}
                     </p>
                 </div>
 
                 <div className="app-panel p-5">
                     <p className="text-sm font-medium text-muted-foreground">
-                        Tổng lương & phụ cấp
+                        {bi("Tổng lương & phụ cấp", "Salary and allowances")}
                     </p>
                     <p className="mt-5 text-2xl font-bold tracking-tight text-foreground tabular-nums">
                         {formatMoney(calculatedSalary.totalMonthMoney)} đ
                     </p>
                     <p className="mt-2 text-xs text-muted-foreground">
-                        Tổng thu nhập trước các khoản giảm trừ
+                        {bi("Tổng thu nhập trước các khoản giảm trừ", "Total income before deductions")}
                     </p>
                 </div>
 
                 <div className="app-panel p-5">
                     <p className="text-sm font-medium text-muted-foreground">
-                        Thuế & bảo hiểm
+                        {bi("Thuế & bảo hiểm", "Tax and insurance")}
                     </p>
                     <p className="mt-5 text-2xl font-bold tracking-tight text-foreground tabular-nums">
                         {formatMoney(calculatedSalary.totalTaxMoney)} đ
                     </p>
                     <p className="mt-2 text-xs text-muted-foreground">
-                        Chưa bao gồm khấu trừ khác
+                        {bi("Chưa bao gồm khấu trừ khác", "Excludes other deductions")}
                     </p>
                 </div>
             </section>
@@ -86,10 +85,10 @@ export default function SalaryPage() {
                 <section className="app-panel p-5 sm:p-6">
                     <div className="mb-6">
                         <h2 className="text-lg font-semibold text-card-foreground">
-                            Thông tin tính lương
+                            {bi("Thông tin tính lương", "Salary details")}
                         </h2>
                         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                            Các khoản tiền nhập theo đồng Việt Nam.
+                            {bi("Các khoản tiền nhập theo đồng Việt Nam.", "Enter monetary amounts in Vietnamese dong.")}
                         </p>
                     </div>
                     {allocatedDays > salaryData.totalDay && (
@@ -110,10 +109,10 @@ export default function SalaryPage() {
                 <section className="app-panel min-w-0 p-5 sm:p-6">
                     <div className="mb-5">
                         <h2 className="text-lg font-semibold text-card-foreground">
-                            Chi tiết bảng lương
+                            {bi("Chi tiết bảng lương", "Salary breakdown")}
                         </h2>
                         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                            Bảng được cập nhật ngay khi anh thay đổi thông tin.
+                            {bi("Bảng được cập nhật ngay khi anh thay đổi thông tin.", "The table updates as you change the inputs.")}
                         </p>
                     </div>
                     <SalaryTable

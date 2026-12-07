@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useGlobalContext } from "@/providers/globalProvider"
 import apiService from "@/services/common"
+import { bi } from "@/lib/bilingual"
 
 const eventSchema = z.object({
     name: z.string().trim().min(1, "Vui lòng nhập tên sự kiện.").max(255, "Tên sự kiện không được vượt quá 255 ký tự."),
@@ -134,7 +135,7 @@ export default function EventModal({ event, onSaved }) {
                 </label>
                 <div className="flex justify-end">
                     <Button type="submit" className="rounded" disabled={isSubmitting}>
-                        {isSubmitting ? "Đang lưu..." : isEditing ? "Lưu thay đổi" : "Tạo sự kiện"}
+                        {isSubmitting ? bi("Đang lưu...", "Saving...") : isEditing ? bi("Lưu thay đổi", "Save changes") : bi("Tạo sự kiện", "Create event")}
                     </Button>
                 </div>
             </FieldGroup>

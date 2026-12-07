@@ -3,6 +3,7 @@
 import { createColumnHelper } from "@tanstack/react-table"
 import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { bi } from "@/lib/bilingual"
 import { Checkbox } from "@/components/ui/checkbox"
 import { formatMoney } from "@/utils/common"
 import { getWalletIconUrl } from "@/utils/walletIcons"
@@ -71,25 +72,25 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
             ),
         }),
         columnHelper.accessor("name", {
-            header: sortableHeader("Tên"),
+            header: sortableHeader(bi("Tên", "Name")),
             enableSorting: true,
             enableHiding: true,
-            meta: { label: "Tên" },
+            meta: { label: bi("Tên", "Name") },
             sortFn: "alphanumeric",
         }),
         columnHelper.accessor("wallet_type", {
-            header: sortableHeader("Loại ví"),
+            header: sortableHeader(bi("Loại ví", "Wallet type")),
             enableSorting: true,
             enableHiding: true,
-            meta: { label: "Loại ví" },
+            meta: { label: bi("Loại ví", "Wallet type") },
             cell: ({ getValue }) => walletTypeLabels[getValue()] ?? getValue(),
             sortFn: "alphanumeric",
         }),
         columnHelper.accessor("initial_amount", {
-            header: sortableHeader("Số dư ban đầu"),
+            header: sortableHeader(bi("Số dư ban đầu", "Opening balance")),
             enableSorting: true,
             enableHiding: true,
-            meta: { label: "Số dư ban đầu" },
+            meta: { label: bi("Số dư ban đầu", "Opening balance") },
             cell: ({ getValue }) => {
                 const amount = getValue()
                 return amount == null ? "Không xác định" : `${formatMoney(amount)} đ`
@@ -97,10 +98,10 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
             sortFn: "basic",
         }),
         columnHelper.accessor("current_balance", {
-            header: sortableHeader("Số dư hiện tại"),
+            header: sortableHeader(bi("Số dư hiện tại", "Current balance")),
             enableSorting: true,
             enableHiding: true,
-            meta: { label: "Số dư hiện tại" },
+            meta: { label: bi("Số dư hiện tại", "Current balance") },
             cell: ({ getValue }) => {
                 const amount = getValue()
                 return amount == null ? "Không xác định" : `${formatMoney(amount)} đ`
@@ -108,18 +109,18 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
             sortFn: "basic",
         }),
         columnHelper.accessor("include_in_total", {
-            header: sortableHeader("Tính vào tổng"),
+            header: sortableHeader(bi("Tính vào tổng", "Include in total")),
             enableSorting: true,
             enableHiding: true,
-            meta: { label: "Tính vào tổng" },
+            meta: { label: bi("Tính vào tổng", "Include in total") },
             cell: ({ getValue }) => Number(getValue()) === 1 ? "Có" : "Không",
             sortFn: "basic",
         }),
         columnHelper.accessor("icon", {
-            header: sortableHeader("Ảnh đại diện"),
+            header: sortableHeader(bi("Ảnh đại diện", "Icon")),
             enableSorting: true,
             enableHiding: true,
-            meta: { label: "Ảnh đại diện" },
+            meta: { label: bi("Ảnh đại diện", "Icon") },
             cell: ({ getValue }) => {
                 const iconName = getValue()
                 const iconSrc = getWalletIconUrl(iconName)
@@ -134,7 +135,7 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
             id: "actions",
             enableSorting: false,
             enableHiding: false,
-            header: "Thao tác",
+            header: bi("Thao tác", "Actions"),
             cell: ({ row }) => (
                 <div className="flex gap-2">
                     <Button

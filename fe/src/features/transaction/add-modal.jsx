@@ -23,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
 import { orderCategoriesAsTree } from "@/features/category/category-tree"
 import MoneyCalculatorInput from "./MoneyCalculatorInput"
+import { bi } from "@/lib/bilingual"
 import {
     Popover,
     PopoverContent,
@@ -574,7 +575,7 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
                     disabled={isSubmitting}
                 >
                     {isSubmitting && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
-                    {isSubmitting ? "Đang lưu..." : isEditing ? "Cập nhật" : "Lưu"}
+                    {isSubmitting ? bi("Đang lưu...", "Saving...") : isEditing ? bi("Cập nhật", "Update") : bi("Lưu", "Save")}
                 </Button>
             </FieldGroup>
         </form>

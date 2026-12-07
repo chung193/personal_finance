@@ -18,9 +18,14 @@ import MainLayout from "@/layouts/MainLayout";
 import AuthLayout from "@/layouts/AuthLayout";
 import SettingsPage from "@/features/settings/SettingsPage";
 import UserManagementPage from "@/features/users/UserManagementPage";
+import SplitExpensesPage from "@/features/split-expenses/SplitExpensesPage";
 import { RequireAdmin, RequireAuth } from "@/routers/RequireAuth";
+import { useLanguage } from "@/providers/LanguageProvider";
 
 export default function MainRouter() {
+    const { language } = useLanguage();
+    // Subscribe the route tree so bi() labels and generated table columns refresh immediately.
+    void language;
     return (
         <Routes>
             <Route element={<RequireAuth />}>
@@ -42,6 +47,7 @@ export default function MainRouter() {
                 </Route>
                 <Route path="/test" element={<Test />} />
                 <Route path="/salary" element={<Salary />} />
+                <Route path="/split-expenses" element={<SplitExpensesPage />} />
               </Route>
             </Route>
             <Route element={<AuthLayout />}>

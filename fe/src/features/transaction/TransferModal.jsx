@@ -15,6 +15,7 @@ import { useGlobalContext } from "@/providers/globalProvider"
 import apiService from "@/services/common"
 import { getStoredAuthUser } from "@/utils/auth"
 import MoneyCalculatorInput from "./MoneyCalculatorInput"
+import { bi } from "@/lib/bilingual"
 
 const transferSchema = z.object({
     date: z.date(),
@@ -276,7 +277,7 @@ export default function TransferModal({ transaction, onSaved }) {
                     disabled={isSubmitting}
                 >
                     {isSubmitting && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
-                    {isSubmitting ? "Đang lưu..." : isEditing ? "Cập nhật chuyển tiền" : "Chuyển tiền"}
+                    {isSubmitting ? bi("Đang lưu...", "Saving...") : isEditing ? bi("Cập nhật chuyển tiền", "Update transfer") : bi("Chuyển tiền", "Transfer")}
                 </Button>
             </FieldGroup>
         </form>

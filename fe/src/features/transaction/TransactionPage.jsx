@@ -14,6 +14,7 @@ import { vi } from "date-fns/locale"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Input } from "@/components/ui/input"
+import { bi } from "@/lib/bilingual"
 import {
     Select,
     SelectContent,
@@ -452,8 +453,8 @@ export default function TransactionPage() {
         <div className="app-page">
             <header className="app-page-header">
                 <div>
-                    <h1 className="app-page-title">Giao dịch</h1>
-                    <p className="app-page-description">Theo dõi và lọc các khoản thu, chi và chuyển tiền.</p>
+                    <h1 className="app-page-title">{bi("Giao dịch", "Transactions")}</h1>
+                    <p className="app-page-description">{bi("Theo dõi và lọc các khoản thu, chi và chuyển tiền.", "Track and filter income, expenses and transfers.")}</p>
                 </div>
                 <div className="app-page-actions">
                 <Button
@@ -462,7 +463,7 @@ export default function TransactionPage() {
                     onClick={openAddModal}
                 >
                     <Plus aria-hidden="true" />
-                    Thêm giao dịch
+                    {bi("Thêm giao dịch", "Add transaction")}
                 </Button>
                 <Button
                     type="button"
@@ -470,7 +471,7 @@ export default function TransactionPage() {
                     onClick={() => openTransferModal()}
                 >
                     <ArrowRightLeft aria-hidden="true" />
-                    Chuyển tiền
+                    {bi("Chuyển tiền", "Transfer")}
                 </Button>
                 <Button
                     type="button"
@@ -490,7 +491,7 @@ export default function TransactionPage() {
                     }))}
                 >
                     <RefreshCw aria-hidden="true" />
-                    Tải lại
+                    {bi("Tải lại", "Refresh")}
                 </Button>
                 <Button
                     type="button"
@@ -499,7 +500,7 @@ export default function TransactionPage() {
                     onClick={confirmDeleteSelected}
                 >
                     <Trash2 aria-hidden="true" />
-                    Xóa đã chọn ({selectedIds.length})
+                    {bi(`Xóa đã chọn (${selectedIds.length})`, `Delete selected (${selectedIds.length})`)}
                 </Button>
                 </div>
             </header>
@@ -512,7 +513,7 @@ export default function TransactionPage() {
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    aria-label="Chọn tháng giao dịch"
+                    aria-label={bi("Chọn tháng giao dịch", "Select transaction month")}
                                     className="w-56 justify-start rounded-lg text-left font-normal"
                                 />
                             }
@@ -533,7 +534,7 @@ export default function TransactionPage() {
                     </Popover>
                 </div>
                 <Button type="button" onClick={applySelectedMonth}>
-                    Xem tháng
+                    {bi("Xem tháng", "View month")}
                 </Button>
             </div>
 
@@ -543,7 +544,7 @@ export default function TransactionPage() {
                 className="app-panel p-4"
             >
                 <div className="flex items-center justify-between gap-2">
-                    <h2 className="font-semibold text-card-foreground">Bộ lọc giao dịch</h2>
+                    <h2 className="font-semibold text-card-foreground">{bi("Bộ lọc giao dịch", "Transaction filters")}</h2>
                     <Collapsible.Trigger
                         render={
                             <Button
@@ -557,7 +558,7 @@ export default function TransactionPage() {
                             aria-hidden="true"
                             className={`transition-transform ${filtersOpen ? "rotate-180" : ""}`}
                         />
-                        {filtersOpen ? "Thu gọn" : "Mở bộ lọc"}
+                        {filtersOpen ? bi("Thu gọn", "Collapse") : bi("Mở bộ lọc", "Open filters")}
                     </Collapsible.Trigger>
                 </div>
                 <Collapsible.Panel id="transaction-filter-fields">
@@ -694,10 +695,10 @@ export default function TransactionPage() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <Button type="submit" >
-                        Áp dụng lọc
+                        {bi("Áp dụng lọc", "Apply filters")}
                     </Button>
                     <Button type="button" variant="outline" className="rounded" onClick={clearFilters}>
-                        Xóa bộ lọc
+                        {bi("Xóa bộ lọc", "Clear filters")}
                     </Button>
                 </div>
                     </form>

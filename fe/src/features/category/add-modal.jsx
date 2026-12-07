@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { useGlobalContext } from "@/providers/globalProvider"
 import apiService from "@/services/common"
 import { getStoredAuthUser } from "@/utils/auth"
+import { bi } from "@/lib/bilingual"
 
 const iconOptions = [...iconNames].sort((first, second) => first.localeCompare(second))
 const categorySchema = z.object({
@@ -236,7 +237,7 @@ export default function CategoryModal({ category, categories, onSaved }) {
                                         className="mt-2 w-full rounded"
                                         onClick={() => setVisibleIconCount((count) => count + ICONS_PER_PAGE)}
                                     >
-                                        Hiện thêm
+                                        {bi("Hiện thêm", "Show more")}
                                     </Button>
                                 )}
                                 <p className="mt-1 text-xs text-muted-foreground">
@@ -252,7 +253,7 @@ export default function CategoryModal({ category, categories, onSaved }) {
                     type="submit"
                     disabled={isSubmitting}
                 >
-                    {isSubmitting ? "Đang lưu..." : isEditing ? "Cập nhật" : "Lưu"}
+                    {isSubmitting ? bi("Đang lưu...", "Saving...") : isEditing ? bi("Cập nhật", "Update") : bi("Lưu", "Save")}
                 </Button>
             </FieldGroup>
         </form>

@@ -9,18 +9,19 @@ import apiService from "@/services/common"
 import { useGlobalContext } from "@/providers/globalProvider"
 import { formatMoney } from "@/utils/common"
 import { getWalletIconUrl } from "@/utils/walletIcons"
+import { bi } from "@/lib/bilingual"
 
 const columnHelper = createColumnHelper()
 const principalLoanTypes = new Set(["borrowing", "lending"])
 const loanTabs = [
-    { value: "borrowing", label: "Đi vay" },
-    { value: "lending", label: "Cho vay" },
-    { value: "all", label: "Tất cả" },
+    { value: "borrowing", label: bi("Đi vay", "Borrowing") },
+    { value: "lending", label: bi("Cho vay", "Lending") },
+    { value: "all", label: bi("Tất cả", "All") },
 ]
 const statusFilters = [
-    { value: "all", label: "Mọi trạng thái" },
-    { value: "pending", label: "Chưa hoàn thành" },
-    { value: "completed", label: "Đã hoàn thành" },
+    { value: "all", label: bi("Mọi trạng thái", "All statuses") },
+    { value: "pending", label: bi("Chưa hoàn thành", "Pending") },
+    { value: "completed", label: bi("Đã hoàn thành", "Completed") },
 ]
 
 const loanTypeLabels = {
@@ -46,8 +47,8 @@ function matchesLoanTab(transaction, activeTab) {
 function createLoanColumns(onStatusChange) {
     return [
         columnHelper.accessor("date", {
-            header: "Ngày",
-            meta: { label: "Ngày" },
+            header: bi("Ngày", "Date"),
+            meta: { label: bi("Ngày", "Date") },
             cell: ({ getValue }) => {
                 const value = getValue()
                 const date = typeof value === "string" ? parseISO(value) : null
@@ -55,21 +56,21 @@ function createLoanColumns(onStatusChange) {
             },
         }),
         columnHelper.accessor("loan_type", {
-            header: "Loại giao dịch",
-            meta: { label: "Loại giao dịch" },
+            header: bi("Loại giao dịch", "Transaction type"),
+            meta: { label: bi("Loại giao dịch", "Transaction type") },
             cell: ({ getValue }) => loanTypeLabels[getValue()] ?? "Không xác định",
         }),
         columnHelper.accessor("note", {
-            header: "Ghi chú",
-            meta: { label: "Ghi chú" },
+            header: bi("Ghi chú", "Note"),
+            meta: { label: bi("Ghi chú", "Note") },
             cell: ({ getValue }) => {
                 const note = getValue()
                 return typeof note === "string" && note.trim() ? note : "Không có ghi chú"
             },
         }),
         columnHelper.accessor("wallet.name", {
-            header: "Ví",
-            meta: { label: "Ví" },
+            header: bi("Ví", "Wallet"),
+            meta: { label: bi("Ví", "Wallet") },
             cell: ({ row, getValue }) => {
                 const wallet = row.original.wallet
                 const iconSrc = getWalletIconUrl(wallet?.icon)
@@ -85,8 +86,8 @@ function createLoanColumns(onStatusChange) {
             },
         }),
         columnHelper.accessor("amount", {
-            header: "Số tiền",
-            meta: { label: "Số tiền" },
+            header: bi("Số tiền", "Amount"),
+            meta: { label: bi("Số tiền", "Amount") },
             cell: ({ row, getValue }) => {
                 const incoming = row.original.category?.type === "income"
                 return (
@@ -100,8 +101,8 @@ function createLoanColumns(onStatusChange) {
             },
         }),
         columnHelper.accessor("status", {
-            header: "Trạng thái",
-            meta: { label: "Trạng thái" },
+            header: bi("Trạng thái", "Status"),
+            meta: { label: bi("Trạng thái", "Status") },
             cell: ({ row, getValue }) => {
                 if (!principalLoanTypes.has(row.original.loan_type)) {
                     return (
@@ -126,7 +127,7 @@ function createLoanColumns(onStatusChange) {
         }),
         columnHelper.display({
             id: "actions",
-            header: "Thao tác",
+            header: bi("Thao tác", "Actions"),
             enableHiding: false,
             cell: ({ row }) => {
                 const transaction = row.original
@@ -244,11 +245,9 @@ export default function LoanManagementPage() {
                 <div>
                     <h1 className="app-page-title flex items-center gap-2">
                         <HandCoins aria-hidden="true" className="size-6 text-primary" />
-                        Quản lý đi vay và cho vay
+                        {bi("Quản lý đi vay và cho vay", "Borrowing and lending")}
                     </h1>
-                    <p className="app-page-description">
-                        Lịch sử giao dịch từ trước đến nay và trạng thái hoàn thành của từng khoản.
-                    </p>
+                    <p className="app-page-description">{bi("Lịch sử giao dịch từ trước đến nay và trạng thái hoàn thành của từng khoản.", "Transaction history and repayment status for each loan.")}</p>
                 </div>
                 <Button
                     type="button"
@@ -267,23 +266,23 @@ export default function LoanManagementPage() {
                     }}
                 >
                     <RefreshCw aria-hidden="true" />
-                    Tải lại
+                    {bi("Tải lại", "Refresh")}
                 </Button>
             </header>
 
             <section className="grid gap-3 sm:grid-cols-3" aria-label="Tổng quan khoản vay">
                 <div className="app-panel p-4">
-                    <p className="text-sm text-muted-foreground">Khoản chưa hoàn thành</p>
+                <p className="text-sm text-muted-foreground">{bi("Khoản chưa hoàn thành", "Pending items")}</p>
                     <p className="mt-1 text-2xl font-semibold">{pendingTransactions.length}</p>
                 </div>
                 <div className="app-panel p-4">
-                    <p className="text-sm text-muted-foreground">Tổng tiền chưa hoàn thành</p>
+                <p className="text-sm text-muted-foreground">{bi("Tổng tiền chưa hoàn thành", "Total outstanding")}</p>
                     <p className="mt-1 text-2xl font-semibold">{formatMoney(
                         pendingTransactions.reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0)
                     )}</p>
                 </div>
                 <div className="app-panel p-4">
-                    <p className="text-sm text-muted-foreground">Khoản đã hoàn thành</p>
+                <p className="text-sm text-muted-foreground">{bi("Khoản đã hoàn thành", "Completed items")}</p>
                     <p className="mt-1 text-2xl font-semibold">{completedTransactions.length}</p>
                 </div>
             </section>

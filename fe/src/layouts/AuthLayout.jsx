@@ -2,14 +2,17 @@
 import { Toaster } from "@/components/ui/toast"
 import { Link, Outlet, useLocation } from "react-router-dom";
 import {
-    Wallet,
     TrendingUp,
     ShieldCheck,
 } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
+import { useLanguage } from "@/providers/LanguageProvider";
+import { Button } from "@/components/ui/button";
+import { Languages } from "lucide-react";
 
 export default function AuthLayout() {
     const { pathname } = useLocation();
+    const { language, setLanguage, t } = useLanguage();
     return (
         <div className="grid h-dvh w-full grid-cols-1 overflow-hidden bg-background text-foreground lg:grid-cols-2">
 
@@ -21,14 +24,8 @@ export default function AuthLayout() {
                 <div className="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-primary/10 blur-3xl" />
 
                 {/* Brand */}
-                <div className="relative flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                        <Wallet size={23} />
-                    </div>
-
-                    <span className="text-xl font-bold tracking-tight">
-                        Finance
-                    </span>
+                <div className="relative flex items-center">
+                    <img src="/logo.png" alt="Finance" className="h-11 w-auto max-w-[190px] rounded bg-white p-1" />
                 </div>
 
                 {/* Main content */}
@@ -48,9 +45,7 @@ export default function AuthLayout() {
                         </h1>
 
                         <p className="max-w-md text-base leading-relaxed text-white/75">
-                            Quản lý thu nhập, chi tiêu và tài sản
-                            của bạn trên một nền tảng duy nhất.
-                            Đơn giản, trực quan và hiệu quả.
+                            {t("tagline")}
                         </p>
                     </div>
 
@@ -102,41 +97,36 @@ export default function AuthLayout() {
             </div>
             {/* RIGHT PANEL */}
             <div className="relative flex items-center justify-center overflow-y-auto bg-background px-6 py-6 text-foreground sm:px-10 lg:px-12">
-                <div className="absolute right-4 top-4">
+                <div className="absolute right-4 top-4 flex items-center gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={() => setLanguage(language === "vi" ? "en" : "vi")} aria-label={t("language")}><Languages />{language === "vi" ? "EN" : "VI"}</Button>
                     <ModeToggle />
                 </div>
 
                 <div className="w-full max-w-sm">
 
                     {/* Mobile brand */}
-                    <div className="flex lg:hidden items-center gap-3 mb-12">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                            <Wallet size={22} />
-                        </div>
-
-                        <span className="text-xl font-bold text-foreground">
-                            Finance
-                        </span>
+                    <div className="mb-12 flex items-center lg:hidden">
+                        <img src="/logo.png" alt="Finance" className="h-10 w-auto max-w-[190px] rounded bg-white p-1" />
                     </div>
 
                     <div className="mb-9 space-y-2">
                         <h1 className="text-3xl font-bold leading-tight tracking-tight text-foreground xl:text-4xl">
-                            Welcome back!
+                            {t("welcome")}
                         </h1>
 
                         <p className="text-muted-foreground">
-                            Đăng nhập để tiếp tục quản lý tài chính của bạn.
+                            {t("loginHint")}
                         </p>
                     </div>
                     <Outlet />
                     <Toaster />
                     {/* Footer */}
-                    {pathname === "/login" && <div className="mt-10 text-center"><p className="text-sm text-muted-foreground">Chưa có tài khoản? <Link to="/register" className="font-semibold text-primary hover:underline">Đăng ký</Link></p></div>}
-                    {pathname === "/register" && <div className="mt-10 text-center"><p className="text-sm text-muted-foreground">Đã có tài khoản? <Link to="/login" className="font-semibold text-primary hover:underline">Đăng nhập</Link></p></div>}
+                    {pathname === "/login" && <div className="mt-10 text-center"><p className="text-sm text-muted-foreground">{t("registerPrompt")} <Link to="/register" className="font-semibold text-primary hover:underline">{t("register")}</Link></p></div>}
+                    {pathname === "/register" && <div className="mt-10 text-center"><p className="text-sm text-muted-foreground">{t("loginPrompt")} <Link to="/login" className="font-semibold text-primary hover:underline">{t("login")}</Link></p></div>}
 
                     <div className="mt-12 flex items-center justify-center gap-2 text-xs text-muted-foreground">
                         <ShieldCheck size={15} />
-                        Secure personal finance workspace
+                        {t("secure")}
                     </div>
                 </div>
             </div>

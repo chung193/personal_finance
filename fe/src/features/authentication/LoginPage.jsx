@@ -11,6 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import apiService from "@/services/common";
+import { useLanguage } from "@/providers/LanguageProvider";
 
 export default function LoginPage() {
     const [email, setEmail] = useState("");
@@ -21,6 +22,7 @@ export default function LoginPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
+    const { t } = useLanguage();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -40,7 +42,7 @@ export default function LoginPage() {
             navigate(destination ? `${destination.pathname}${destination.search || ""}` : "/", { replace: true });
         } catch (error) {
             setErrorMessage(
-                error.response?.data?.message || "Đăng nhập thất bại. Vui lòng thử lại."
+                error.response?.data?.message || t("loginFailed")
             );
         } finally {
             setIsSubmitting(false);
@@ -57,7 +59,7 @@ export default function LoginPage() {
                     htmlFor="email"
                     className="text-sm font-medium text-foreground"
                 >
-                    Email address
+                    {t("email")}
                 </label>
 
                 <Input
@@ -78,14 +80,14 @@ export default function LoginPage() {
                         htmlFor="password"
                         className="text-sm font-medium text-foreground"
                     >
-                        Password
+                        {t("password")}
                     </label>
 
                     <Link
                         to="/forgot-password"
                         className="text-sm font-medium text-primary hover:underline"
                     >
-                        Forgot password?
+                        {t("forgot")}
                     </Link>
                 </div>
 
@@ -93,7 +95,7 @@ export default function LoginPage() {
                     <Input
                         id="password"
                         type={showPassword ? "text" : "password"}
-                        placeholder="Enter your password"
+                        placeholder={t("enterPassword")}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         className="h-12 rounded-xl border-input bg-background pr-12 text-foreground focus-visible:ring-indigo-500"
@@ -104,7 +106,7 @@ export default function LoginPage() {
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-label={showPassword ? t("hidePassword") : t("showPassword")}
                     >
                         {showPassword ? (
                             <EyeOff size={19} />
@@ -126,7 +128,7 @@ export default function LoginPage() {
                     />
 
                     <span className="text-sm text-muted-foreground">
-                        Remember me
+                        {t("remember")}
                     </span>
                 </label>
             </div>
@@ -143,7 +145,7 @@ export default function LoginPage() {
                 disabled={isSubmitting}
                 className="h-12 w-full rounded-xl font-semibold shadow-lg shadow-primary/20"
             >
-                {isSubmitting ? "Signing in..." : "Sign in"}
+                {isSubmitting ? t("signingIn") : t("signIn")}
                 <ArrowRight size={18} className="ml-2" />
             </Button>
         </form>

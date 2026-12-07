@@ -7,6 +7,7 @@ import apiService from "@/services/common"
 import { formatMoney } from "@/utils/common"
 import { getWalletIconUrl } from "@/utils/walletIcons"
 import { getCurrentMonth, getElapsedDays, getMonthRange, getTransactionType } from "@/features/analytics/financeAnalytics"
+import { bi } from "@/lib/bilingual"
 
 const typePresentation = {
     expense: {
@@ -242,14 +243,14 @@ function BudgetOverview({ budget }) {
         <section className="space-y-5 rounded-xl border border-border bg-card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h2 className="font-semibold">Hạn mức chi tiêu</h2>
+                    <h2 className="font-semibold">{bi("Hạn mức chi tiêu", "Spending limits")}</h2>
                     <p className="mt-1 text-sm text-muted-foreground">Tiến độ ngân sách theo danh mục trong tháng</p>
                 </div>
                 <Link
                     to="/budgets"
                     className="text-sm font-medium text-primary hover:underline"
                 >
-                    Quản lý ngân sách
+                    {bi("Quản lý ngân sách", "Manage budgets")}
                 </Link>
             </div>
 
@@ -346,7 +347,7 @@ function WeeklyFlowChart({ weeks }) {
         <section className="space-y-4 rounded-xl border border-border bg-card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h2 className="font-semibold">Nhịp thu chi theo tuần</h2>
+                    <h2 className="font-semibold">{bi("Nhịp thu chi theo tuần", "Weekly cash flow")}</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
                         So sánh thu nhập và chi tiêu trong từng tuần của tháng.
                     </p>
@@ -441,7 +442,7 @@ function FinancialInsights({
     return (
         <section className="space-y-4 rounded-xl border border-border bg-card p-5">
             <div>
-                <h2 className="font-semibold">Phân tích nhanh</h2>
+                <h2 className="font-semibold">{bi("Phân tích nhanh", "Quick insights")}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                     Các tín hiệu giúp đánh giá dòng tiền và thói quen chi tiêu trong tháng.
                 </p>
@@ -633,7 +634,7 @@ export default function DashboardPage() {
         <div className="app-page">
             <header className="app-page-header">
                 <div>
-                    <h1 className="app-page-title">Tổng quan tài chính</h1>
+                    <h1 className="app-page-title">{bi("Tổng quan tài chính", "Financial overview")}</h1>
                     <p className="app-page-description">
                         Theo dõi thu chi, ngân sách và cơ cấu tài chính trong tháng.
                     </p>
@@ -685,7 +686,7 @@ export default function DashboardPage() {
                             setReloadToken((token) => token + 1)
                         }}
                     >
-                        Thử lại
+                        {bi("Thử lại", "Try again")}
                     </Button>
                 </div>
             ) : isLoading ? (
@@ -696,21 +697,21 @@ export default function DashboardPage() {
                 <>
                     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Tổng kết thu chi">
                         <MetricCard
-                            label="Tổng thu"
+                            label={bi("Tổng thu", "Total income")}
                             value={`${formatMoney(breakdowns.income)} đ`}
                             icon={ArrowDownLeft}
                             tone="bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
                             helper="Tổng thu nhập trong tháng"
                         />
                         <MetricCard
-                            label="Tổng chi"
+                            label={bi("Tổng chi", "Total expenses")}
                             value={`${formatMoney(breakdowns.expense)} đ`}
                             icon={ArrowUpRight}
                             tone="bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300"
                             helper="Tổng chi tiêu trong tháng"
                         />
                         <MetricCard
-                            label="Dòng tiền ròng"
+                            label={bi("Dòng tiền ròng", "Net cash flow")}
                             value={`${net < 0 ? "-" : ""}${formatMoney(Math.abs(net))} đ`}
                             icon={Activity}
                             tone={net < 0
@@ -719,7 +720,7 @@ export default function DashboardPage() {
                             helper="Thu nhập trừ chi tiêu"
                         />
                         <MetricCard
-                            label="Chi trung bình/ngày"
+                            label={bi("Chi trung bình/ngày", "Average daily spending")}
                             value={`${formatMoney(averageDailyExpense)} đ`}
                             icon={CalendarDays}
                             tone="bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
@@ -748,7 +749,7 @@ export default function DashboardPage() {
 
                     <section className="grid gap-4" aria-label="Cơ cấu thu chi">
                         <BreakdownPanel
-                            title="Cơ cấu theo danh mục"
+                            title={bi("Cơ cấu theo danh mục", "Breakdown by category")}
                             kind="category"
                             expense={breakdowns.categories.expense}
                             income={breakdowns.categories.income}
@@ -756,7 +757,7 @@ export default function DashboardPage() {
                             incomeTotal={breakdowns.income}
                         />
                         <BreakdownPanel
-                            title="Cơ cấu theo ví"
+                            title={bi("Cơ cấu theo ví", "Breakdown by wallet")}
                             kind="wallet"
                             expense={breakdowns.wallets.expense}
                             income={breakdowns.wallets.income}

@@ -7,6 +7,7 @@ import { useGlobalContext } from "@/providers/globalProvider"
 import CategoryModal from "./add-modal"
 import { Plus, RefreshCw, Trash2 } from "lucide-react"
 import { orderCategoriesAsTree } from "./category-tree"
+import { bi } from "@/lib/bilingual"
 
 function getData() {
     return apiService.get("category/all")
@@ -193,8 +194,8 @@ export default function CategoryPage() {
         <div className="app-page">
             <header className="app-page-header">
                 <div>
-                    <h1 className="app-page-title">Danh mục</h1>
-                    <p className="app-page-description">Sắp xếp danh mục thu chi theo nhóm để quản lý rõ ràng hơn.</p>
+                    <h1 className="app-page-title">{bi("Danh mục", "Categories")}</h1>
+                    <p className="app-page-description">{bi("Sắp xếp danh mục thu chi theo nhóm để quản lý rõ ràng hơn.", "Group income and expense categories for clearer organization.")}</p>
                 </div>
                 <div className="app-page-actions">
                 <Button
@@ -203,7 +204,7 @@ export default function CategoryPage() {
                     onClick={toggleAllCategoriesCollapsed}
                     disabled={childCounts.size === 0}
                 >
-                    {collapsedCategoryIds.size > 0 ? "Mở rộng tất cả" : "Thu gọn tất cả"}
+                    {collapsedCategoryIds.size > 0 ? bi("Mở rộng tất cả", "Expand all") : bi("Thu gọn tất cả", "Collapse all")}
                 </Button>
                 <Button
                     type="button"
@@ -211,7 +212,7 @@ export default function CategoryPage() {
                     onClick={openAddModal}
                 >
                     <Plus aria-hidden="true" />
-                    Thêm danh mục
+                    {bi("Thêm danh mục", "Add category")}
                 </Button>
                 <Button
                     type="button"
@@ -219,7 +220,7 @@ export default function CategoryPage() {
                     onClick={() => void loadData({ setData, showLoading, hideLoading, showNotification })}
                 >
                     <RefreshCw aria-hidden="true" />
-                    Tải lại
+                    {bi("Tải lại", "Refresh")}
                 </Button>
                 <Button
                     type="button"
@@ -228,7 +229,7 @@ export default function CategoryPage() {
                     onClick={confirmDeleteSelected}
                 >
                     <Trash2 aria-hidden="true" />
-                    Xóa đã chọn ({selectedIds.length})
+                    {bi(`Xóa đã chọn (${selectedIds.length})`, `Delete selected (${selectedIds.length})`)}
                 </Button>
                 </div>
             </header>

@@ -11,6 +11,7 @@ import {
     TableRow,
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
+import { bi } from "@/lib/bilingual"
 import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
@@ -78,11 +79,11 @@ export function DataTable({
                         }
                     >
                         <Columns3 aria-hidden="true" />
-                        Cột hiển thị
+                        {bi("Cột hiển thị", "Visible columns")}
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="rounded">
                         <DropdownMenuGroup>
-                            <DropdownMenuLabel>Chọn cột</DropdownMenuLabel>
+                            <DropdownMenuLabel>{bi("Chọn cột", "Select columns")}</DropdownMenuLabel>
                             {table.getAllLeafColumns().filter((column) => column.getCanHide()).map((column) => (
                                 <DropdownMenuCheckboxItem
                                     key={column.id}
@@ -226,7 +227,7 @@ export function DataTable({
                                                 : <ChevronRight aria-hidden="true" className="size-4" />}
                                             <span>{groupLabel?.(row.groupingValue) ?? String(row.groupingValue)}</span>
                                             <span className="font-normal text-muted-foreground">
-                                                ({row.subRows.length} giao dịch)
+                                                ({row.subRows.length} {bi("giao dịch", "transactions")})
                                             </span>
                                         </button>
                                     </TableCell>

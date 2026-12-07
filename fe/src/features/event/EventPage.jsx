@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { useGlobalContext } from "@/providers/globalProvider"
 import apiService from "@/services/common"
 import EventModal from "./EventModal"
+import { bi } from "@/lib/bilingual"
 
 function getData() {
     return apiService.get("event/all")
@@ -115,10 +116,8 @@ export default function EventPage() {
         <div className="app-page">
             <header className="app-page-header">
                 <div>
-                    <h1 className="app-page-title">Quản lý sự kiện</h1>
-                    <p className="app-page-description">
-                        Tạo sự kiện và theo dõi các giao dịch phát sinh trong từng sự kiện.
-                    </p>
+                    <h1 className="app-page-title">{bi("Quản lý sự kiện", "Manage events")}</h1>
+                    <p className="app-page-description">{bi("Tạo sự kiện và theo dõi các giao dịch phát sinh trong từng sự kiện.", "Create events and track transactions for each event.")}</p>
                 </div>
                 <div className="flex gap-2">
                     <Button
@@ -129,11 +128,11 @@ export default function EventPage() {
                         onClick={() => void loadEvents()}
                     >
                         <RefreshCw aria-hidden="true" />
-                        Tải lại
+                        {bi("Tải lại", "Refresh")}
                     </Button>
                     <Button type="button" className="rounded" onClick={openAddModal}>
                         <Plus aria-hidden="true" />
-                        Tạo sự kiện
+                        {bi("Tạo sự kiện", "Create event")}
                     </Button>
                 </div>
             </header>
@@ -151,7 +150,7 @@ export default function EventPage() {
                         className="mt-3 rounded"
                         onClick={() => void loadEvents()}
                     >
-                        Thử lại
+                        {bi("Thử lại", "Try again")}
                     </Button>
                 </div>
             ) : events.length === 0 ? (
@@ -173,9 +172,9 @@ export default function EventPage() {
                                     : "shrink-0 border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300"}
                                 >
                                     {event.is_completed ? (
-                                        <><Check aria-hidden="true" />Hoàn thành</>
+                                        <><Check aria-hidden="true" />{bi("Hoàn thành", "Completed")}</>
                                     ) : (
-                                        <><Clock3 aria-hidden="true" />Đang diễn ra</>
+                                        <><Clock3 aria-hidden="true" />{bi("Đang diễn ra", "In progress")}</>
                                     )}
                                 </Badge>
                             </div>
@@ -191,7 +190,7 @@ export default function EventPage() {
                                     to={`/events/${event.id}`}
                                     className="text-sm font-medium text-primary hover:underline"
                                 >
-                                    Quản lý giao dịch
+                                    {bi("Quản lý giao dịch", "Manage transactions")}
                                 </Link>
                                 <div className="flex gap-2">
                                     <Button
@@ -203,7 +202,7 @@ export default function EventPage() {
                                         onClick={() => openEditModal(event)}
                                     >
                                         <Pencil aria-hidden="true" />
-                                        Sửa
+                                        {bi("Sửa", "Edit")}
                                     </Button>
                                     <Button
                                         type="button"
@@ -214,7 +213,7 @@ export default function EventPage() {
                                         onClick={() => confirmDelete(event)}
                                     >
                                         <Trash2 aria-hidden="true" />
-                                        Xóa
+                                        {bi("Xóa", "Delete")}
                                     </Button>
                                 </div>
                             </div>

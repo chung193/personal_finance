@@ -10,6 +10,7 @@ import { createTransactionColumns } from "@/features/transaction/columns"
 import TransactionModal from "@/features/transaction/add-modal"
 import TransferModal from "@/features/transaction/TransferModal"
 import EventModal from "./EventModal"
+import { bi } from "@/lib/bilingual"
 
 async function fetchEventDetails(eventId) {
     const [eventResponse, transactionResponse] = await Promise.all([
@@ -207,11 +208,11 @@ export default function EventDetailsPage() {
                         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                     >
                         <ArrowLeft aria-hidden="true" className="size-4" />
-                        Danh sách sự kiện
+                        {bi("Danh sách sự kiện", "Events list")}
                     </Link>
                     <div>
                         <h1 className="app-page-title">
-                            {event?.name ?? (isLoading ? "Đang tải sự kiện..." : "Không tìm thấy sự kiện")}
+                            {event?.name ?? (isLoading ? bi("Đang tải sự kiện...", "Loading event...") : bi("Không tìm thấy sự kiện", "Event not found"))}
                         </h1>
                         {event?.description && (
                             <p className="mt-1 text-sm text-muted-foreground">{event.description}</p>
@@ -228,7 +229,7 @@ export default function EventDetailsPage() {
                     {event && (
                         <Button type="button" variant="outline" className="rounded" onClick={openEditEvent}>
                             <Pencil aria-hidden="true" />
-                            Sửa sự kiện
+                            {bi("Sửa sự kiện", "Edit event")}
                         </Button>
                     )}
                     <Button
@@ -239,11 +240,11 @@ export default function EventDetailsPage() {
                         onClick={() => void loadDetails()}
                     >
                         <RefreshCw aria-hidden="true" />
-                        Tải lại
+                        {bi("Tải lại", "Refresh")}
                     </Button>
                     <Button type="button" className="rounded" disabled={!event} onClick={openAddTransaction}>
                         <Plus aria-hidden="true" />
-                        Thêm giao dịch
+                        {bi("Thêm giao dịch", "Add transaction")}
                     </Button>
                 </div>
             </div>
@@ -251,17 +252,17 @@ export default function EventDetailsPage() {
             {event && (
                 <section className="grid gap-3 sm:grid-cols-3" aria-label="Tổng quan giao dịch sự kiện">
                     <div className="app-panel p-4">
-                        <p className="text-sm text-muted-foreground">Số giao dịch</p>
+                        <p className="text-sm text-muted-foreground">{bi("Số giao dịch", "Transactions")}</p>
                         <p className="mt-1 text-2xl font-semibold">{transactions.length}</p>
                     </div>
                     <div className="app-panel p-4">
-                        <p className="text-sm text-muted-foreground">Tổng chi</p>
+                        <p className="text-sm text-muted-foreground">{bi("Tổng chi", "Total expenses")}</p>
                         <p className="mt-1 text-2xl font-semibold text-rose-700 dark:text-rose-300">
                             {formatMoney(totals.expense)} đ
                         </p>
                     </div>
                     <div className="app-panel p-4">
-                        <p className="text-sm text-muted-foreground">Tổng thu</p>
+                        <p className="text-sm text-muted-foreground">{bi("Tổng thu", "Total income")}</p>
                         <p className="mt-1 text-2xl font-semibold text-emerald-700 dark:text-emerald-300">
                             {formatMoney(totals.income)} đ
                         </p>
@@ -274,7 +275,7 @@ export default function EventDetailsPage() {
                     <p className="text-sm">Đã chọn {selectedIds.length} giao dịch</p>
                     <Button type="button" variant="destructive" className="rounded" onClick={confirmDeleteSelected}>
                         <Trash2 aria-hidden="true" />
-                        Xóa đã chọn
+                        {bi("Xóa đã chọn", "Delete selected")}
                     </Button>
                 </div>
             )}

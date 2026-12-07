@@ -8,6 +8,7 @@ import { useGlobalContext } from "@/providers/globalProvider"
 import apiService from "@/services/common"
 import { formatMoney } from "@/utils/common"
 import { orderCategoriesAsTree } from "@/features/category/category-tree"
+import { bi } from "@/lib/bilingual"
 
 function currentMonth() {
     const now = new Date()
@@ -291,14 +292,12 @@ export default function BudgetPage() {
                 <div>
                     <h1 className="app-page-title flex items-center gap-2">
                         <PiggyBank aria-hidden="true" className="size-6 text-primary" />
-                        Ngân sách hàng tháng
+                        {bi("Ngân sách hàng tháng", "Monthly budget")}
                     </h1>
-                    <p className="app-page-description">
-                        Đặt hạn mức chi tiêu cho từng danh mục và theo dõi số tiền đã sử dụng.
-                    </p>
+                    <p className="app-page-description">{bi("Đặt hạn mức chi tiêu cho từng danh mục và theo dõi số tiền đã sử dụng.", "Set spending limits for each category and track usage.")}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                    <label className="sr-only" htmlFor="budget-month">Tháng ngân sách</label>
+                    <label className="sr-only" htmlFor="budget-month">{bi("Tháng ngân sách", "Budget month")}</label>
                     <div className="flex items-center gap-2 rounded-md border border-input bg-background px-3">
                         <CalendarDays aria-hidden="true" className="size-4 text-muted-foreground" />
                         <input
@@ -317,22 +316,22 @@ export default function BudgetPage() {
                         onClick={reloadMonth}
                     >
                         <RefreshCw aria-hidden="true" />
-                        Tải lại
+                        {bi("Tải lại", "Refresh")}
                     </Button>
                 </div>
             </header>
 
             <section className="grid gap-3 sm:grid-cols-3" aria-label="Tổng quan ngân sách">
                 <div className="app-panel p-4">
-                    <p className="text-sm text-muted-foreground">Tổng ngân sách</p>
+                    <p className="text-sm text-muted-foreground">{bi("Tổng ngân sách", "Total budget")}</p>
                     <p className="mt-1 text-2xl font-semibold">{formatMoney(totals.total_budget)} đ</p>
                 </div>
                 <div className="app-panel p-4">
-                    <p className="text-sm text-muted-foreground">Đã chi trong các danh mục có ngân sách</p>
+                    <p className="text-sm text-muted-foreground">{bi("Đã chi trong các danh mục có ngân sách", "Spent in budgeted categories")}</p>
                     <p className="mt-1 text-2xl font-semibold">{formatMoney(totals.total_spent)} đ</p>
                 </div>
                 <div className="app-panel p-4">
-                    <p className="text-sm text-muted-foreground">Còn lại</p>
+                    <p className="text-sm text-muted-foreground">{bi("Còn lại", "Remaining")}</p>
                     <p className={`mt-1 text-2xl font-semibold ${
                         totals.total_remaining < 0 ? "text-rose-700 dark:text-rose-300" : ""
                     }`}
@@ -343,7 +342,7 @@ export default function BudgetPage() {
             </section>
 
             <section className="app-panel space-y-3 p-4">
-                <h2 className="font-semibold">Thêm ngân sách theo danh mục</h2>
+                <h2 className="font-semibold">{bi("Thêm ngân sách theo danh mục", "Add category budget")}</h2>
                 <div className="flex flex-col gap-2 sm:flex-row">
                     <label className="sr-only" htmlFor="budget-category">Danh mục chi tiêu</label>
                     <select
@@ -379,7 +378,7 @@ export default function BudgetPage() {
                         onClick={addBudget}
                     >
                         <Plus aria-hidden="true" />
-                        Thêm danh mục
+                        {bi("Thêm danh mục", "Add category")}
                     </Button>
                 </div>
                 {availableCategories.length === 0 && !isLoading && !loadError && (
@@ -397,7 +396,7 @@ export default function BudgetPage() {
                     onClick={() => void saveBudgets()}
                 >
                     <Save aria-hidden="true" />
-                    Lưu ngân sách
+                    {bi("Lưu ngân sách", "Save budget")}
                 </Button>
                 <Button
                     type="button"
@@ -407,7 +406,7 @@ export default function BudgetPage() {
                     onClick={confirmCopy}
                 >
                     <Copy aria-hidden="true" />
-                    Sao chép tháng trước
+                    {bi("Sao chép tháng trước", "Copy previous month")}
                 </Button>
                 <Button
                     type="button"
@@ -417,7 +416,7 @@ export default function BudgetPage() {
                     onClick={confirmClear}
                 >
                     <Trash2 aria-hidden="true" />
-                    Xóa ngân sách tháng này
+                    {bi("Xóa ngân sách tháng này", "Delete this month's budget")}
                 </Button>
             </div>
 
@@ -507,11 +506,11 @@ export default function BudgetPage() {
                     <table className="w-full min-w-[720px] text-sm">
                         <thead className="border-b border-border bg-muted/50 text-left">
                             <tr>
-                                <th className="px-4 py-3 font-medium">Danh mục</th>
-                                <th className="px-4 py-3 font-medium">Ngân sách</th>
-                                <th className="px-4 py-3 font-medium">Đã chi</th>
-                                <th className="px-4 py-3 font-medium">Còn lại</th>
-                                <th className="px-4 py-3 text-right font-medium">Thao tác</th>
+                                <th className="px-4 py-3 font-medium">{bi("Danh mục", "Category")}</th>
+                                <th className="px-4 py-3 font-medium">{bi("Ngân sách", "Budget")}</th>
+                                <th className="px-4 py-3 font-medium">{bi("Đã chi", "Spent")}</th>
+                                <th className="px-4 py-3 font-medium">{bi("Còn lại", "Remaining")}</th>
+                                <th className="px-4 py-3 text-right font-medium">{bi("Thao tác", "Actions")}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
@@ -573,7 +572,7 @@ export default function BudgetPage() {
                                                 onClick={() => removeBudget(item.category_id)}
                                             >
                                                 <Trash2 aria-hidden="true" />
-                                                Bỏ
+                                                {bi("Bỏ", "Remove")}
                                             </Button>
                                         </td>
                                     </tr>

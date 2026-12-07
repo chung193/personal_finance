@@ -1,276 +1,331 @@
 package com.example.wallet
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
-import android.webkit.CookieManager
-import android.webkit.ValueCallback
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import com.example.wallet.ui.theme.WalletTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { WalletTheme { WalletApp() } }
+        val preferences = getSharedPreferences("wallet_session", MODE_PRIVATE)
+        setContent { WalletTheme { WalletApp(preferences) } }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private data class WalletItem(val name: String, val amount: Double, val includeInTotal: Boolean)
+private data class TransactionItem(val note: String, val category: String, val amount: Double, val date: String, val type: String)
+private data class DashboardData(
+    val userName: String,
+    val wallets: List<WalletItem>,
+    val transactions: List<TransactionItem>,
+    val income: Double,
+    val expense: Double,
+) {
+    val balance: Double get() = wallets.filter { it.includeInTotal }.sumOf { it.amount }
+}
+
 @Composable
-fun WalletApp() {
-    val context = LocalContext.current
-    val preferences = remember { context.getSharedPreferences("finance_mobile", android.content.Context.MODE_PRIVATE) }
-    val defaultWebAppUrl = if (BuildConfig.DEBUG) "http://10.0.2.2:5173" else ""
-    var appUrl by rememberSaveable { mutableStateOf(preferences.getString("web_app_url", defaultWebAppUrl).orEmpty()) }
-    var urlDraft by rememberSaveable { mutableStateOf(appUrl) }
-    var showSettings by rememberSaveable { mutableStateOf(appUrl.isBlank()) }
-    var urlInvalid by rememberSaveable { mutableStateOf(false) }
-    var webView by remember { mutableStateOf<WebView?>(null) }
-    var fileCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
-    var pageProgress by remember { mutableIntStateOf(0) }
-    var pageError by remember { mutableStateOf<String?>(null) }
+private fun WalletApp(preferences: android.content.SharedPreferences) {
+    val scope = rememberCoroutineScope()
+    var token by remember { mutableStateOf(preferences.getString("token", null)) }
+    var name by remember { mutableStateOf(preferences.getString("name", "") ?: "") }
+    var dashboard by remember { mutableStateOf<DashboardData?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
 
-    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        fileCallback?.onReceiveValue(uri?.let { arrayOf(it) })
-        fileCallback = null
-    }
-
-    fun saveUrl(): Boolean {
-        val normalized = urlDraft.trim().trimEnd('/')
-        val parsed = Uri.parse(normalized)
-        if (parsed.scheme !in listOf("http", "https") || parsed.host.isNullOrBlank()) {
-            urlInvalid = true
-            return false
-        }
-        appUrl = normalized
-        urlDraft = normalized
-        preferences.edit().putString("web_app_url", normalized).apply()
-        pageError = null
-        urlInvalid = false
-        showSettings = false
-        return true
-    }
-
-    BackHandler(enabled = webView?.canGoBack() == true) { webView?.goBack() }
-
-    if (appUrl.isBlank()) {
-        ServerSetup(value = urlDraft, onValueChange = { urlDraft = it }, onSave = { saveUrl() })
-        return
-    }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Personal Finance") },
-                actions = {
-                    TextButton(onClick = { webView?.reload(); pageError = null }) { Text("Tải lại") }
-                    TextButton(onClick = { urlDraft = appUrl; showSettings = true }) { Text("Máy chủ") }
-                },
-            )
-        },
-    ) { contentPadding ->
-        Box(Modifier.fillMaxSize().padding(contentPadding)) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { viewContext ->
-                    WebView(viewContext).apply {
-                        webView = this
-                        setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        settings.allowFileAccess = false
-                        settings.allowContentAccess = true
-                        settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                        settings.javaScriptCanOpenWindowsAutomatically = false
-                        settings.setSupportMultipleWindows(false)
-                        CookieManager.getInstance().setAcceptCookie(true)
-                        CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
-
-                        webViewClient = object : WebViewClient() {
-                            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                                val uri = request.url
-                                if (sameOrigin(uri, Uri.parse(appUrl))) return false
-                                return openExternalLink(context, uri)
-                            }
-
-                            override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
-                                pageError = null
-                                pageProgress = 0
-                            }
-
-                            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                                if (request.isForMainFrame) {
-                                    pageError = "Không kết nối được máy chủ. Kiểm tra URL và kết nối mạng rồi thử lại."
-                                }
-                            }
-                        }
-
-                        webChromeClient = object : WebChromeClient() {
-                            override fun onProgressChanged(view: WebView, newProgress: Int) {
-                                pageProgress = newProgress
-                            }
-
-                            override fun onShowFileChooser(
-                                webView: WebView,
-                                filePathCallback: ValueCallback<Array<Uri>>,
-                                fileChooserParams: FileChooserParams,
-                            ): Boolean {
-                                fileCallback?.onReceiveValue(null)
-                                fileCallback = filePathCallback
-                                return try {
-                                    filePicker.launch("*/*")
-                                    true
-                                } catch (_: Exception) {
-                                    fileCallback = null
-                                    false
-                                }
-                            }
-                        }
-                    }
-                },
-                update = { view ->
-                    if (view.tag != appUrl) {
-                        view.tag = appUrl
-                        view.loadUrl(appUrl)
-                    }
-                },
-                onRelease = { view ->
-                    fileCallback?.onReceiveValue(null)
-                    view.stopLoading()
-                    view.destroy()
-                    webView = null
-                },
-            )
-
-            if (pageProgress in 1..99) CircularProgressIndicator(Modifier.align(Alignment.Center))
-
-            pageError?.let { message ->
-                Column(
-                    modifier = Modifier.align(Alignment.Center).widthIn(max = 360.dp).padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(message, style = MaterialTheme.typography.bodyLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { pageError = null; webView?.reload() }) { Text("Thử lại") }
-                        TextButton(onClick = { urlDraft = appUrl; showSettings = true }) { Text("Cấu hình URL") }
-                    }
+    fun refresh() {
+        val accessToken = token ?: return
+        scope.launch {
+            loading = true
+            error = null
+            try {
+                dashboard = withContext(Dispatchers.IO) { WalletApi.dashboard(accessToken, name) }
+            } catch (exception: Exception) {
+                error = exception.message ?: "Không thể tải dữ liệu. Vui lòng thử lại."
+                if (exception is ApiException && exception.code == 401) {
+                    preferences.edit().clear().apply()
+                    token = null
+                    dashboard = null
                 }
+            } finally {
+                loading = false
             }
         }
     }
 
-    if (showSettings) {
-        AlertDialog(
-            onDismissRequest = { showSettings = false },
-            title = { Text("Địa chỉ ứng dụng") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ServerUrlField(urlDraft, { urlDraft = it; urlInvalid = false }, urlInvalid)
-                    if (urlInvalid) Text("Nhập URL đầy đủ bắt đầu bằng http:// hoặc https://", color = MaterialTheme.colorScheme.error)
-                    Text("Nhập URL frontend có thể truy cập từ điện thoại. Dùng HTTPS khi triển khai thật.", style = MaterialTheme.typography.bodySmall)
+    LaunchedEffect(token) { if (token != null && dashboard == null) refresh() }
+
+    if (token == null) {
+        LoginScreen(
+            loading = loading,
+            error = error,
+            onLogin = { email, password ->
+                scope.launch {
+                    loading = true
+                    error = null
+                    try {
+                        val session = withContext(Dispatchers.IO) { WalletApi.login(email, password) }
+                        token = session.first
+                        name = session.second
+                        preferences.edit().putString("token", session.first).putString("name", session.second).apply()
+                    } catch (exception: Exception) {
+                        error = exception.message ?: "Đăng nhập thất bại."
+                    } finally {
+                        loading = false
+                    }
                 }
             },
-            confirmButton = { Button(onClick = { saveUrl() }) { Text("Lưu và kết nối") } },
-            dismissButton = { TextButton(onClick = { showSettings = false }) { Text("Huỷ") } },
+        )
+    } else {
+        DashboardScreen(
+            userName = name,
+            dashboard = dashboard,
+            loading = loading,
+            error = error,
+            onRefresh = ::refresh,
+            onLogout = {
+                preferences.edit().clear().apply()
+                token = null
+                dashboard = null
+                error = null
+            },
         )
     }
 }
 
 @Composable
-private fun ServerSetup(value: String, onValueChange: (String) -> Unit, onSave: () -> Boolean) {
-    var invalidUrl by rememberSaveable { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
-        Column(
-            modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth().padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+private fun LoginScreen(loading: Boolean, error: String?, onLogin: (String, String) -> Unit) {
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("Ví của tôi", style = MaterialTheme.typography.headlineLarge)
+        Text("Đăng nhập để quản lý tài chính", style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(28.dp))
+        OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            password, { password = it }, label = { Text("Mật khẩu") }, singleLine = true,
+            visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
+        )
+        error?.let { Spacer(Modifier.height(12.dp)); Text(it, color = MaterialTheme.colorScheme.error) }
+        Spacer(Modifier.height(20.dp))
+        Button(
+            onClick = { onLogin(email.trim(), password) },
+            enabled = !loading && email.isNotBlank() && password.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Personal Finance", style = MaterialTheme.typography.headlineMedium)
-            Text("Kết nối tới frontend đang chạy của dự án. Trên điện thoại thật, dùng IP hoặc tên miền mà thiết bị truy cập được; không dùng localhost.")
-            ServerUrlField(value, onValueChange, invalidUrl)
-            if (invalidUrl) Text("Nhập URL đầy đủ bắt đầu bằng http:// hoặc https://", color = MaterialTheme.colorScheme.error)
-            Button(onClick = { invalidUrl = !onSave() }, modifier = Modifier.fillMaxWidth()) { Text("Kết nối") }
-            Text("Ví dụ: https://finance.example.com", style = MaterialTheme.typography.bodySmall)
+            if (loading) CircularProgressIndicator(modifier = Modifier.height(20.dp), strokeWidth = 2.dp)
+            else Text("Đăng nhập")
         }
     }
 }
 
 @Composable
-private fun ServerUrlField(value: String, onValueChange: (String) -> Unit, isError: Boolean = false) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text("URL frontend") },
-        placeholder = { Text("https://finance.example.com") },
-        singleLine = true,
-        isError = isError,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-    )
-}
-
-private fun sameOrigin(first: Uri, second: Uri): Boolean =
-    first.scheme == second.scheme && first.host == second.host && first.port == second.port
-
-private fun openExternalLink(context: android.content.Context, uri: Uri): Boolean {
-    if (uri.scheme == "tel" || uri.scheme == "mailto") {
-        return try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-            true
-        } catch (_: Exception) {
-            true
+private fun DashboardScreen(
+    userName: String,
+    dashboard: DashboardData?,
+    loading: Boolean,
+    error: String?,
+    onRefresh: () -> Unit,
+    onLogout: () -> Unit,
+) {
+    Scaffold { insets ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState()).padding(20.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text("Xin chào${if (userName.isNotBlank()) ", $userName" else ""}", style = MaterialTheme.typography.titleLarge)
+                    Text("Tổng quan tài chính", style = MaterialTheme.typography.bodyMedium)
+                }
+                TextButton(onClick = onRefresh) { Text("Làm mới") }
+                TextButton(onClick = onLogout) { Text("Đăng xuất") }
+            }
+            Spacer(Modifier.height(16.dp))
+            error?.let {
+                Text(it, color = MaterialTheme.colorScheme.error)
+                Spacer(Modifier.height(12.dp))
+            }
+            if (loading && dashboard == null) {
+                CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(32.dp))
+            }
+            dashboard?.let { data ->
+                SummaryCard("Tổng số dư", data.balance)
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SummaryCard("Thu tháng này", data.income, Modifier.weight(1f), positive = true)
+                    SummaryCard("Chi tháng này", data.expense, Modifier.weight(1f), positive = false)
+                }
+                Spacer(Modifier.height(24.dp))
+                Text("Ví", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(8.dp))
+                if (data.wallets.isEmpty()) Text("Chưa có ví nào.", style = MaterialTheme.typography.bodyMedium)
+                data.wallets.forEach { wallet ->
+                    Card(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(wallet.name)
+                            Text(money(wallet.amount))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Text("Giao dịch gần đây", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(8.dp))
+                if (data.transactions.isEmpty()) Text("Chưa có giao dịch.", style = MaterialTheme.typography.bodyMedium)
+                data.transactions.take(20).forEach { transaction ->
+                    Card(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                Text(transaction.category.ifBlank { transaction.note.ifBlank { "Giao dịch" } }, style = MaterialTheme.typography.bodyLarge)
+                                Text(transaction.date, style = MaterialTheme.typography.bodySmall)
+                            }
+                            Text(
+                                (if (transaction.type == "income") "+" else "−") + money(transaction.amount),
+                                color = if (transaction.type == "income") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
-    if (uri.scheme != "http" && uri.scheme != "https") return true
-    return try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-        true
-    } catch (_: Exception) {
-        true
+}
+
+@Composable
+private fun SummaryCard(label: String, amount: Double, modifier: Modifier = Modifier, positive: Boolean? = null) {
+    Card(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(6.dp))
+            Text(money(amount), style = MaterialTheme.typography.titleLarge,
+                color = when (positive) {
+                    true -> MaterialTheme.colorScheme.primary
+                    false -> MaterialTheme.colorScheme.error
+                    null -> MaterialTheme.colorScheme.onSurface
+                })
+        }
+    }
+}
+
+private fun money(amount: Double): String = NumberFormat.getNumberInstance(Locale("vi", "VN")).format(amount) + " ₫"
+
+private data class ApiException(val code: Int, override val message: String) : Exception(message)
+
+private object WalletApi {
+    private val baseUrl = BuildConfig.API_BASE_URL.trimEnd('/') + "/"
+
+    fun login(email: String, password: String): Pair<String, String> {
+        val response = request("login", body = JSONObject().put("email", email).put("password", password))
+        val data = response.getJSONObject("data")
+        val user = data.optJSONObject("user") ?: JSONObject()
+        return data.getString("token") to user.optString("name", "")
+    }
+
+    fun dashboard(token: String, fallbackName: String): DashboardData {
+        val today = LocalDate.now()
+        val from = today.withDayOfMonth(1).toString()
+        val to = today.toString()
+        val walletResponse = request("wallet/all", token)
+        val walletEnvelope = walletResponse.optJSONObject("data")
+        val walletData = walletResponse.opt("data")
+        val walletsJson = when (walletData) {
+            is org.json.JSONArray -> walletData
+            is JSONObject -> walletData.optJSONArray("data") ?: walletData.optJSONArray("items")
+            else -> walletEnvelope?.optJSONArray("data") ?: walletEnvelope?.optJSONArray("items")
+        }
+        val walletList = buildList {
+            if (walletsJson != null) for (i in 0 until walletsJson.length()) {
+                val item = walletsJson.getJSONObject(i)
+                add(WalletItem(
+                    item.optString("name", "Ví"),
+                    item.optDouble("amount", 0.0),
+                    item.optBoolean("include_in_total", true),
+                ))
+            }
+        }
+        val incomeResponse = request("transaction/report?from_date=$from&to_date=$to&type=income", token).getJSONObject("data")
+        val expenseResponse = request("transaction/report?from_date=$from&to_date=$to&type=expense", token).getJSONObject("data")
+        val income = incomeResponse.optDouble("total_amount", 0.0)
+        val expense = expenseResponse.optDouble("total_amount", 0.0)
+        val transactionsJson = request("transaction/report?from_date=$from&to_date=$to", token)
+            .getJSONObject("data")
+            .optJSONArray("transactions")
+        val transactions = buildList {
+            if (transactionsJson != null) for (i in 0 until transactionsJson.length()) {
+                val item = transactionsJson.getJSONObject(i)
+                val category = item.optJSONObject("category")?.optString("name", "").orEmpty()
+                add(TransactionItem(item.optString("note", ""), category, item.optDouble("amount", 0.0), item.optString("date", ""), item.optString("type", "expense")))
+            }
+        }
+        return DashboardData(fallbackName, walletList, transactions, income, expense)
+    }
+
+    private fun request(path: String, token: String? = null, body: JSONObject? = null): JSONObject {
+        val connection = (java.net.URL(baseUrl + path).openConnection() as java.net.HttpURLConnection).apply {
+            requestMethod = if (body == null) "GET" else "POST"
+            connectTimeout = 15000
+            readTimeout = 15000
+            setRequestProperty("Accept", "application/json")
+            token?.let { setRequestProperty("Authorization", "Bearer $it") }
+            if (body != null) {
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            }
+        }
+        try {
+            if (body != null) connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val payload = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val json = runCatching { JSONObject(payload) }.getOrElse { JSONObject() }
+            if (status !in 200..299) throw ApiException(status, json.optString("message", "Lỗi kết nối máy chủ ($status)."))
+            return json
+        } finally {
+            connection.disconnect()
+        }
     }
 }

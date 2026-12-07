@@ -7,6 +7,7 @@ import { useGlobalContext } from "@/providers/globalProvider"
 import WalletModal from './add-modal'
 import { RefreshCw, Trash2, Plus } from "lucide-react"
 import { getWalletBalanceSummaries } from "@/features/analytics/financeAnalytics"
+import { bi } from "@/lib/bilingual"
 
 async function getData() {
     const [walletResponse, transactionResponse] = await Promise.all([
@@ -146,8 +147,8 @@ export default function WalletPage() {
         <div className="app-page">
             <header className="app-page-header">
                 <div>
-                    <h1 className="app-page-title">Ví của tôi</h1>
-                    <p className="app-page-description">Quản lý các ví và theo dõi số dư của bạn.</p>
+                    <h1 className="app-page-title">{bi("Ví của tôi", "My wallets")}</h1>
+                    <p className="app-page-description">{bi("Quản lý các ví và theo dõi số dư của bạn.", "Manage your wallets and track balances.")}</p>
                 </div>
                 <div className="app-page-actions">
                 <Button
@@ -156,7 +157,7 @@ export default function WalletPage() {
                     onClick={openAddModal}
                 >
                     <Plus aria-hidden="true" />
-                    Thêm ví
+                    {bi("Thêm ví", "Add wallet")}
                 </Button>
                 <Button
                     type="button"
@@ -164,7 +165,7 @@ export default function WalletPage() {
                     onClick={() => void loadData({ setData, showLoading, hideLoading, showNotification })}
                 >
                     <RefreshCw aria-hidden="true" />
-                    Tải lại
+                    {bi("Tải lại", "Refresh")}
                 </Button>
                 <Button
                     type="button"
@@ -173,7 +174,7 @@ export default function WalletPage() {
                     onClick={confirmDeleteSelected}
                 >
                     <Trash2 aria-hidden="true" />
-                    Xóa đã chọn ({selectedIds.length})
+                    {bi(`Xóa đã chọn (${selectedIds.length})`, `Delete selected (${selectedIds.length})`)}
                 </Button>
                 </div>
             </header>
