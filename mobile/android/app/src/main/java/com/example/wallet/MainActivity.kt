@@ -190,47 +190,46 @@ private fun WalletAppRoot(
                     WalletSnackbarHost(hostState = snackbarHostState, lastToast = lastToast)
                 },
                 bottomBar = {
-                    if (currentOverlay == null) {
-                        Surface(color = MaterialTheme.colorScheme.surface) {
-                            Box {
-                                HorizontalDivider(color = semantic.border)
-                                NavigationBar(
-                                    containerColor = MaterialTheme.colorScheme.surface,
-                                    tonalElevation = 0.dp,
-                                ) {
-                                    MainTab.entries.forEach { tab ->
-                                        val selected = activeTab == tab
-                                        NavigationBarItem(
-                                            selected = selected,
-                                            onClick = {
-                                                if (tab == MainTab.ADD_TRANSACTION) {
-                                                    openTransactionCreator(null)
-                                                } else {
-                                                    activeTab = tab
-                                                }
-                                            },
-                                            icon = {
-                                                Icon(
-                                                    tab.icon,
-                                                    contentDescription = tab.label,
-                                                )
-                                            },
-                                            label = {
-                                                Text(
-                                                    tab.label,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                            },
-                                            colors = NavigationBarItemDefaults.colors(
-                                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                                indicatorColor = semantic.primarySoft,
-                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            ),
-                                        )
-                                    }
+                    Surface(color = MaterialTheme.colorScheme.surface) {
+                        Box {
+                            HorizontalDivider(color = semantic.border)
+                            NavigationBar(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                tonalElevation = 0.dp,
+                            ) {
+                                MainTab.entries.forEach { tab ->
+                                    val selected = activeTab == tab
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = {
+                                            if (tab == MainTab.ADD_TRANSACTION) {
+                                                openTransactionCreator(null)
+                                            } else {
+                                                overlayStack = emptyList()
+                                                activeTab = tab
+                                            }
+                                        },
+                                        icon = {
+                                            Icon(
+                                                tab.icon,
+                                                contentDescription = tab.label,
+                                            )
+                                        },
+                                        label = {
+                                            Text(
+                                                tab.label,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        },
+                                        colors = NavigationBarItemDefaults.colors(
+                                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                                            indicatorColor = semantic.primarySoft,
+                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        ),
+                                    )
                                 }
                             }
                         }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -267,7 +268,10 @@ private fun WalletListTab(
                     ) {
                         WalletIconBadge(wallet.icon, size = 44.dp)
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
                                 Text(
                                     wallet.name,
                                     style = MaterialTheme.typography.titleMedium,
@@ -639,7 +643,10 @@ private fun WalletFormSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Loại ví", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     listOf("cash" to "Tiền mặt", "bank" to "Ngân hàng", "credit_card" to "Thẻ tín dụng").forEach { (type, label) ->
                         FilterChip(
                             selected = walletType == type,
