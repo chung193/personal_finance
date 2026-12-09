@@ -87,6 +87,7 @@ fun DashboardScreen(
     onQuickTransfer: () -> Unit,
     onNavigateToBudgets: () -> Unit,
     onNavigateToWallets: () -> Unit,
+    onNotificationsOpened: () -> Unit,
 ) {
     val semantic = WalletThemeTokens.colors
     var showNotificationsSheet by remember { mutableStateOf(false) }
@@ -121,13 +122,16 @@ fun DashboardScreen(
                 )
             }
 
-            IconButton(onClick = { showNotificationsSheet = true }) {
+            IconButton(onClick = {
+                onNotificationsOpened()
+                showNotificationsSheet = true
+            }) {
                 BadgedBox(
                     badge = {
-                        if (state.notifications.isNotEmpty()) {
+                        if (state.unreadNotificationCount > 0) {
                             Badge(containerColor = semantic.expense) {
                                 Text(
-                                    if (state.notifications.size > 9) "9+" else state.notifications.size.toString(),
+                                    if (state.unreadNotificationCount > 9) "9+" else state.unreadNotificationCount.toString(),
                                     color = Color.White,
                                 )
                             }
@@ -135,7 +139,7 @@ fun DashboardScreen(
                     },
                 ) {
                     Icon(
-                        if (state.notifications.isNotEmpty()) Icons.Rounded.Notifications else Icons.Rounded.NotificationsNone,
+                        if (state.unreadNotificationCount > 0) Icons.Rounded.Notifications else Icons.Rounded.NotificationsNone,
                         contentDescription = "Thông báo",
                     )
                 }

@@ -1,9 +1,20 @@
 package com.example.wallet
 
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -39,8 +50,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -67,6 +80,7 @@ import com.example.wallet.ui.screens.utilities.SplitExpensesScreen
 import com.example.wallet.ui.screens.wallets.WalletsScreen
 import com.example.wallet.ui.theme.WalletTheme
 import com.example.wallet.ui.theme.WalletThemeTokens
+import java.util.concurrent.atomic.AtomicInteger
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -100,10 +114,34 @@ private fun WalletAppRoot(
 ) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     var lastToast by remember { mutableStateOf<ToastEvent?>(null) }
+    var pendingSystemNotification by remember { mutableStateOf<ToastEvent?>(null) }
+    var notificationPermissionRequested by rememberSaveable { mutableStateOf(false) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val pending = pendingSystemNotification
+        pendingSystemNotification = null
+        if (granted && pending != null) {
+            showSystemNotification(context, pending)
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.toasts.collect { toast ->
+            val needsRuntimePermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            if (needsRuntimePermission) {
+                pendingSystemNotification = toast
+                if (!notificationPermissionRequested) {
+                    notificationPermissionRequested = true
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            } else {
+                showSystemNotification(context, toast)
+            }
+
             lastToast = toast
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(
@@ -260,6 +298,7 @@ private fun WalletAppRoot(
                                 onQuickTransfer = openTransferCreator,
                                 onNavigateToBudgets = { pushOverlay(AppOverlay.Sub(SecondaryRoute.BUDGETS)) },
                                 onNavigateToWallets = { activeTab = MainTab.WALLETS },
+                                onNotificationsOpened = viewModel::markNotificationsAsRead,
                             )
 
                             MainTab.TRANSACTIONS -> TransactionsScreen(
@@ -429,6 +468,44 @@ private fun WalletAppRoot(
             }
         }
     }
+}
+
+private const val WALLET_NOTIFICATION_CHANNEL_ID = "wallet_messages"
+private val walletNotificationIds = AtomicInteger(1)
+
+private fun showSystemNotification(context: Context, event: ToastEvent) {
+    val notificationManager = context.getSystemService(NotificationManager::class.java)
+    notificationManager.createNotificationChannel(
+        NotificationChannel(
+            WALLET_NOTIFICATION_CHANNEL_ID,
+            "Thông báo ứng dụng",
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = "Thông báo kết quả thao tác trong ứng dụng"
+        },
+    )
+
+    val title = when (event) {
+        is ToastEvent.Success -> "Thành công"
+        is ToastEvent.Error -> "Có lỗi"
+        is ToastEvent.Info -> "Thông báo"
+    }
+    val openAppIntent = PendingIntent.getActivity(
+        context,
+        0,
+        Intent(context, MainActivity::class.java),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+    val notification = Notification.Builder(context, WALLET_NOTIFICATION_CHANNEL_ID)
+        .setSmallIcon(android.R.drawable.ic_dialog_info)
+        .setContentTitle(title)
+        .setContentText(event.message)
+        .setStyle(Notification.BigTextStyle().bigText(event.message))
+        .setContentIntent(openAppIntent)
+        .setAutoCancel(true)
+        .build()
+
+    notificationManager.notify(walletNotificationIds.getAndIncrement(), notification)
 }
 
 @Composable

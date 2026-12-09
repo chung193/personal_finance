@@ -602,6 +602,21 @@ object ApiClient {
         token: String? = null,
         body: JSONObject? = null,
     ): JSONObject = withContext(Dispatchers.IO) {
+        try {
+            executeRequest(method, path, token, body)
+        } catch (error: java.io.IOException) {
+            if (method != "GET") throw error
+            kotlinx.coroutines.delay(800L)
+            executeRequest(method, path, token, body)
+        }
+    }
+
+    private fun executeRequest(
+        method: String,
+        path: String,
+        token: String?,
+        body: JSONObject?,
+    ): JSONObject {
         val connection = (URL(baseUrl + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 15_000
@@ -621,14 +636,14 @@ object ApiClient {
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val payload = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             if (status == 204 || payload.isBlank()) {
-                if (status in 200..299) return@withContext JSONObject()
+                if (status in 200..299) return JSONObject()
                 throw ApiException(status, "Lỗi kết nối máy chủ ($status).")
             }
             val json = runCatching { JSONObject(payload) }.getOrElse { JSONObject() }
             if (status !in 200..299) {
                 throw ApiException(status, extractErrorMessage(json, status))
             }
-            json
+            return json
         } finally {
             connection.disconnect()
         }

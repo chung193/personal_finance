@@ -54,6 +54,13 @@ class SessionStore(context: Context) {
         prefs.edit { putString("theme_preference", theme.key) }
     }
 
+    fun loadSeenNotificationKeys(userId: Long): Set<String> =
+        prefs.getStringSet("seen_notifications_v1_$userId", emptySet()).orEmpty().toSet()
+
+    fun saveSeenNotificationKeys(userId: Long, keys: Set<String>) {
+        prefs.edit { putStringSet("seen_notifications_v1_$userId", keys.toSet()) }
+    }
+
     fun loadSplitEvents(): List<SplitEvent> {
         val raw = prefs.getString("split_events_v1", null) ?: return emptyList()
         return runCatching {

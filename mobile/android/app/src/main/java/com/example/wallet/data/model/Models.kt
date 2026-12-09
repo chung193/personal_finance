@@ -167,7 +167,10 @@ data class NotificationItem(
     val type: String,
     val title: String,
     val message: String,
-)
+) {
+    val readKey: String
+        get() = listOf(id, title, message).joinToString(separator = "\u001F") { "${it.length}:$it" }
+}
 
 data class AdminUser(
     val id: Long,

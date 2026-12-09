@@ -74,6 +74,7 @@ data class WalletUiState(
     val categoryTree: List<CategoryNode> = emptyList(),
     val events: List<Event> = emptyList(),
     val notifications: List<NotificationItem> = emptyList(),
+    val seenNotificationKeys: Set<String> = emptySet(),
 
     // Dashboard
     val dashboardMonth: YearMonth = currentYearMonth(),
@@ -130,6 +131,9 @@ data class WalletUiState(
 
     val loanTransactions: List<Transaction>
         get() = allTransactions.filter { !it.loanType.isNullOrBlank() }
+
+    val unreadNotificationCount: Int
+        get() = notifications.count { it.readKey !in seenNotificationKeys }
 }
 
 private fun defaultMonthFilters(ym: YearMonth): TransactionFilters {
@@ -140,11 +144,15 @@ private fun defaultMonthFilters(ym: YearMonth): TransactionFilters {
 class WalletViewModel(application: Application) : AndroidViewModel(application) {
     private val store = SessionStore(application.applicationContext)
 
+    private val initialSession = store.loadSession()
     private val _state = MutableStateFlow(
         WalletUiState(
-            session = store.loadSession(),
+            session = initialSession,
             themePreference = store.loadThemePreference(),
             splitEvents = store.loadSplitEvents(),
+            seenNotificationKeys = initialSession
+                ?.let { store.loadSeenNotificationKeys(it.id) }
+                .orEmpty(),
         )
     )
     val state: StateFlow<WalletUiState> = _state.asStateFlow()
@@ -170,7 +178,13 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 val session = ApiClient.login(email.trim(), password)
                 store.saveSession(session)
-                _state.update { it.copy(session = session, authBusy = false) }
+                _state.update {
+                    it.copy(
+                        session = session,
+                        seenNotificationKeys = store.loadSeenNotificationKeys(session.id),
+                        authBusy = false,
+                    )
+                }
                 refreshAll()
             } catch (e: Exception) {
                 _state.update {
@@ -228,6 +242,14 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     // ---- Refreshing ----
+
+    fun markNotificationsAsRead() {
+        val current = _state.value
+        val userId = current.session?.id ?: return
+        val readKeys = current.seenNotificationKeys + current.notifications.map { it.readKey }
+        store.saveSeenNotificationKeys(userId, readKeys)
+        _state.update { it.copy(seenNotificationKeys = readKeys) }
+    }
 
     fun refreshAll() {
         val token = _state.value.session?.token ?: return
