@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,6 +93,10 @@ fun DashboardScreen(
     val semantic = WalletThemeTokens.colors
     var showNotificationsSheet by remember { mutableStateOf(false) }
 
+    LaunchedEffect(showNotificationsSheet, state.notifications) {
+        if (showNotificationsSheet) onNotificationsOpened()
+    }
+
     val monthStr = state.dashboardMonth.toMonthString()
     val currentMonthStr = currentYearMonth().toMonthString()
     val daysElapsed = elapsedDaysInMonth(monthStr)
@@ -122,10 +127,7 @@ fun DashboardScreen(
                 )
             }
 
-            IconButton(onClick = {
-                onNotificationsOpened()
-                showNotificationsSheet = true
-            }) {
+            IconButton(onClick = { showNotificationsSheet = true }) {
                 BadgedBox(
                     badge = {
                         if (state.unreadNotificationCount > 0) {
