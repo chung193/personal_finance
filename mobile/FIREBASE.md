@@ -28,6 +28,8 @@ FCM_PROJECT_ID=wallet-demo-123
 FCM_CREDENTIALS=/etc/wallet/firebase-admin.json
 ```
 
+Trên Plesk, nếu Home directory chứa cả `firebase-admin.json` và thư mục `api-wallet.chung193.xyz/` có file `artisan`, đặt `FCM_CREDENTIALS=../firebase-admin.json`. Đường dẫn tương đối tính từ thư mục chứa `artisan`, kể cả khi chạy Scheduled Tasks. Không đặt dấu gạch chéo sau tên file. Nếu PHP báo `open_basedir`, nhờ hosting cho phép đọc thư mục riêng chứa khóa ngoài web root.
+
 Không dán khóa riêng vào chat, mã nguồn hoặc APK. Không dùng tệp Android làm khóa máy chủ.
 
 4. Trong thư mục `be`, kiểm tra cấu hình trước khi bật.

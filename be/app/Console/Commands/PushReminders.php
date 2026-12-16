@@ -15,9 +15,27 @@ class PushReminders extends Command
 
     public function handle(): int
     {
-        $file = config('services.fcm.credentials');
-        if (! $file || ! is_file($file) || ! is_readable($file)) {
-            $this->error('FCM_CREDENTIALS chưa cấu hình hoặc không đọc được.');
+        $file = trim((string) config('services.fcm.credentials'));
+        if ($file === '') {
+            $this->error('Chưa đặt FCM_CREDENTIALS trong .env.');
+
+            return self::FAILURE;
+        }
+        if (str_ends_with($file, '\\') || str_ends_with($file, '/')) {
+            $this->error('FCM_CREDENTIALS phải kết thúc bằng tên tệp JSON. Bỏ dấu gạch chéo ở cuối dòng.');
+
+            return self::FAILURE;
+        }
+
+        // Plesk can start Artisan from a different working directory.
+        if (! str_starts_with($file, '/') && ! str_starts_with($file, '\\\\') && ! preg_match('~^[A-Za-z]:[\\\\/]~', $file)) {
+            $file = base_path($file);
+        }
+        if (! is_file($file) || ! is_readable($file)) {
+            $this->error('Không đọc được tệp FCM_CREDENTIALS. Kiểm tra đường dẫn, quyền đọc và open_basedir.');
+            if ($this->option('check')) {
+                $this->line('Đường dẫn Laravel đang kiểm tra: '.$file);
+            }
 
             return self::FAILURE;
         }

@@ -33,10 +33,13 @@ android {
         }
         release {
             manifestPlaceholders["usesCleartextTraffic"] = "false"
-            optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
-            }
+            signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "src/main/keepRules/rules.keep"
+            )
+            // Optimize the entire Kotlin class hierarchy together to preserve package access.
+            isMinifyEnabled = true
         }
     }
     compileOptions {

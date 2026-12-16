@@ -167,6 +167,25 @@ class HouseholdTest extends TestCase
         $this->getJson('/api/v1/notifications/summary')->assertJsonMissing(['type' => 'credit_card']);
     }
 
+    public function test_fcm_check_resolves_paths_relative_to_artisan_from_another_directory(): void
+    {
+        $file = tempnam(storage_path(), 'test-fcm');
+        $cwd = getcwd();
+        try {
+            openssl_pkey_export(openssl_pkey_new(['private_key_bits' => 2048]), $key);
+            file_put_contents($file, json_encode(['private_key' => $key, 'project_id' => 'test', 'client_email' => 'fake@example.com']));
+            chdir(sys_get_temp_dir());
+            $path = '../'.basename(base_path()).'/storage/'.basename($file);
+            config(['services.fcm.credentials' => $path, 'services.fcm.project_id' => 'test']);
+            $this->artisan('finance:push-reminders --check')->assertSuccessful();
+            config(['services.fcm.credentials' => $path.'\\']);
+            $this->artisan('finance:push-reminders --check')->assertFailed();
+        } finally {
+            chdir($cwd);
+            unlink($file);
+        }
+    }
+
     public function test_push_is_generic_and_only_sent_once_per_device_per_day(): void
     {
         Http::fake([
