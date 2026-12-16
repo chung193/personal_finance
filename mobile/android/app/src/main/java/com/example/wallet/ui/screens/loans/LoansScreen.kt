@@ -266,7 +266,7 @@ private fun LoanTransactionCard(
     }
 
     val statusText = when {
-        !isPrincipal -> "Đã ghi nhận"
+        !isPrincipal -> "Đã hoàn thành"
         isPending -> "Chưa hoàn thành"
         else -> "Đã hoàn thành"
     }

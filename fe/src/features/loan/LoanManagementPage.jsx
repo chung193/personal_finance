@@ -103,15 +103,7 @@ function createLoanColumns(onStatusChange) {
         columnHelper.accessor("status", {
             header: bi("Trạng thái", "Status"),
             meta: { label: bi("Trạng thái", "Status") },
-            cell: ({ row, getValue }) => {
-                if (!principalLoanTypes.has(row.original.loan_type)) {
-                    return (
-                        <Badge variant="outline" className="border-border text-muted-foreground">
-                            Đã ghi nhận
-                        </Badge>
-                    )
-                }
-
+            cell: ({ getValue }) => {
                 return getValue() === "pending"
                     ? (
                         <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
@@ -188,7 +180,11 @@ export default function LoanManagementPage() {
 
     const visibleTransactions = useMemo(() => transactions
         .filter((transaction) => matchesLoanTab(transaction, activeTab))
-        .filter((transaction) => statusFilter === "all" || transaction.status === statusFilter), [
+        .filter((transaction) => statusFilter === "all" || (
+            statusFilter === "pending"
+                ? transaction.status === "pending"
+                : transaction.status !== "pending"
+        )), [
         transactions,
         activeTab,
         statusFilter,
