@@ -16,6 +16,7 @@ class LoanManagementTest extends TestCase
     public function test_loan_transaction_defaults_to_pending_and_can_be_completed(): void
     {
         $user = $this->createUser('loan-owner@example.com');
+        $this->actingAs($user, 'sanctum');
         $wallet = Wallet::create([
             'name' => 'Main wallet',
             'user_id' => $user->id,
@@ -127,6 +128,7 @@ class LoanManagementTest extends TestCase
     public function test_deleting_a_repayment_wallet_reopens_the_linked_loan(): void
     {
         $user = $this->createUser('wallet-loan-owner@example.com');
+        $this->actingAs($user, 'sanctum');
         $loanWallet = Wallet::create([
             'name' => 'Loan wallet',
             'user_id' => $user->id,

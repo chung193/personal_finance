@@ -21,6 +21,8 @@ enum class ThemePreference(val key: String, val label: String) {
     }
 }
 
+data class CardReminder(val due: String, val lead: Int, val amount: Long)
+
 data class Wallet(
     val id: Long,
     val name: String,
@@ -30,6 +32,7 @@ data class Wallet(
     val amount: Double,
     val includeInTotal: Boolean,
     val userId: Long = 0,
+    val cardReminder: CardReminder? = null,
 )
 
 data class WalletSummary(
@@ -85,6 +88,8 @@ data class Transaction(
     val category: CategoryRef?,
     val event: EventRef?,
     val balanceAfter: Double? = null,
+    val familyMemberId: Long? = null,
+    val familyMemberName: String? = null,
 ) {
     val isTransfer: Boolean get() = transactionSubtype == "transfer"
     val effectiveType: String?

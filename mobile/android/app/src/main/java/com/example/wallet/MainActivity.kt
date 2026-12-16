@@ -60,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.wallet.data.model.Transaction
 import com.example.wallet.ui.ToastEvent
+import com.example.wallet.data.remote.ApiClient
+import com.example.wallet.data.model.Wallet
 import com.example.wallet.ui.WalletViewModel
 import com.example.wallet.ui.screens.auth.AuthFlowScreen
 import com.example.wallet.ui.screens.budgets.BudgetsScreen
@@ -123,9 +125,20 @@ private fun WalletAppRoot(
     ) { granted ->
         val pending = pendingSystemNotification
         pendingSystemNotification = null
+        if (granted) context.paymentSync()
         if (granted && pending != null) {
             showSystemNotification(context, pending)
         }
+    }
+
+    LaunchedEffect(state.session?.id) {
+        if (state.session != null && Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !notificationPermissionRequested) {
+            notificationPermissionRequested = true
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        context.paymentSync()
     }
 
     LaunchedEffect(viewModel) {
@@ -189,6 +202,13 @@ private fun WalletAppRoot(
             val pushOverlay: (AppOverlay) -> Unit = { target ->
                 if (overlayStack.lastOrNull() != target) {
                     overlayStack = overlayStack + target
+                }
+            }
+            LaunchedEffect(Unit) {
+                val intent = (context as? MainActivity)?.intent
+                if (intent?.getBooleanExtra("payments", false) == true) {
+                    intent.removeExtra("payments")
+                    pushOverlay(AppOverlay.Sub(SecondaryRoute.PAYMENTS))
                 }
             }
             val popOverlay: () -> Unit = {
@@ -324,6 +344,8 @@ private fun WalletAppRoot(
                             )
 
                             is AppOverlay.Sub -> when (destination.route) {
+                                SecondaryRoute.FAMILY, SecondaryRoute.REPORTS, SecondaryRoute.PAYMENTS ->
+                                    com.example.wallet.ui.screens.planning.PlanningScreen(destination.route, state, popOverlay, viewModel::refreshAll)
                                 SecondaryRoute.BUDGETS -> BudgetsScreen(
                                     state = state,
                                     onBack = popOverlay,
@@ -411,13 +433,29 @@ private fun WalletAppRoot(
             }
 
             if (showTransactionSheet) {
+                var shared by remember { mutableStateOf(emptyList<Wallet>()) }
+                LaunchedEffect(state.session?.token) {
+                    try {
+                        shared = ApiClient.familyWallets(requireNotNull(state.session).token)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        snackbarHostState.showSnackbar("Không tải được ví chung. Thử mở lại mẫu giao dịch.")
+                    }
+                }
                 TransactionFormSheet(
                     editing = editingTransaction,
                     presetEventId = presetEventId,
-                    wallets = state.wallets,
+                    wallets = state.wallets + shared,
                     categoryTree = state.categoryTree,
                     events = state.events,
                     mutating = state.mutating,
+                    onQuickCategory = { name ->
+                        val category = com.example.wallet.data.remote.ApiClient.createCategory(
+                            requireNotNull(state.session).token, name, "expense", "", null)
+                        viewModel.refreshAll()
+                        category.id
+                    },
                     onCheckBudgetOverrun = viewModel::checkBudgetOverrun,
                     onSave = { editingId, walletId, categoryId, eventId, amount, date, note ->
                         viewModel.saveTransaction(

@@ -2,7 +2,6 @@
 
 namespace App\Domain\Repositories;
 
-use App\Domain\Entities\TransactionEntity;
 use Illuminate\Database\Eloquent\Collection;
 
 interface TransactionRepositoryInterface extends QueryableRepositoryInterface
@@ -13,5 +12,6 @@ interface TransactionRepositoryInterface extends QueryableRepositoryInterface
     public function getTransactions(): Collection;
 
     public function getActiveTransactions(): Collection;
+
     public function bulkDelete(array $ids): int;
 }

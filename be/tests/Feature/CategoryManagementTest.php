@@ -18,6 +18,7 @@ class CategoryManagementTest extends TestCase
             'email' => 'category-owner@example.com',
             'password' => 'password',
         ]);
+        $this->actingAs($user, 'sanctum');
 
         $this->postJson('/api/v1/category', [
             'name' => 'Food',
@@ -56,6 +57,7 @@ class CategoryManagementTest extends TestCase
             'email' => 'category-delete@example.com',
             'password' => 'password',
         ]);
+        $this->actingAs($user, 'sanctum');
         $categories = collect(['Food', 'Transport', 'Keep'])
             ->map(fn (string $name) => Category::create([
                 'name' => $name,

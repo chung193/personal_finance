@@ -1,62 +1,72 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route } from 'react-router-dom';
-import Salary from '@/features/salary/SalaryPage';
-import Test from '@/features/test';
-import NotFound from '@/features/error/NotFoundPage'
-import WalletPage from '@/features/wallet/WalletPage'
-import CategoryPage from '@/features/category/CategoryPage'
-import EventPage from '@/features/event/EventPage'
-import EventDetailsPage from '@/features/event/EventDetailsPage'
-import TransactionPage from '@/features/transaction/TransactionPage'
-import LoanManagementPage from '@/features/loan/LoanManagementPage'
-import BudgetPage from '@/features/budget/BudgetPage'
-import DashboardPage from '@/features/dashboard/DashboardPage'
-import CreditCardPage from '@/features/credit-card/CreditCardPage'
-import LoginPage from '@/features/authentication/LoginPage'
-import RegisterPage from '@/features/authentication/RegisterPage'
 import { ForgotPasswordPage, ResetPasswordPage } from '@/features/authentication/PasswordResetPages'
-import MainLayout from "@/layouts/MainLayout";
-import AuthLayout from "@/layouts/AuthLayout";
-import SettingsPage from "@/features/settings/SettingsPage";
-import UserManagementPage from "@/features/users/UserManagementPage";
-import SplitExpensesPage from "@/features/split-expenses/SplitExpensesPage";
 import { RequireAdmin, RequireAuth } from "@/routers/RequireAuth";
-import { useLanguage } from "@/providers/LanguageProvider";
+import { useLanguage } from "@/providers/languageContext";
+
+const MainLayout = lazy(() => import("@/layouts/MainLayout"));
+const AuthLayout = lazy(() => import("@/layouts/AuthLayout"));
+const Reports = lazy(() => import("@/features/planning/Reports"));
+const Family = lazy(() => import("@/features/planning/Family"));
+const Subscriptions = lazy(() => import("@/features/planning/Subscriptions"));
+const Salary = lazy(() => import("@/features/salary/SalaryPage"));
+const Test = lazy(() => import("@/features/Test"));
+const NotFound = lazy(() => import("@/features/error/NotFoundPage"));
+const WalletPage = lazy(() => import("@/features/wallet/WalletPage"));
+const CategoryPage = lazy(() => import("@/features/category/CategoryPage"));
+const EventPage = lazy(() => import("@/features/event/EventPage"));
+const EventDetailsPage = lazy(() => import("@/features/event/EventDetailsPage"));
+const TransactionPage = lazy(() => import("@/features/transaction/TransactionPage"));
+const LoanManagementPage = lazy(() => import("@/features/loan/LoanManagementPage"));
+const BudgetPage = lazy(() => import("@/features/budget/BudgetPage"));
+const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
+const CreditCardPage = lazy(() => import("@/features/credit-card/CreditCardPage"));
+const LoginPage = lazy(() => import("@/features/authentication/LoginPage"));
+const RegisterPage = lazy(() => import("@/features/authentication/RegisterPage"));
+const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
+const UserManagementPage = lazy(() => import("@/features/users/UserManagementPage"));
+const SplitExpensesPage = lazy(() => import("@/features/split-expenses/SplitExpensesPage"));
 
 export default function MainRouter() {
+    // Re-render translated labels and generated columns on language changes.
     const { language } = useLanguage();
-    // Subscribe the route tree so bi() labels and generated table columns refresh immediately.
-    void language;
     return (
-        <Routes>
-            <Route element={<RequireAuth />}>
-              <Route path="/" element={<MainLayout />}>
-                <Route index element={<DashboardPage />} />
-                <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/reports" element={<DashboardPage />} />
-                <Route path="/wallets" element={<WalletPage />} />
-                <Route path="/credit-cards" element={<CreditCardPage />} />
-                <Route path="/categories" element={<CategoryPage />} />
-                <Route path="/events" element={<EventPage />} />
-                <Route path="/events/:id" element={<EventDetailsPage />} />
-                <Route path="/transactions" element={<TransactionPage />} />
-                <Route path="/loans" element={<LoanManagementPage />} />
-                <Route path="/budgets" element={<BudgetPage />} />
-                <Route path="/settings" element={<SettingsPage />} />
-                <Route element={<RequireAdmin />}>
-                    <Route path="/users" element={<UserManagementPage />} />
+        <Suspense fallback={<div className="p-6 text-center" role="status">
+            {language === "en" ? "Loading…" : "Đang tải…"}
+        </div>}>
+            <Routes>
+                <Route element={<RequireAuth />}>
+                  <Route path="/" element={<MainLayout />}>
+                    <Route index element={<DashboardPage />} />
+                    <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/reports" element={<Reports />} />
+                    <Route path="/families" element={<Family />} />
+                    <Route path="/subscriptions" element={<Subscriptions />} />
+                    <Route path="/wallets" element={<WalletPage />} />
+                    <Route path="/credit-cards" element={<CreditCardPage />} />
+                    <Route path="/categories" element={<CategoryPage />} />
+                    <Route path="/events" element={<EventPage />} />
+                    <Route path="/events/:id" element={<EventDetailsPage />} />
+                    <Route path="/transactions" element={<TransactionPage />} />
+                    <Route path="/loans" element={<LoanManagementPage />} />
+                    <Route path="/budgets" element={<BudgetPage />} />
+                    <Route path="/settings" element={<SettingsPage />} />
+                    <Route element={<RequireAdmin />}>
+                        <Route path="/users" element={<UserManagementPage />} />
+                    </Route>
+                    <Route path="/test" element={<Test />} />
+                    <Route path="/salary" element={<Salary />} />
+                    <Route path="/split-expenses" element={<SplitExpensesPage />} />
+                  </Route>
                 </Route>
-                <Route path="/test" element={<Test />} />
-                <Route path="/salary" element={<Salary />} />
-                <Route path="/split-expenses" element={<SplitExpensesPage />} />
-              </Route>
-            </Route>
-            <Route element={<AuthLayout />}>
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                <Route path="/reset-password" element={<ResetPasswordPage />} />
-            </Route>
-            <Route path="*" element={<NotFound />} />
-        </Routes>
+                <Route element={<AuthLayout />}>
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+                    <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                    <Route path="/reset-password" element={<ResetPasswordPage />} />
+                </Route>
+                <Route path="*" element={<NotFound />} />
+            </Routes>
+        </Suspense>
     );
 }

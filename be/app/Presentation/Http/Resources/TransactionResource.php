@@ -25,32 +25,32 @@ class TransactionResource extends JsonResource
             'transfer_direction' => $this->transfer_direction,
             'category_id' => $this->category_id,
             'user_id' => $this->user_id,
-            'event' => $this->whenLoaded('event', fn($event) => $event === null ? null : [
+            'event' => $this->whenLoaded('event', fn ($event) => $event === null ? null : [
                 'id' => $event->id,
                 'name' => $event->name,
                 'description' => $event->description,
                 'start_date' => $event->start_date,
                 'end_date' => $event->end_date,
             ]),
-            'wallet' => $this->whenLoaded('wallet', fn($wallet) => $wallet === null ? null : [
+            'wallet' => $this->whenLoaded('wallet', fn ($wallet) => $wallet === null ? null : [
                 'id' => $wallet->id,
                 'name' => $wallet->name,
                 'icon' => $wallet->icon,
                 'wallet_type' => $wallet->wallet_type,
             ]),
-            'related_wallet' => $this->whenLoaded('relatedWallet', fn($wallet) => $wallet === null ? null : [
+            'related_wallet' => $this->whenLoaded('relatedWallet', fn ($wallet) => $wallet === null ? null : [
                 'id' => $wallet->id,
                 'name' => $wallet->name,
                 'icon' => $wallet->icon,
                 'wallet_type' => $wallet->wallet_type,
             ]),
-            'category' => $this->whenLoaded('category', fn($category) => $category === null ? null : [
+            'category' => $this->whenLoaded('category', fn ($category) => $category === null ? null : [
                 'id' => $category->id,
                 'name' => $category->name,
                 'type' => $category->type,
                 'icon' => $category->icon,
             ]),
-            'user' => $this->whenLoaded('user', fn($user) => $user === null ? null : [
+            'user' => $this->whenLoaded('user', fn ($user) => $user === null ? null : [
                 'id' => $user->id,
                 'name' => $user->name,
             ]),

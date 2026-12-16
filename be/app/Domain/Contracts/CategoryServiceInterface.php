@@ -2,7 +2,6 @@
 
 namespace App\Domain\Contracts;
 
-use App\Domain\Contracts\BaseServiceInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -25,5 +24,6 @@ interface CategoryServiceInterface extends BaseServiceInterface
     public function deleteCategory(int $id): bool;
 
     public function deleteCategories(array $ids): int;
+
     public function getActiveCategories(): Collection;
 }

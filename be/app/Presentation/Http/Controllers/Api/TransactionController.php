@@ -2,27 +2,22 @@
 
 namespace App\Presentation\Http\Controllers\Api;
 
-use App\Presentation\Http\Controllers\Api\BaseController as Controller;
+use App\Domain\Contracts\TransactionServiceInterface;
+use App\Infrastructure\Persistence\Models\Category;
+use App\Infrastructure\Persistence\Models\Transaction;
+use App\Infrastructure\Persistence\Models\Wallet;
 use App\Presentation\Http\Requests\StoreTransactionRequest;
 use App\Presentation\Http\Requests\StoreTransferRequest;
 use App\Presentation\Http\Requests\UpdateTransactionRequest;
-use App\Application\Services\CreateTransactionService;
-use App\Application\DTOs\CreateTransactionDTO;
-use Illuminate\Http\JsonResponse;
-use App\Infrastructure\Persistence\Models\Transaction;
 use App\Presentation\Http\Resources\TransactionResource;
-use App\Infrastructure\Persistence\Models\Category;
-use App\Domain\Repositories\TransactionRepositoryInterface;
-use App\Application\Services\TransactionService;
-use App\Domain\Contracts\TransactionServiceInterface;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use App\Infrastructure\Persistence\Models\Wallet;
 
-class TransactionController extends Controller
+class TransactionController extends BaseController
 {
     /**
      * TransactionController constructor.
@@ -109,7 +104,7 @@ class TransactionController extends Controller
             $query->where('amount', '<=', $filters['max_amount']);
         }
         if (isset($filters['note']) && trim($filters['note']) !== '') {
-            $query->where('note', 'like', '%' . addcslashes(trim($filters['note']), '%_\\') . '%');
+            $query->where('note', 'like', '%'.addcslashes(trim($filters['note']), '%_\\').'%');
         }
         if (isset($filters['type'])) {
             $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('type', $filters['type']));
@@ -308,7 +303,7 @@ class TransactionController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($id);
 
-            if (!$selectedTransaction->isTransfer() || !$selectedTransaction->transfer_group_id) {
+            if (! $selectedTransaction->isTransfer() || ! $selectedTransaction->transfer_group_id) {
                 abort(404, 'Transfer not found');
             }
 
@@ -320,7 +315,7 @@ class TransactionController extends Controller
             $outgoing = $transferRows->firstWhere('transfer_direction', Transaction::TRANSFER_DIRECTION_OUT);
             $incoming = $transferRows->firstWhere('transfer_direction', Transaction::TRANSFER_DIRECTION_IN);
 
-            if ($transferRows->count() !== 2 || !$outgoing || !$incoming) {
+            if ($transferRows->count() !== 2 || ! $outgoing || ! $incoming) {
                 abort(409, 'Transfer pair is incomplete');
             }
 
@@ -365,7 +360,7 @@ class TransactionController extends Controller
     {
         $transaction = Transaction::query()->findOrFail($id);
         if ($transaction->isTransfer()) {
-            if (!$transaction->transfer_group_id) {
+            if (! $transaction->transfer_group_id) {
                 return $this->errorResponse('Giao dịch chuyển tiền bị thiếu thông tin liên kết.', 409);
             }
 
@@ -377,8 +372,8 @@ class TransactionController extends Controller
                     ->get();
                 if (
                     $transferRows->count() !== 2 ||
-                    !$transferRows->contains('transfer_direction', Transaction::TRANSFER_DIRECTION_OUT) ||
-                    !$transferRows->contains('transfer_direction', Transaction::TRANSFER_DIRECTION_IN)
+                    ! $transferRows->contains('transfer_direction', Transaction::TRANSFER_DIRECTION_OUT) ||
+                    ! $transferRows->contains('transfer_direction', Transaction::TRANSFER_DIRECTION_IN)
                 ) {
                     abort(409, 'Transfer pair is incomplete');
                 }
@@ -439,8 +434,8 @@ class TransactionController extends Controller
             ) {
                 if (
                     $transferGroup->count() !== 2 ||
-                    !$transferGroup->contains('transfer_direction', Transaction::TRANSFER_DIRECTION_OUT) ||
-                    !$transferGroup->contains('transfer_direction', Transaction::TRANSFER_DIRECTION_IN)
+                    ! $transferGroup->contains('transfer_direction', Transaction::TRANSFER_DIRECTION_OUT) ||
+                    ! $transferGroup->contains('transfer_direction', Transaction::TRANSFER_DIRECTION_IN)
                 ) {
                     abort(409, 'Transfer pair is incomplete');
                 }
@@ -468,12 +463,13 @@ class TransactionController extends Controller
     /**
      * Apply wallet amount changes while holding row locks.
      *
-     * @param array<int, float> $deltas
+     * @param  array<int, float>  $deltas
      */
     private function applyWalletDeltas(int $userId, array $deltas, ?int $nonNegativeWalletId = null): void
     {
         $walletIds = array_map('intval', array_keys($deltas));
-        $wallets = Wallet::query()
+        $wallets = Wallet::query()->withoutGlobalScope('personal')
+            ->where('archived', false)
             ->where('user_id', $userId)
             ->whereIn('id', $walletIds)
             ->orderBy('id')
@@ -521,7 +517,7 @@ class TransactionController extends Controller
     }
 
     /**
-     * @param iterable<int> $loanTransactionIds
+     * @param  iterable<int>  $loanTransactionIds
      */
     private function refreshLoanCompletionStatuses(iterable $loanTransactionIds): void
     {
@@ -540,7 +536,7 @@ class TransactionController extends Controller
     }
 
     /**
-     * @param iterable<Transaction> $transactions
+     * @param  iterable<Transaction>  $transactions
      * @return array<int, float>
      */
     private function getTransferReversalDeltas(iterable $transactions): array
@@ -558,10 +554,4 @@ class TransactionController extends Controller
 
         return $deltas;
     }
-
-
-    // public function export()
-    // {
-    //     return Excel::download(new TransactionExport(), 'categories.xlsx');
-    // }
 }

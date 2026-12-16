@@ -3,7 +3,7 @@ import { DataTable } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import apiService from "@/services/common"
 import { useEffect, useMemo, useState } from "react"
-import { useGlobalContext } from "@/providers/globalProvider"
+import { useGlobalContext } from "@/providers/globalContext"
 import { useSearchParams } from "react-router-dom"
 import TransactionModal from './add-modal'
 import TransferModal from "./TransferModal"

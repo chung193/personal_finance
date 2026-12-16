@@ -116,3 +116,16 @@ Base URL: `/api/v1`.
 ## Quy ước thay đổi database
 
 Mọi thay đổi schema cần có migration mới trong `be/database/migrations/`. Không chỉnh dữ liệu production bằng tay khi có thể biểu diễn thay đổi dưới dạng migration. Sau khi thay đổi migration, cập nhật [tài liệu database](DATABASE.md) để khớp schema.
+
+## Gia đình, nhập nhanh, báo cáo và đăng ký định kỳ
+
+Khi triển khai, chạy `php artisan migrate` trong thư mục `be` trước khi bật API mới. Bảng `subscriptions` được dùng cả khi tải chuông thông báo. Kiểm thử riêng bằng `vendor/bin/phpunit --filter HouseholdTest` trong `be` và `node --test tests/planning.test.js` trong `fe`.
+
+- Trong **Gia đình**, chủ nhóm tạo ví chung và chia sẻ mã mời dùng một lần. Trên Android mở **Thêm → Gia đình**. Chọn **Làm mới** để cập nhật từ thành viên khác. Dùng mẫu **Thêm giao dịch** thường ngày với ví riêng hoặc ví có nhãn **Chung**. Chỉ người ghi sửa và xóa giao dịch của mình.
+- **Gia đình → Dùng ví có sẵn** cho phép từng thành viên chuyển ví của chính mình sang một nhóm. Ví đang chia sẻ nằm trong danh sách ví chung. Trong thời gian này, các thành viên thấy số dư, có thể ghi thu chi và chủ ví có thể chọn **Ngừng chia sẻ**. Quyền xem giao dịch cá nhân từ ngày cùng tham gia vẫn giữ nguyên khi ngừng chia sẻ ví.
+- Chỉ chủ nhóm có thể chọn **Giải tán nhóm** và xác nhận. Nhóm ngừng hoạt động, mã mời bị vô hiệu hóa và ví trở về chủ sở hữu. Số dư của ví được điều chỉnh theo phần thu chi các thành viên khác đã ghi. Mỗi người giữ lịch sử giao dịch của mình. Giao dịch đã ghi trên ví chung không xuất hiện trong báo cáo nhóm khác khi chuyển ví.
+- Mỗi thành viên xem được thu chi hoàn tất của người khác từ ngày cả hai cùng ở trong nhóm, gồm ghi chú, danh mục và tên ví. Mốc tính theo ngày giao dịch và ngày tham gia ở Việt Nam. Giao dịch riêng hiển thị ở tất cả nhóm mà người ghi tham gia. Giao dịch ví chung chỉ hiện trong nhóm sở hữu ví đó. Chỉ ví chung hiển thị số dư hiện tại, bao gồm cả số dư tích lũy trước khi người xem tham gia.
+- Trong **Báo cáo**, chọn cá nhân hoặc tên nhóm để xem quý, năm và cơ cấu thu chi. Không cộng chuyển ví, số dư ban đầu hay sổ nhập tay cũ. Thành viên cũ có thể xem lại sổ cũ theo tháng. Với nhóm đã có trước migration chia sẻ ví, mốc tham gia được đặt bằng ngày chạy migration do chưa có ngày tham gia thực tế.
+- Trong **Giao dịch**, mở mẫu thêm mới, nhập `50k cafe` rồi nhấn Enter để điền ngày hôm nay, 50.000 đ, danh mục và ghi chú gốc. Nếu chưa có danh mục, dùng nút tạo và điền trước khi lưu. Kiểm tra ví và bấm **Lưu**.
+- **Báo cáo** tổng hợp giao dịch thu chi cá nhân đã hoàn tất theo quý hoặc cả năm, bỏ qua chuyển ví. Chọn tháng trên biểu đồ đường để xem số tiền. Chuyển giữa Thu và Chi để so sánh từng ví và danh mục bằng biểu đồ cột và xem tỷ trọng trên biểu đồ tròn.
+- **Lịch thanh toán** hỗ trợ nhắc trả từng thẻ tín dụng theo tháng và đăng ký dịch vụ theo chu kỳ 1, 3, 6 hoặc 12 tháng. Chuông trong ứng dụng nhắc theo ngày Việt Nam, kể cả khi đã quá hạn. Chọn 0 để nhắc đúng hạn. Xem [cấu hình Android và Firebase](../mobile/README.md) để nhận thông báo trên điện thoại. **Đã đóng** chuyển sang kỳ tiếp theo, không tự tạo giao dịch.

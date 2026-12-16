@@ -2,7 +2,6 @@
 
 namespace App\Domain\Repositories;
 
-use App\Domain\Entities\WalletEntity;
 use Illuminate\Database\Eloquent\Collection;
 
 interface WalletRepositoryInterface extends QueryableRepositoryInterface
@@ -13,5 +12,6 @@ interface WalletRepositoryInterface extends QueryableRepositoryInterface
     public function getWallets(): Collection;
 
     public function getActiveWallets(): Collection;
+
     public function bulkDelete(array $ids): int;
 }

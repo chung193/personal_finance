@@ -2,15 +2,13 @@
 
 namespace App\Application\Services;
 
-use App\Application\DTOs\CategoryDTO;
-use App\Domain\Entities\CategoryEntity;
+use App\Domain\Contracts\CategoryServiceInterface;
 use App\Domain\Repositories\CategoryRepositoryInterface;
-use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use App\Domain\Contracts\CategoryServiceInterface;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class CategoryService extends BaseService implements CategoryServiceInterface
 {
@@ -43,10 +41,8 @@ class CategoryService extends BaseService implements CategoryServiceInterface
     public function getFilteredCategories(?Request $request = null, int $perPage = 15): LengthAwarePaginator
     {
         $categories = $this->repository->paginateFiltered($perPage);
-        // Load relationships từ items
-        $categories->each(function ($category) {
-            $category->load('parent');
-        });
+        $categories->getCollection()->loadMissing('parent');
+
         return $categories;
     }
 
@@ -68,6 +64,7 @@ class CategoryService extends BaseService implements CategoryServiceInterface
     public function createCategory(array $data): Model
     {
         $data['parent_id'] = $data['parent_id'] ?: null;
+
         return $this->repository->create($data);
     }
 
@@ -97,11 +94,9 @@ class CategoryService extends BaseService implements CategoryServiceInterface
         }
     }
 
-
     /**
      * Delete users
      */
-
     public function deleteCategories(array $ids): int
     {
         try {
@@ -109,6 +104,7 @@ class CategoryService extends BaseService implements CategoryServiceInterface
             if ($count === 0) {
                 abort(404, 'categories not found');
             }
+
             return $count;
         } catch (ModelNotFoundException) {
             throw new ModelNotFoundException('Category not found');

@@ -2,7 +2,6 @@
 
 namespace App\Infrastructure\Persistence\Repositories;
 
-use App\Domain\Entities\WalletEntity;
 use App\Domain\Repositories\WalletRepositoryInterface;
 use App\Infrastructure\Persistence\Models\Wallet;
 use Illuminate\Database\Eloquent\Collection;

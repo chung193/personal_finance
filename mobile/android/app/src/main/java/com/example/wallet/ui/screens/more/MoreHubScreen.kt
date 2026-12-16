@@ -41,6 +41,7 @@ import com.example.wallet.ui.components.MinimalCard
 import com.example.wallet.ui.theme.WalletThemeTokens
 
 enum class SecondaryRoute {
+    REPORTS, FAMILY, PAYMENTS,
     BUDGETS,
     CATEGORIES,
     EVENTS,
@@ -71,6 +72,9 @@ fun MoreHubScreen(
     }
 
     val tiles = buildList {
+        add(HubTile(SecondaryRoute.PAYMENTS, "Lịch thanh toán", "Thẻ tín dụng và đăng ký", Icons.Rounded.Event, semantic.warning, semantic.warningSoft))
+        add(HubTile(SecondaryRoute.REPORTS, "Báo cáo", "Quý, năm, ví và danh mục", Icons.Rounded.Savings, semantic.income, semantic.incomeSoft))
+        add(HubTile(SecondaryRoute.FAMILY, "Gia đình", "Ví chung và thu chi", Icons.Rounded.Groups, semantic.transfer, semantic.transferSoft))
         add(
             HubTile(
                 route = SecondaryRoute.BUDGETS,

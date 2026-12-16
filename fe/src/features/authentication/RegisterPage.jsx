@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import apiService from "@/services/common";
-import { useLanguage } from "@/providers/LanguageProvider";
+import { useLanguage } from "@/providers/languageContext";
 
 export default function RegisterPage() {
     const [form, setForm] = useState({ name: "", email: "", password: "", password_confirmation: "" });

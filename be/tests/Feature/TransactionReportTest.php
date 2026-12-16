@@ -21,6 +21,7 @@ class TransactionReportTest extends TestCase
             'email' => 'report-owner@example.com',
             'password' => 'password',
         ]);
+        $this->actingAs($user, 'sanctum');
         $wallet = Wallet::create([
             'name' => 'Main wallet',
             'user_id' => $user->id,
@@ -57,7 +58,7 @@ class TransactionReportTest extends TestCase
         $this->createTransaction($user, $wallet, $category, $otherEvent, '2026-12-01', 175);
         $this->createTransaction($user, $wallet, $category, $event, '2026-11-30', 175);
 
-        $this->getJson('/api/v1/transaction/report?' . http_build_query([
+        $this->getJson('/api/v1/transaction/report?'.http_build_query([
             'from_date' => '2026-12-01',
             'to_date' => '2026-12-01',
             'wallet_id' => $wallet->id,
@@ -74,7 +75,9 @@ class TransactionReportTest extends TestCase
 
     public function test_report_rejects_an_invalid_date_range(): void
     {
-        $this->getJson('/api/v1/transaction/report?' . http_build_query([
+        $user = User::create(['name' => 'Report Owner', 'email' => 'range@example.com', 'password' => 'password']);
+        $this->actingAs($user, 'sanctum');
+        $this->getJson('/api/v1/transaction/report?'.http_build_query([
             'from_date' => '2026-12-02',
             'to_date' => '2026-12-01',
         ]))

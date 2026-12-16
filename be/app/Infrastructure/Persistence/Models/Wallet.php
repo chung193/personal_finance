@@ -3,19 +3,25 @@
 namespace App\Infrastructure\Persistence\Models;
 
 use App\Enums\WalletType;
+use App\Infrastructure\Persistence\Models\Concerns\BelongsToAuthenticatedUser;
 use Database\Factories\WalletFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use App\Infrastructure\Persistence\Models\Concerns\BelongsToAuthenticatedUser;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Wallet extends Model
 {
     /** @use HasFactory<WalletFactory> */
-    use HasFactory, BelongsToAuthenticatedUser;
+    use BelongsToAuthenticatedUser, HasFactory;
 
     protected $table = 'wallets';
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('personal', fn ($q) => $q->whereNull('wallets.family_id')->where('wallets.archived', false));
+    }
 
     protected $fillable = ['user_id', 'name', 'icon', 'amount', 'include_in_total', 'wallet_type', 'credit_limit', 'metadata'];
 
@@ -190,5 +196,10 @@ class Wallet extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function cardReminder(): HasOne
+    {
+        return $this->hasOne(Subscription::class);
     }
 }

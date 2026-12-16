@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class WalletService extends BaseService implements WalletServiceInterface
 {
@@ -35,7 +36,7 @@ class WalletService extends BaseService implements WalletServiceInterface
      */
     public function getAllWallets(): Collection
     {
-        return $this->repository->all();
+        return $this->repository->all()->load('cardReminder');
     }
 
     /**
@@ -44,7 +45,7 @@ class WalletService extends BaseService implements WalletServiceInterface
     public function updateWallet(int $id, array $data): Model
     {
         try {
-            return $this->repository->update($id, $data);
+            return $this->saveWithReminder($id, $data);
         } catch (ModelNotFoundException) {
             throw new ModelNotFoundException('Wallet not found');
         }
@@ -57,10 +58,8 @@ class WalletService extends BaseService implements WalletServiceInterface
     {
         $wallets = $this->repository->paginateFiltered($perPage);
 
-        // Load relationships từ items
-        // $wallets->each(function ($wallet) {
-        //     $wallet->load('parent');
-        // });
+        $wallets->getCollection()->load('cardReminder');
+
         return $wallets;
     }
 
@@ -81,19 +80,44 @@ class WalletService extends BaseService implements WalletServiceInterface
      */
     public function createWallet(array $data): Model
     {
-        return $this->repository->create($data);
+        return $this->saveWithReminder(null, $data);
     }
 
-    /**
-     * Update category
-     */
-    public function updateCategory(int $id, array $data): Model
+    private function saveWithReminder(?int $id, array $data): Wallet
     {
-        try {
-            return $this->repository->update($id, $data);
-        } catch (ModelNotFoundException) {
-            throw new ModelNotFoundException('Wallet not found');
-        }
+        return DB::transaction(function () use ($id, $data) {
+            $changed = array_key_exists('card_reminder', $data);
+            $schedule = $data['card_reminder'] ?? null;
+            unset($data['card_reminder']);
+            $wallet = $id === null
+                ? $this->repository->create($data)
+                : $this->repository->update($id, $data);
+
+            if (! $wallet->isCreditCard() && $schedule !== null) {
+                throw ValidationException::withMessages([
+                    'card_reminder' => 'Chỉ thẻ tín dụng mới có lịch nhắc trả thẻ.',
+                ]);
+            }
+            $existing = $wallet->cardReminder()->lockForUpdate()->first();
+            if (! $wallet->isCreditCard() || ($changed && $schedule === null)) {
+                $existing?->delete();
+            } elseif ($changed) {
+                $day = (int) substr($schedule['due'], -2);
+                $wallet->cardReminder()->updateOrCreate([], [
+                    'user_id' => $wallet->user_id,
+                    'name' => $wallet->name,
+                    'months' => 1,
+                    'amount' => $schedule['amount'] ?? $existing?->amount ?? 0,
+                    'due' => $schedule['due'],
+                    'lead' => $schedule['lead'],
+                    'anchor_day' => $existing?->due === $schedule['due'] ? $existing->anchor_day : $day,
+                ]);
+            } elseif ($existing) {
+                $existing->update(['name' => $wallet->name]);
+            }
+
+            return $wallet->load('cardReminder');
+        });
     }
 
     /**
@@ -121,7 +145,7 @@ class WalletService extends BaseService implements WalletServiceInterface
     }
 
     /**
-     * Delete users
+     * Delete wallets
      */
     public function deleteWallets(array $ids): int
     {
@@ -182,7 +206,7 @@ class WalletService extends BaseService implements WalletServiceInterface
             $deltas[$transaction->wallet_id] = ($deltas[$transaction->wallet_id] ?? 0) + $delta;
         }
 
-        $wallets = Wallet::query()
+        $wallets = Wallet::query()->withoutGlobalScope('personal')
             ->whereIn('id', array_keys($deltas))
             ->orderBy('id')
             ->lockForUpdate()
@@ -195,7 +219,7 @@ class WalletService extends BaseService implements WalletServiceInterface
     }
 
     /**
-     * @param iterable<int> $loanTransactionIds
+     * @param  iterable<int>  $loanTransactionIds
      */
     private function refreshLoanCompletionStatuses(iterable $loanTransactionIds): void
     {

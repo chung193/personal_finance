@@ -17,6 +17,31 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FinanceAnalyticsTest {
+    @Test
+    fun quickEntryAndQuarterlyReport() {
+        val category = Category(1, "Cà phê / Trà sữa", "expense", "", null)
+        val parsed = com.example.wallet.core.quickExpense("50k cafe", listOf(category))!!
+        assertEquals(50000L, parsed.amount)
+        assertEquals(category, parsed.category)
+        assertEquals("50k cafe", parsed.note)
+        assertNull(com.example.wallet.core.quickExpense("0k cafe", emptyList()))
+        val wallet = Wallet(1, "Bank", "", "bank", null, 0.0, true)
+        val item = tx(1, wallet, "2026-04-01", 50000.0, "expense")
+        val report = com.example.wallet.data.analytics.periodReport(
+            listOf(item, item.copy(status = "pending"), item.copy(date = "2026-03-31"),
+                item.copy(transactionSubtype = "transfer")), 2026, 2, "expense")
+        val family = com.example.wallet.data.analytics.periodReport(listOf(
+            item.copy(familyMemberId = 5, familyMemberName = "An"),
+            item.copy(id = 2, familyMemberId = 6, familyMemberName = "An", categoryId = 99),
+        ), 2026, 2, "expense")
+        assertEquals(2, family.members.size)
+        assertEquals(100000.0, family.categories.single().amount, 0.01)
+        assertEquals(100000.0, family.wallets.single().amount, 0.01)
+        assertEquals(3, report.months.size)
+        assertEquals(50000.0, report.wallets.single().amount, 0.01)
+        assertEquals(50000.0, report.categories.single().amount, 0.01)
+    }
+
 
     @Test
     fun evaluateMoneyExpression_handlesArithmeticAndUnicodeOperators() {

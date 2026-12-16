@@ -11,7 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import apiService from "@/services/common";
-import { useLanguage } from "@/providers/LanguageProvider";
+import { useLanguage } from "@/providers/languageContext";
 
 export default function LoginPage() {
     const [email, setEmail] = useState("");

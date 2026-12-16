@@ -18,6 +18,7 @@ class WalletTypeTest extends TestCase
             'email' => 'wallet-owner@example.com',
             'password' => 'password',
         ]);
+        $this->actingAs($user, 'sanctum');
 
         $response = $this->postJson('/api/v1/wallet', [
             'name' => 'Daily wallet',
@@ -45,6 +46,7 @@ class WalletTypeTest extends TestCase
             'email' => 'wallet-owner@example.com',
             'password' => 'password',
         ]);
+        $this->actingAs($user, 'sanctum');
 
         $this->postJson('/api/v1/wallet', [
             'name' => 'Invalid wallet',

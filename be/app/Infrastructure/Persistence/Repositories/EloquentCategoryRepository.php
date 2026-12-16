@@ -2,9 +2,8 @@
 
 namespace App\Infrastructure\Persistence\Repositories;
 
-use App\Infrastructure\Persistence\Models\Category;
-use App\Infrastructure\Persistence\Repositories\QueryableRepository;
 use App\Domain\Repositories\CategoryRepositoryInterface;
+use App\Infrastructure\Persistence\Models\Category;
 use Illuminate\Database\Eloquent\Collection;
 use Spatie\QueryBuilder\AllowedFilter;
 

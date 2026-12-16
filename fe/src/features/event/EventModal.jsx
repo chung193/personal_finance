@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { useGlobalContext } from "@/providers/globalProvider"
+import { useGlobalContext } from "@/providers/globalContext"
 import apiService from "@/services/common"
 import { bi } from "@/lib/bilingual"
 

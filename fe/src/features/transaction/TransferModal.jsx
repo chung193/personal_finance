@@ -11,7 +11,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { useGlobalContext } from "@/providers/globalProvider"
+import { useGlobalContext } from "@/providers/globalContext"
 import apiService from "@/services/common"
 import { getStoredAuthUser } from "@/utils/auth"
 import MoneyCalculatorInput from "./MoneyCalculatorInput"

@@ -2,17 +2,15 @@
 
 namespace App\Presentation\Http\Controllers\Api;
 
+use App\Domain\Contracts\WalletServiceInterface;
+use App\Infrastructure\Persistence\Models\Wallet;
 use App\Presentation\Http\Requests\StoreWalletRequest;
 use App\Presentation\Http\Requests\UpdateWalletRequest;
-use App\Infrastructure\Persistence\Models\Wallet;
-use App\Presentation\Http\Controllers\Api\BaseController as Controller;
-use App\Application\Services\WalletService;
-use App\Domain\Contracts\WalletServiceInterface;
+use App\Presentation\Http\Resources\WalletResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use App\Presentation\Http\Resources\WalletResource;
 
-class WalletController extends Controller
+class WalletController extends BaseController
 {
     /**
      * WalletController constructor.
@@ -22,59 +20,59 @@ class WalletController extends Controller
     ) {}
 
     /**
-     * Display a listing of the categorys with filtering, sorting, and pagination.
+     * Display a listing of the wallets with filtering, sorting, and pagination.
      */
     public function index(): JsonResponse
     {
-        $wallet = $this->walletService->getFilteredwallets(request());
+        $wallet = $this->walletService->getFilteredWallets(request());
 
         return $this->successResponse(WalletResource::collection($wallet));
     }
 
     /**
-     * Display all categorys.
+     * Display all wallets.
      */
     public function all(): JsonResponse
     {
-        $wallet = $this->walletService->getAllwallets();
+        $wallet = $this->walletService->getAllWallets();
 
         return $this->successResponse(WalletResource::collection($wallet));
     }
 
     /**
-     * Display the specified category.
+     * Display the specified wallet.
      */
     public function show(int $id): JsonResponse
     {
-        $category = $this->walletService->getWalletById($id);
+        $wallet = $this->walletService->getWalletById($id);
 
-        return $this->successResponse(new WalletResource($category));
+        return $this->successResponse(new WalletResource($wallet));
     }
 
     /**
-     * Store a newly created category in storage.
+     * Store a newly created wallet in storage.
      */
     public function store(StoreWalletRequest $request): JsonResponse
     {
         $data = $request->validated();
         $data['user_id'] = $request->user()->getAuthIdentifier();
-        $category = $this->walletService->createWallet($data);
+        $wallet = $this->walletService->createWallet($data);
 
-        return $this->createdResponse(new WalletResource($category));
+        return $this->createdResponse(new WalletResource($wallet));
     }
 
     /**
-     * Update the specified category in storage.
+     * Update the specified wallet in storage.
      */
     public function update(UpdateWalletRequest $request, int $id): JsonResponse
     {
-        $category = $this->walletService->updateWallet($id, $request->validated());
+        $wallet = $this->walletService->updateWallet($id, $request->validated());
 
-        return $this->successResponse(new WalletResource($category));
+        return $this->successResponse(new WalletResource($wallet));
     }
 
     /**
-     * Remove the specified category from storage.
+     * Remove the specified wallet from storage.
      */
     public function destroy(int $id): JsonResponse
     {
@@ -84,7 +82,7 @@ class WalletController extends Controller
     }
 
     /**
-     * Display a listing of active categorys.
+     * Display a listing of active wallets.
      */
     public function active(): JsonResponse
     {
@@ -94,7 +92,7 @@ class WalletController extends Controller
     }
 
     /**
-     * Remove the specified Users from storage.
+     * Remove the specified wallets from storage.
      */
     public function bulkDestroy(Request $request): JsonResponse
     {
@@ -110,10 +108,4 @@ class WalletController extends Controller
             'deleted_count' => $count,
         ]);
     }
-
-
-    // public function export()
-    // {
-    //     return Excel::download(new WalletExport(), 'wallet.xlsx');
-    // }
 }

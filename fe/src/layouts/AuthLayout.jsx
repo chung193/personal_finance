@@ -6,7 +6,7 @@ import {
     ShieldCheck,
 } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
-import { useLanguage } from "@/providers/LanguageProvider";
+import { useLanguage } from "@/providers/languageContext";
 import { Button } from "@/components/ui/button";
 import { Languages } from "lucide-react";
 

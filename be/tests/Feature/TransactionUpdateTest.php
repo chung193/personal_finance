@@ -21,6 +21,7 @@ class TransactionUpdateTest extends TestCase
             'email' => 'transaction-owner@example.com',
             'password' => 'password',
         ]);
+        $this->actingAs($user, 'sanctum');
         $wallet = Wallet::create([
             'name' => 'Main wallet',
             'user_id' => $user->id,

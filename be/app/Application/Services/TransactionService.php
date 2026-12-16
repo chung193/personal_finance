@@ -2,22 +2,21 @@
 
 namespace App\Application\Services;
 
-use App\Application\DTOs\TransactionDTO;
-use App\Domain\Entities\TransactionEntity;
+use App\Domain\Contracts\TransactionServiceInterface;
 use App\Domain\Repositories\TransactionRepositoryInterface;
 use App\Infrastructure\Persistence\Models\Category;
 use App\Infrastructure\Persistence\Models\Transaction;
-use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use App\Domain\Contracts\TransactionServiceInterface;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class TransactionService extends BaseService implements TransactionServiceInterface
 {
-    // Tiêm Interface vào (Dependency Inversion trong SOLID)
+    private const RELATIONS = ['event', 'wallet', 'relatedWallet', 'category', 'user'];
+
     public function __construct(
         protected TransactionRepositoryInterface $transactionRepository
     ) {
@@ -25,7 +24,7 @@ class TransactionService extends BaseService implements TransactionServiceInterf
     }
 
     /**
-     * Get all categories
+     * Get all transactions
      */
     public function getTransactions(): Collection
     {
@@ -33,12 +32,12 @@ class TransactionService extends BaseService implements TransactionServiceInterf
     }
 
     /**
-     * Get all categories
+     * Get all transactions
      */
     public function getAllTransactions(): Collection
     {
         $transactions = $this->repository->all();
-        $transactions->loadMissing(['event', 'wallet', 'relatedWallet', 'category', 'user']);
+        $transactions->loadMissing(self::RELATIONS);
 
         return $transactions;
     }
@@ -49,10 +48,8 @@ class TransactionService extends BaseService implements TransactionServiceInterf
     public function getFilteredTransactions(?Request $request = null, int $perPage = 15): LengthAwarePaginator
     {
         $transactions = $this->repository->paginateFiltered($perPage);
-        // Load relationships từ items
-        $transactions->each(function ($transaction) {
-            $transaction->load(['event', 'wallet', 'relatedWallet', 'category', 'user']);
-        });
+        $transactions->getCollection()->loadMissing(self::RELATIONS);
+
         return $transactions;
     }
 
@@ -63,7 +60,7 @@ class TransactionService extends BaseService implements TransactionServiceInterf
     {
         try {
             $transaction = $this->repository->findOrFail($id);
-            $transaction->loadMissing(['event', 'wallet', 'relatedWallet', 'category', 'user']);
+            $transaction->loadMissing(self::RELATIONS);
 
             return $transaction;
         } catch (ModelNotFoundException) {
@@ -76,7 +73,7 @@ class TransactionService extends BaseService implements TransactionServiceInterf
      */
     public function createTransaction(array $data): Model
     {
-        if (!array_key_exists('status', $data) && isset($data['category_id'])) {
+        if (! array_key_exists('status', $data) && isset($data['category_id'])) {
             $categoryName = Category::query()->whereKey($data['category_id'])->value('name');
             $loanType = Transaction::loanManagementTypeForCategoryName($categoryName);
             $data['status'] = in_array($loanType, [
@@ -87,7 +84,11 @@ class TransactionService extends BaseService implements TransactionServiceInterf
                 : Transaction::STATUS_COMPLETED;
         }
 
-        return $this->repository->create($data);
+        return DB::transaction(function () use ($data) {
+            $this->lockWritableWallet($data);
+
+            return $this->repository->create($data);
+        }, 3);
     }
 
     /**
@@ -96,10 +97,22 @@ class TransactionService extends BaseService implements TransactionServiceInterf
     public function updateTransaction(int $id, array $data): Model
     {
         try {
-            return $this->repository->update($id, $data);
+            return DB::transaction(function () use ($id, $data) {
+                $this->lockWritableWallet($data);
+
+                return $this->repository->update($id, $data);
+            }, 3);
         } catch (ModelNotFoundException) {
             throw new ModelNotFoundException('Transaction not found');
         }
+    }
+
+    private function lockWritableWallet(array $data): void
+    {
+        // Sharing may have ended since request validation.
+        $wallet = FamilyLedger::availableWallets((int) auth()->id(), $data['date'])
+            ->where('id', $data['wallet_id'])->lockForUpdate()->first();
+        abort_unless($wallet, 422, 'Ví không còn khả dụng. Hãy chọn lại ví.');
     }
 
     /**
@@ -124,11 +137,9 @@ class TransactionService extends BaseService implements TransactionServiceInterf
         }
     }
 
-
     /**
      * Delete users
      */
-
     public function deleteTransactions(array $ids): int
     {
         try {
@@ -151,6 +162,7 @@ class TransactionService extends BaseService implements TransactionServiceInterf
             if ($count === 0) {
                 abort(404, 'categories not found');
             }
+
             return $count;
         } catch (ModelNotFoundException) {
             throw new ModelNotFoundException('Transaction not found');

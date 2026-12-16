@@ -51,7 +51,7 @@ class TransactionTransferTest extends TestCase
         $this->assertSame(700.0, (float) $source->fresh()->amount);
         $this->assertSame(550.0, (float) $destination->fresh()->amount);
 
-        $this->getJson('/api/v1/transaction/report?' . http_build_query([
+        $this->getJson('/api/v1/transaction/report?'.http_build_query([
             'from_date' => '2026-12-04',
             'to_date' => '2026-12-04',
         ]))

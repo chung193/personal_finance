@@ -19,6 +19,7 @@ class TransactionFormOptionsTest extends TestCase
             'email' => 'transaction-owner@example.com',
             'password' => 'password',
         ]);
+        $this->actingAs($user, 'sanctum');
 
         Wallet::create([
             'name' => 'Main wallet',

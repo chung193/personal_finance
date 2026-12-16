@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group"
 import { Label } from "@/components/ui/label"
-import { useGlobalContext } from "@/providers/globalProvider"
+import { useGlobalContext } from "@/providers/globalContext"
 import apiService from "@/services/common"
 import { getStoredAuthUser } from "@/utils/auth"
 import { getWalletIconFileName } from "@/utils/walletIcons"
@@ -53,6 +53,10 @@ const walletSchema = z.object({
             (value) => value === null || (Number.isSafeInteger(value) && value <= 9999999999999),
             "Hạn mức vượt quá giới hạn cho phép."
         ),
+    remind: z.boolean(),
+    due: z.string(),
+    lead: z.string(),
+    expected: z.string(),
     include_in_total: z.boolean(),
     icon: z.string()
         .min(1, "Vui lòng chọn biểu tượng ví.")
@@ -61,6 +65,12 @@ const walletSchema = z.object({
             "Biểu tượng ví không hợp lệ."
         ),
 }).superRefine((values, context) => {
+    if (values.wallet_type === "credit_card" && values.remind) {
+        const error = (key, message) => context.addIssue({ code: "custom", path: [key], message })
+        if (!values.due) error("due", "Chọn hạn trả tiếp theo.")
+        if (!/^\d+$/.test(values.lead) || Number(values.lead) > 365) error("lead", "Nhập từ 0 đến 365 ngày.")
+        if (!/^\d{0,12}$/.test(values.expected)) error("expected", "Nhập tối đa 12 chữ số.")
+    }
     if (values.wallet_type === "credit_card" && (!values.credit_limit || values.credit_limit <= 0)) {
         context.addIssue({
             code: "custom",
@@ -71,6 +81,7 @@ const walletSchema = z.object({
 })
 
 export default function WalletModal({ wallet, onSaved }) {
+    const current = wallet?.card_reminder
     const isEditing = Boolean(wallet?.id)
     const { closeModal, hideLoading, showLoading, showNotification } = useGlobalContext()
     const {
@@ -87,11 +98,18 @@ export default function WalletModal({ wallet, onSaved }) {
                 : String(wallet.initial_amount),
             wallet_type: wallet?.wallet_type ?? "cash",
             credit_limit: wallet?.credit_limit == null ? "" : String(wallet.credit_limit),
+            remind: Boolean(current),
+            due: current?.due ?? "",
+            lead: String(current?.lead ?? 3),
+            expected: current?.amount ? String(current.amount) : "",
             include_in_total: Number(wallet?.include_in_total ?? 1) === 1,
             icon: getWalletIconFileName(wallet?.icon) ?? wallet?.icon ?? defaultIcon?.fileName ?? "",
         },
     })
     const walletType = useWatch({ control, name: "wallet_type" })
+
+    const enabled = useWatch({ control, name: "remind" })
+    const reminding = walletType === "credit_card" && enabled
 
     const submitWallet = async (values) => {
         let user
@@ -115,7 +133,7 @@ export default function WalletModal({ wallet, onSaved }) {
             return
         }
 
-        const { amount, ...walletValues } = values
+        const { amount, remind, due, lead, expected, ...walletValues } = values
         const payload = {
             ...walletValues,
             ...(
@@ -126,6 +144,14 @@ export default function WalletModal({ wallet, onSaved }) {
                         : {}
             ),
             credit_limit: values.wallet_type === "credit_card" ? values.credit_limit : null,
+        }
+
+        if (values.wallet_type === "credit_card" && remind) {
+            if (!current || current.due !== due || current.lead !== Number(lead) || current.amount !== Number(expected)) {
+                payload.card_reminder = { due, lead: Number(lead), amount: Number(expected) }
+            }
+        } else if (current) {
+            payload.card_reminder = null
         }
 
         showLoading()
@@ -139,6 +165,7 @@ export default function WalletModal({ wallet, onSaved }) {
                 })
             }
 
+            window.dispatchEvent(new Event("finance:notifications-refresh"))
             closeModal()
             showNotification(
                 "Thành công",
@@ -246,6 +273,42 @@ export default function WalletModal({ wallet, onSaved }) {
                         <FieldError errors={[errors.credit_limit]} />
                     </Field>
                 )}
+                {walletType === "credit_card" && <section className="space-y-3 rounded-xl border p-3">
+                    <div className="flex items-center gap-2">
+                        <Controller name="remind" control={control} render={({ field }) => (
+                            <Checkbox id="card-remind" checked={field.value}
+                                onCheckedChange={checked => field.onChange(checked === true)} />
+                        )} />
+                        <Label htmlFor="card-remind">Nhắc trả thẻ hằng tháng</Label>
+                    </div>
+                    {reminding && <>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <Field>
+                                <FieldLabel htmlFor="card-due">Hạn trả tiếp theo</FieldLabel>
+                                <input className="h-10 rounded-lg border bg-background px-2" id="card-due"
+                                    type="date" {...register("due")} />
+                                <FieldError errors={[errors.due]} />
+                            </Field>
+                            <Field>
+                                <FieldLabel htmlFor="card-lead">Nhắc trước (ngày)</FieldLabel>
+                                <input className="h-10 rounded-lg border bg-background px-2" id="card-lead"
+                                    type="number" min="0" max="365" {...register("lead")} />
+                                <FieldError errors={[errors.lead]} />
+                            </Field>
+                        </div>
+                        <Field>
+                            <FieldLabel htmlFor="card-expected">Số tiền dự kiến (đ, tùy chọn)</FieldLabel>
+                            <Controller name="expected" control={control} render={({ field }) => (
+                                <NumericFormat id="card-expected" className="h-10 rounded-lg border bg-background px-2"
+                                    value={field.value} thousandSeparator="," decimalScale={0} allowNegative={false}
+                                    onValueChange={value => field.onChange(value.value)} />
+                            )} />
+                            <FieldError errors={[errors.expected]} />
+                        </Field>
+                        <p className="text-sm text-muted-foreground">Đặt 0 để nhắc đúng hạn. Xác nhận đã đóng trong Lịch thanh toán.</p>
+                    </>}
+                </section>}
+                {current && !reminding && <p className="text-sm text-destructive">Lưu ví sẽ xóa lịch nhắc trả thẻ này.</p>}
                 <Field orientation="horizontal" className="items-center">
                     <Controller
                         name="include_in_total"

@@ -2,18 +2,33 @@
 
 namespace App\Infrastructure\Persistence\Models;
 
+use App\Application\Services\FamilyLedger;
+use App\Infrastructure\Persistence\Models\Concerns\BelongsToAuthenticatedUser;
+use App\Infrastructure\Persistence\Scopes\AuthenticatedUserScope;
+use Database\Factories\TransactionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use App\Infrastructure\Persistence\Models\Concerns\BelongsToAuthenticatedUser;
 
 class Transaction extends Model
 {
-    /** @use HasFactory<\Database\Factories\TransactionFactory> */
-    use HasFactory, BelongsToAuthenticatedUser;
+    /** @use HasFactory<TransactionFactory> */
+    use BelongsToAuthenticatedUser, HasFactory;
+
     protected $table = 'transactions';
+
+    protected static function booted(): void
+    {
+        static::saving(function (Transaction $transaction) {
+            if ($transaction->isDirty('wallet_id')) {
+                $transaction->recorded_family_id = DB::table('wallets')
+                    ->where('id', $transaction->wallet_id)->value('family_id');
+            }
+        });
+    }
 
     protected $fillable = [
         'user_id',
@@ -47,25 +62,38 @@ class Transaction extends Model
      * Transaction subtypes
      */
     public const SUBTYPE_LOAN_PAYMENT = 'loan_payment';
+
     public const SUBTYPE_LOAN_DISBURSEMENT = 'loan_disbursement';
+
     public const SUBTYPE_CREDIT_CARD_CHARGE = 'credit_card_charge';
+
     public const SUBTYPE_CREDIT_CARD_PAYMENT = 'credit_card_payment';
+
     public const SUBTYPE_SAVINGS_INTEREST = 'savings_interest';
+
     public const SUBTYPE_SAVINGS_WITHDRAWAL = 'savings_withdrawal';
+
     public const SUBTYPE_TRANSFER = 'transfer';
+
     public const TRANSFER_DIRECTION_OUT = 'out';
+
     public const TRANSFER_DIRECTION_IN = 'in';
 
     /**
      * Transaction statuses
      */
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_COMPLETED = 'completed';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     public const LOAN_TYPE_BORROWING = 'borrowing';
+
     public const LOAN_TYPE_BORROWING_REPAYMENT = 'borrowing_repayment';
+
     public const LOAN_TYPE_LENDING = 'lending';
+
     public const LOAN_TYPE_LENDING_REPAYMENT = 'lending_repayment';
 
     public static function loanManagementTypeForCategoryName(?string $categoryName): ?string
@@ -161,6 +189,7 @@ class Transaction extends Model
         $metadata = $this->metadata ?? [];
         $metadata[$key] = $value;
         $this->metadata = $metadata;
+
         return $this;
     }
 
@@ -171,7 +200,10 @@ class Transaction extends Model
 
     public function wallet(): BelongsTo
     {
-        return $this->belongsTo(Wallet::class);
+        return $this->belongsTo(Wallet::class)
+            ->withoutGlobalScopes(['personal', AuthenticatedUserScope::class])
+            ->where(fn ($q) => $q->where('wallets.user_id', auth()->id())
+                ->orWhereIn('wallets.family_id', FamilyLedger::membership((int) auth()->id())->select('family_id')));
     }
 
     public function event(): BelongsTo

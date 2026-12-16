@@ -19,7 +19,7 @@ class UserService
     {
         // 1. Kiểm tra email đã tồn tại chưa qua Repository
         if ($this->userRepository->findByEmail($dto->email)) {
-            throw new \Exception("Email này đã được đăng ký hệ thống!");
+            throw new \Exception('Email này đã được đăng ký hệ thống!');
         }
 
         // 2. Tạo Value Object cho Email

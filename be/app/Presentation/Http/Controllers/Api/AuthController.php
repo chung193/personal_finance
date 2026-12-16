@@ -2,20 +2,20 @@
 
 namespace App\Presentation\Http\Controllers\Api;
 
-use App\Presentation\Http\Requests\StoreUserRequest;
-use App\Presentation\Http\Requests\LoginRequest;
-use App\Presentation\Http\Resources\UserResource;
 use App\Application\DTOs\RegisterUserDTO;
 use App\Application\Services\RegisterUserService;
-use Illuminate\Http\JsonResponse;
-use App\Presentation\Http\Controllers\Api\BaseController as Controller;
 use App\Infrastructure\Persistence\Models\User;
-use Illuminate\Support\Facades\Hash;
+use App\Presentation\Http\Requests\LoginRequest;
+use App\Presentation\Http\Requests\StoreUserRequest;
+use App\Presentation\Http\Resources\UserResource;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
-class AuthController extends Controller
+class AuthController extends BaseController
 {
     public function register(
         StoreUserRequest $request,
@@ -44,7 +44,7 @@ class AuthController extends Controller
         $credentials = $request->validated();
         $user = User::where('email', $credentials['email'])->first();
 
-        if (!$user || !Hash::check($credentials['password'], $user->password)) {
+        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             return $this->errorResponse('Email hoặc mật khẩu không chính xác.', 401);
         }
 
@@ -63,7 +63,7 @@ class AuthController extends Controller
         ], 'Đăng nhập thành công!');
     }
 
-    public function forgotPassword(\Illuminate\Http\Request $request): JsonResponse
+    public function forgotPassword(Request $request): JsonResponse
     {
         $request->validate(['email' => ['required', 'email']]);
         Password::sendResetLink($request->only('email'));
@@ -72,7 +72,7 @@ class AuthController extends Controller
         return $this->successResponse(null, 'Nếu email tồn tại, hướng dẫn đặt lại mật khẩu sẽ được gửi.');
     }
 
-    public function resetPassword(\Illuminate\Http\Request $request): JsonResponse
+    public function resetPassword(Request $request): JsonResponse
     {
         $credentials = $request->validate([
             'token' => ['required', 'string'],

@@ -243,6 +243,7 @@ fun TransactionFormSheet(
     categoryTree: List<CategoryNode>,
     events: List<Event>,
     mutating: Boolean,
+    onQuickCategory: suspend (String) -> Long,
     onCheckBudgetOverrun: suspend (categoryId: Long, amount: Long, date: String, editing: Transaction?) -> String?,
     onSave: (
         editingId: Long?,
@@ -304,6 +305,44 @@ fun TransactionFormSheet(
 
             if (!formError.isNullOrBlank()) {
                 Text(formError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+
+            if (editing == null) {
+                var quick by remember { mutableStateOf("") }
+                var creating by remember { mutableStateOf(false) }
+                val parsed = remember(quick, categoryTree) {
+                    com.example.wallet.core.quickExpense(quick, categoryTree.map { it.category })
+                }
+                OutlinedTextField(quick, { if (it.length <= 255) quick = it }, Modifier.fillMaxWidth(),
+                    enabled = !creating, singleLine = true, label = { Text("Nhập nhanh · 50k cafe") })
+                if (parsed != null) {
+                    fun applyExpense(id: Long?) {
+                        date = LocalDate.now().toString()
+                        amountText = parsed.amount.toString()
+                        note = parsed.note
+                        categoryTypeFilter = "expense"
+                        selectedCategoryId = id
+                        quick = ""
+                        formError = if (id == null) "Hãy chọn danh mục chi." else null
+                    }
+                    Text(formatMoney(parsed.amount) + " · " + (parsed.category?.name ?: "Chưa chọn danh mục"))
+                    OutlinedButton(enabled = !creating, onClick = { applyExpense(parsed.category?.id) }) { Text("Điền vào mẫu") }
+                    val suggestion = parsed.suggestion
+                    if (parsed.category == null && suggestion != null) {
+                        TextButton(enabled = !creating, onClick = {
+                            creating = true
+                            scope.launch {
+                                try {
+                                    applyExpense(onQuickCategory(suggestion))
+                                } catch (e: Exception) {
+                                    formError = e.message
+                                } finally {
+                                    creating = false
+                                }
+                            }
+                        }) { Text("Tạo “$suggestion” và điền") }
+                    }
+                } else if (quick.isNotBlank()) Text("Nhập số tiền rồi đến nội dung, ví dụ 50k cafe.")
             }
 
             // Date selector

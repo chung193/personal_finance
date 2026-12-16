@@ -1,5 +1,8 @@
 package com.example.wallet.ui.screens.wallets
 
+import androidx.compose.material3.OutlinedButton
+import com.example.wallet.ui.screens.transactions.IsoDatePickerDialog
+import com.example.wallet.data.model.CardReminder
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -93,6 +96,7 @@ fun WalletsScreen(
         openingAmountModified: Boolean,
         walletType: String,
         creditLimit: Long?,
+        reminder: CardReminder?,
         includeInTotal: Boolean,
         icon: String,
         onComplete: () -> Unit,
@@ -182,8 +186,8 @@ fun WalletsScreen(
         WalletFormSheet(
             editingSummary = editingWallet,
             mutating = state.mutating,
-            onSave = { name, amount, modified, type, creditLimit, includeInTotal, icon ->
-                onSaveWallet(editingWallet, name, amount, modified, type, creditLimit, includeInTotal, icon) {
+            onSave = { name, amount, modified, type, creditLimit, reminder, includeInTotal, icon ->
+                onSaveWallet(editingWallet, name, amount, modified, type, creditLimit, reminder, includeInTotal, icon) {
                     showWalletSheet = false
                 }
             },
@@ -575,6 +579,7 @@ private fun WalletFormSheet(
         openingAmountModified: Boolean,
         walletType: String,
         creditLimit: Long?,
+        reminder: CardReminder?,
         includeInTotal: Boolean,
         icon: String,
     ) -> Unit,
@@ -589,6 +594,13 @@ private fun WalletFormSheet(
     var creditLimitText by remember {
         mutableStateOf(editingSummary?.wallet?.creditLimit?.toLong()?.toString() ?: "")
     }
+    val current = editingSummary?.wallet?.cardReminder
+    var enabled by remember { mutableStateOf(current != null) }
+    var due by remember { mutableStateOf(current?.due.orEmpty()) }
+    var lead by remember { mutableStateOf(current?.lead?.toString() ?: "3") }
+    var expected by remember { mutableStateOf(current?.amount?.takeIf { it > 0 }?.toString().orEmpty()) }
+    var showDate by remember { mutableStateOf(false) }
+    val reminding = walletType == "credit_card" && enabled
     var includeInTotal by remember { mutableStateOf(editingSummary?.wallet?.includeInTotal ?: true) }
     var selectedIcon by remember {
         mutableStateOf(editingSummary?.wallet?.icon ?: WalletIcons.options.first().fileName)
@@ -668,8 +680,31 @@ private fun WalletFormSheet(
                     colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = WalletThemeTokens.colors.border),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Nhắc trả thẻ hằng tháng", Modifier.weight(1f))
+                    Switch(checked = enabled, onCheckedChange = { enabled = it })
+                }
+                if (enabled) {
+                    OutlinedButton(onClick = { showDate = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (due.isEmpty()) "Chọn hạn trả tiếp theo" else "Hạn trả · " + formatDisplayDate(due))
+                    }
+                    if (showDate) IsoDatePickerDialog(
+                        due.ifEmpty { java.time.LocalDate.now().toString() },
+                        { due = it; showDate = false }, { showDate = false })
+                    OutlinedTextField(lead, { if (it.length <= 3 && it.all(Char::isDigit)) lead = it },
+                        Modifier.fillMaxWidth(), label = { Text("Nhắc trước 0–365 ngày") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    OutlinedTextField(expected, { if (it.length <= 12 && it.all(Char::isDigit)) expected = it },
+                        Modifier.fillMaxWidth(), label = { Text("Số tiền dự kiến (đ, tùy chọn)") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    Text("Đặt 0 để nhắc đúng hạn. Xác nhận đã đóng trong Lịch thanh toán.",
+                        style = MaterialTheme.typography.bodySmall)
+                }
             }
 
+            if (current != null && !reminding) {
+                Text("Lưu ví sẽ xóa lịch nhắc trả thẻ này.", color = MaterialTheme.colorScheme.error)
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -731,6 +766,8 @@ private fun WalletFormSheet(
                     when {
                         trimmedName.isEmpty() -> formError = "Vui lòng nhập tên ví."
                         amt == null || amt < 0L -> formError = "Vui lòng nhập số tiền ban đầu hợp lệ."
+                        reminding && due.isBlank() -> formError = "Chọn hạn trả tiếp theo."
+                        reminding && (lead.toIntOrNull() ?: -1) !in 0..365 -> formError = "Nhập từ 0 đến 365 ngày."
                         walletType == "credit_card" && (creditLimit == null || creditLimit <= 0L) ->
                             formError = "Hạn mức thẻ tín dụng phải lớn hơn 0."
                         else -> {
@@ -741,6 +778,7 @@ private fun WalletFormSheet(
                                 amountText != initialAmountStr,
                                 walletType,
                                 creditLimit,
+                                if (reminding) CardReminder(due, lead.toInt(), expected.toLongOrNull() ?: 0L) else null,
                                 includeInTotal,
                                 selectedIcon,
                             )

@@ -1,5 +1,6 @@
 package com.example.wallet.data.remote
 
+import com.example.wallet.data.model.CardReminder
 import com.example.wallet.BuildConfig
 import com.example.wallet.data.model.AdminUser
 import com.example.wallet.data.model.BudgetItem
@@ -83,6 +84,14 @@ object ApiClient {
 
     // ---- Wallets ----
 
+    suspend fun familyWallets(token: String): List<Wallet> {
+        val data = request("GET", "families/wallets", token).getJSONArray("data")
+        return List(data.length()) { i ->
+            val item = data.getJSONObject(i)
+            parseWallet(item).copy(name = "Chung · " + item.getString("family_name") + " · " + item.getString("name"))
+        }
+    }
+
     suspend fun getAllWallets(token: String): List<Wallet> {
         val json = request("GET", "wallet/all", token = token)
         val array = extractDataArray(json)
@@ -93,12 +102,19 @@ object ApiClient {
         }
     }
 
+    private fun JSONObject.setReminder(reminder: CardReminder?) {
+        put("card_reminder", reminder?.let {
+            JSONObject().put("due", it.due).put("lead", it.lead).put("amount", it.amount)
+        } ?: JSONObject.NULL)
+    }
+
     suspend fun createWallet(
         token: String,
         name: String,
         amount: Long,
         walletType: String,
         creditLimit: Long?,
+        reminder: CardReminder?,
         includeInTotal: Boolean,
         icon: String,
     ): Wallet {
@@ -109,17 +125,20 @@ object ApiClient {
             .put("credit_limit", creditLimit ?: JSONObject.NULL)
             .put("include_in_total", includeInTotal)
             .put("icon", icon)
+        if (reminder != null) body.setReminder(reminder)
         val json = request("POST", "wallet", token = token, body = body)
         return parseWallet(json.getJSONObject("data"))
     }
 
     suspend fun updateWallet(
+        previousReminder: CardReminder?,
         token: String,
         id: Long,
         name: String,
         amount: Long?,
         walletType: String,
         creditLimit: Long?,
+        reminder: CardReminder?,
         includeInTotal: Boolean,
         icon: String,
     ): Wallet {
@@ -129,6 +148,7 @@ object ApiClient {
             .put("credit_limit", creditLimit ?: JSONObject.NULL)
             .put("include_in_total", includeInTotal)
             .put("icon", icon)
+        if (reminder != previousReminder) body.setReminder(reminder)
         if (amount != null) body.put("amount", amount)
         val json = request("PUT", "wallet/$id", token = token, body = body)
         return parseWallet(json.getJSONObject("data"))
@@ -460,6 +480,9 @@ object ApiClient {
         name = obj.optString("name", "Ví"),
         icon = obj.optString("icon", "wallet.png"),
         walletType = obj.optString("wallet_type", "cash"),
+        cardReminder = obj.optJSONObject("card_reminder")?.let {
+            CardReminder(it.getString("due"), it.getInt("lead"), it.optLong("amount"))
+        },
         creditLimit = if (obj.isNull("credit_limit")) null else obj.optDouble("credit_limit"),
         amount = obj.optDouble("amount", 0.0),
         includeInTotal = obj.optInt("include_in_total", if (obj.optBoolean("include_in_total", true)) 1 else 0) == 1,
@@ -489,7 +512,7 @@ object ApiClient {
         userId = obj.optLong("user_id", 0L),
     )
 
-    private fun parseTransaction(obj: JSONObject): Transaction {
+    internal fun parseTransaction(obj: JSONObject): Transaction {
         val walletObj = obj.optJSONObject("wallet")?.let {
             WalletRef(
                 id = it.getLong("id"),
@@ -596,7 +619,7 @@ object ApiClient {
 
     // ---- HTTP Transport ----
 
-    private suspend fun request(
+    internal suspend fun request(
         method: String,
         path: String,
         token: String? = null,

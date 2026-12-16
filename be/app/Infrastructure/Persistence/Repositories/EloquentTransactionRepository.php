@@ -2,13 +2,12 @@
 
 namespace App\Infrastructure\Persistence\Repositories;
 
-use App\Domain\Entities\TransactionEntity;
 use App\Domain\Repositories\TransactionRepositoryInterface;
 use App\Infrastructure\Persistence\Models\Transaction;
 use Illuminate\Database\Eloquent\Collection;
 use Spatie\QueryBuilder\AllowedFilter;
 
-class EloquentTransactionRepository  extends QueryableRepository  implements TransactionRepositoryInterface
+class EloquentTransactionRepository extends QueryableRepository implements TransactionRepositoryInterface
 {
     /**
      * Specify Model class name

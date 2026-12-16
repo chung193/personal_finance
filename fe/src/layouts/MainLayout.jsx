@@ -30,13 +30,16 @@ import { getStoredAuthUser } from "@/utils/auth";
 import apiService from "@/services/common";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { useLanguage } from "@/providers/LanguageProvider";
+import { useLanguage } from "@/providers/languageContext";
 
 const navigation = [
     {
         titleKey: "overview",
         items: [
             { labelKey: "dashboard", icon: LayoutDashboard, href: "/" },
+            { labelKey: "reports", icon: ChartNoAxesCombined, href: "/reports" },
+            { labelKey: "families", icon: Users, href: "/families" },
+            { labelKey: "subscriptions", icon: CalendarDays, href: "/subscriptions" },
             { labelKey: "transactions", icon: ArrowLeftRight, href: "/transactions" },
         ],
     },

@@ -1,3 +1,4 @@
+import { quickExpense } from "./quickExpense"
 import { useState, useEffect, useMemo } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -9,7 +10,7 @@ import { DynamicIcon, iconNames } from "lucide-react/dynamic"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Calendar } from "@/components/ui/calendar"
-import { useGlobalContext } from "@/providers/globalProvider"
+import { useGlobalContext } from "@/providers/globalContext"
 import apiService from "@/services/common"
 import {
     Select,
@@ -68,9 +69,15 @@ function getEvents() {
         .then(res => res.data.data)
 }
 
-function getWallets() {
-    return apiService.get("wallet/all")
-        .then(res => res.data.data)
+async function getWallets() {
+    const [own, shared] = await Promise.all([
+        apiService.get("wallet/all"),
+        apiService.get("families/wallets").catch(() => null),
+    ])
+    const common = shared?.data.data.map(wallet => ({
+        ...wallet, name: "Chung · " + wallet.family_name + " · " + wallet.name,
+    }))
+    return { wallets: [...own.data.data, ...(common ?? [])], unavailable: !shared }
 }
 
 
@@ -80,7 +87,13 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
     const [categoryPickerOpen, setCategoryPickerOpen] = useState(false)
     const [categorySearch, setCategorySearch] = useState("")
     const [events, setEvents] = useState([])
+    const [sharedError, setSharedError] = useState(false)
     const [wallets, setWallets] = useState([])
+    const [quick, setQuick] = useState("")
+    const [quickError, setQuickError] = useState("")
+    const [creating, setCreating] = useState(false)
+    const [amountVersion, setAmountVersion] = useState(0)
+    const parsed = quickExpense(quick, categories)
     const orderedCategories = useMemo(() => orderCategoriesAsTree(categories), [categories])
     const filteredCategories = useMemo(() => {
         const normalize = (value) => String(value ?? "")
@@ -100,6 +113,7 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
     const { closeModal, setModalLoading, showConfirm, showNotification } = useGlobalContext()
     const {
         register,
+        getValues,
         control,
         setValue,
         handleSubmit,
@@ -134,7 +148,8 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
 
                 setCategories(categoriesData)
                 setEvents(eventsData)
-                setWallets(walletsData)
+                setWallets(walletsData.wallets)
+                setSharedError(walletsData.unavailable)
 
                 if (
                     !isEditing &&
@@ -291,9 +306,55 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
         }
     }
 
+    async function applyQuick(create = false) {
+        if (!parsed) return
+        let category = parsed.category
+        if (create) {
+            setCreating(true)
+            try {
+                const response = await apiService.post("category", {
+                    name: parsed.suggestion, type: "expense", parent_id: 0,
+                })
+                category = response.data.data
+                setCategories(previous => [...previous, category])
+            } catch {
+                setQuickError("Không tạo được danh mục. Bạn có thể chọn thủ công.")
+                return
+            } finally {
+                setCreating(false)
+            }
+        }
+        setValue("date", new Date())
+        setValue("amount", parsed.amount, { shouldValidate: true })
+        setAmountVersion(version => version + 1)
+        setValue("note", parsed.note, { shouldValidate: true })
+        setValue("category_id", category ? String(category.id) : "")
+        if (!getValues("wallet_id") && wallets.length === 1) setValue("wallet_id", String(wallets[0].id))
+        setQuick("")
+        setQuickError(category ? "" : "Chọn danh mục chi bên dưới trước khi lưu.")
+    }
+
     return (
         <form noValidate onSubmit={handleSubmit(submitTransaction)}>
             <FieldGroup className="max-w-xl">
+                {sharedError && <p role="alert">Chưa tải được ví chung. Mở lại mẫu để thử lại.</p>}
+                {!isEditing && <div className="space-y-2 rounded-xl bg-muted/60 p-3">
+                    <FieldLabel htmlFor="quick-expense">Nhập nhanh khoản chi hôm nay</FieldLabel>
+                    <Input id="quick-expense" placeholder="50k cafe" value={quick} maxLength={255}
+                        disabled={creating} onChange={e => { setQuick(e.target.value); setQuickError("") }}
+                        onKeyDown={e => {
+                            if (e.key === "Enter") { e.preventDefault(); applyQuick() }
+                        }} />
+                    {quick && <p className="text-sm" aria-live="polite">{parsed
+                        ? parsed.amount.toLocaleString("vi-VN") + " đ · " + (parsed.category?.name || "Chưa chọn danh mục")
+                        : "Nhập số tiền và nội dung, ví dụ 50k cafe."}</p>}
+                    {parsed && <div className="flex flex-wrap gap-2">
+                        <Button type="button" disabled={creating} onClick={() => applyQuick()}>Điền vào mẫu</Button>
+                        {!parsed.category && parsed.suggestion && <Button type="button" variant="outline" disabled={creating}
+                            onClick={() => applyQuick(true)}>Tạo “{parsed.suggestion}” và điền</Button>}
+                    </div>}
+                    {quickError && <p role="alert">{quickError}</p>}
+                </div>}
 
                 <Field>
                     <FieldLabel htmlFor="transaction-date">Ngày giao dịch</FieldLabel>
@@ -340,7 +401,7 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
                         control={control}
                         render={({ field }) => (
                             <MoneyCalculatorInput
-                                id="transaction-amount"
+                                key={amountVersion} id="transaction-amount"
                                 value={field.value}
                                 onChange={field.onChange}
                                 onBlur={field.onBlur}
@@ -572,7 +633,7 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
 
                 <Button
                     type="submit"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || creating || Boolean(quick.trim())}
                 >
                     {isSubmitting && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
                     {isSubmitting ? bi("Đang lưu...", "Saving...") : isEditing ? bi("Cập nhật", "Update") : bi("Lưu", "Save")}

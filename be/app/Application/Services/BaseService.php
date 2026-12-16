@@ -2,8 +2,8 @@
 
 namespace App\Application\Services;
 
-use App\Domain\Repositories\QueryableRepositoryInterface;
 use App\Domain\Contracts\BaseServiceInterface;
+use App\Domain\Repositories\QueryableRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\LengthAwarePaginator;

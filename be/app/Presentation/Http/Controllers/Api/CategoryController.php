@@ -3,17 +3,15 @@
 namespace App\Presentation\Http\Controllers\Api;
 
 use App\Domain\Contracts\CategoryServiceInterface;
-use App\Application\Services\CategoryService;
+use App\Infrastructure\Persistence\Models\Category;
 use App\Presentation\Http\Requests\StoreCategoryRequest;
 use App\Presentation\Http\Requests\UpdateCategoryRequest;
-use App\Infrastructure\Persistence\Models\Category;
 use App\Presentation\Http\Resources\CategoryResource;
 use App\Presentation\Http\Resources\CategoryWithParentResource;
-use App\Presentation\Http\Controllers\Api\BaseController as Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class CategoryController extends Controller
+class CategoryController extends BaseController
 {
     /**
      * CategoryController constructor.
@@ -23,7 +21,7 @@ class CategoryController extends Controller
     ) {}
 
     /**
-     * Display a listing of the categorys with filtering, sorting, and pagination.
+     * Display a listing of the categories with filtering, sorting, and pagination.
      */
     public function index(): JsonResponse
     {
@@ -33,7 +31,7 @@ class CategoryController extends Controller
     }
 
     /**
-     * Display all categorys.
+     * Display all categories.
      */
     public function all(): JsonResponse
     {
@@ -85,7 +83,7 @@ class CategoryController extends Controller
     }
 
     /**
-     * Display a listing of active categorys.
+     * Display a listing of active categories.
      */
     public function active(): JsonResponse
     {
@@ -107,13 +105,7 @@ class CategoryController extends Controller
         $count = $this->categoryService->deleteCategories($validated['ids']);
 
         return $this->successResponse([
-            'message' => "Deleted {$count} categories successfully"
+            'message' => "Deleted {$count} categories successfully",
         ]);
     }
-
-
-    // public function export()
-    // {
-    //     return Excel::download(new CategoryExport(), 'categories.xlsx');
-    // }
 }

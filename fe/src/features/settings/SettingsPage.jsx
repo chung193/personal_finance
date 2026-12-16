@@ -26,6 +26,7 @@ export default function SettingsPage() {
         setMessage("");
         try {
             await apiService.delete("user/data");
+            window.dispatchEvent(new Event("finance:notifications-refresh"));
             setMessage("Đã xoá toàn bộ dữ liệu tài chính. Tài khoản của bạn vẫn được giữ nguyên.");
         } catch (requestError) {
             setError(requestError.response?.data?.message || "Không thể xoá dữ liệu. Vui lòng thử lại.");
@@ -47,7 +48,7 @@ export default function SettingsPage() {
                     <div className="flex-1 space-y-2">
                         <h2 className="font-semibold">{bi("Xoá toàn bộ dữ liệu và đặt lại từ đầu", "Delete all data and reset")}</h2>
                         <p className="text-sm text-muted-foreground">
-                            {bi("Xoá giao dịch, ví, danh mục cá nhân, sự kiện và ngân sách của bạn. Thao tác này không thể hoàn tác; thông tin đăng nhập vẫn được giữ.", "This permanently deletes your transactions, wallets, personal categories, events and budgets. Your sign-in will remain active.")}
+                            {bi("Xoá giao dịch, ví, danh mục cá nhân, sự kiện, ngân sách, đăng ký định kỳ và các khoản bạn ghi vào sổ gia đình của bạn. Thao tác này không thể hoàn tác; thông tin đăng nhập vẫn được giữ.", "This permanently deletes your transactions, wallets, personal categories, events, budgets, subscriptions and family entries you created. Your sign-in will remain active.")}
                         </p>
                         {message && <p role="status" className="text-sm text-emerald-600">{message}</p>}
                         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -59,7 +60,7 @@ export default function SettingsPage() {
                                 <AlertDialogHeader>
                                     <AlertDialogTitle>{bi("Xoá toàn bộ dữ liệu tài chính?", "Delete all financial data?")}</AlertDialogTitle>
                                     <AlertDialogDescription>
-                                        {bi("Tất cả giao dịch, ví, danh mục cá nhân, sự kiện và ngân sách sẽ bị xoá vĩnh viễn. Bạn vẫn có thể đăng nhập lại bằng tài khoản hiện tại.", "All transactions, wallets, personal categories, events and budgets will be permanently deleted. You can still sign in with your current account.")}
+                                        {bi("Tất cả giao dịch, ví, danh mục cá nhân, sự kiện, ngân sách, đăng ký định kỳ và các khoản bạn ghi vào sổ gia đình sẽ bị xoá vĩnh viễn. Bạn vẫn có thể đăng nhập lại bằng tài khoản hiện tại.", "All transactions, wallets, personal categories, events, budgets, subscriptions and family entries you created will be permanently deleted. You can still sign in with your current account.")}
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>

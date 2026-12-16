@@ -2,7 +2,6 @@
 
 namespace App\Domain\Contracts;
 
-use App\Domain\Contracts\BaseServiceInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -25,5 +24,6 @@ interface UserServiceInterface extends BaseServiceInterface
     public function deleteUser(int $id): bool;
 
     public function deleteUsers(array $ids): int;
+
     public function getActiveUsers(): Collection;
 }

@@ -9,7 +9,7 @@ trait BelongsToAuthenticatedUser
 {
     protected static function bootBelongsToAuthenticatedUser(): void
     {
-        static::addGlobalScope(new AuthenticatedUserScope());
+        static::addGlobalScope(new AuthenticatedUserScope);
 
         static::creating(function ($model): void {
             $userId = Auth::id();

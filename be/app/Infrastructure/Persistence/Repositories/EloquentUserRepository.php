@@ -4,8 +4,8 @@ namespace App\Infrastructure\Persistence\Repositories;
 
 use App\Domain\Entities\UserEntity;
 use App\Domain\Repositories\UserRepositoryInterface;
-use App\Infrastructure\Persistence\Models\User;
 use App\Domain\ValueObjects\Email;
+use App\Infrastructure\Persistence\Models\User;
 
 class EloquentUserRepository implements UserRepositoryInterface
 {
@@ -29,7 +29,7 @@ class EloquentUserRepository implements UserRepositoryInterface
     {
         $model = User::where('email', $email)->first();
 
-        if (!$model) {
+        if (! $model) {
             return null;
         }
 

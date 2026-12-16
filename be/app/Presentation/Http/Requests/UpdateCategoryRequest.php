@@ -3,10 +3,10 @@
 namespace App\Presentation\Http\Requests;
 
 use App\Enums\CategoryType;
+use App\Infrastructure\Persistence\Models\Category;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use App\Infrastructure\Persistence\Models\Category;
 
 class UpdateCategoryRequest extends FormRequest
 {

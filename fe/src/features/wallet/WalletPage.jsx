@@ -3,7 +3,7 @@ import { DataTable } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import apiService from "@/services/common"
 import { useEffect, useState } from "react"
-import { useGlobalContext } from "@/providers/globalProvider"
+import { useGlobalContext } from "@/providers/globalContext"
 import WalletModal from './add-modal'
 import { RefreshCw, Trash2, Plus } from "lucide-react"
 import { getWalletBalanceSummaries } from "@/features/analytics/financeAnalytics"
@@ -41,7 +41,7 @@ export default function WalletPage() {
 
     useEffect(() => {
         void loadData({ setData, showLoading, hideLoading, showNotification })
-    }, [])
+    }, [hideLoading, showLoading, showNotification])
 
     const handleWalletSaved = async () => {
         try {

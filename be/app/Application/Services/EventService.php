@@ -2,16 +2,13 @@
 
 namespace App\Application\Services;
 
-use App\Application\DTOs\EventDTO;
-use App\Domain\Entities\EventEntity;
+use App\Domain\Contracts\EventServiceInterface;
 use App\Domain\Repositories\EventRepositoryInterface;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use App\Domain\Contracts\EventServiceInterface;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class EventService extends BaseService implements EventServiceInterface
 {
@@ -47,10 +44,8 @@ class EventService extends BaseService implements EventServiceInterface
     public function getFilteredEvents(?Request $request = null, int $perPage = 15): LengthAwarePaginator
     {
         $events = $this->repository->paginateFiltered($perPage);
-        // Load relationships từ items
-        $events->each(function ($event) {
-            $event->load('parent');
-        });
+        $events->getCollection()->loadCount('transactions');
+
         return $events;
     }
 
@@ -100,11 +95,9 @@ class EventService extends BaseService implements EventServiceInterface
         }
     }
 
-
     /**
      * Delete users
      */
-
     public function deleteEvents(array $ids): int
     {
         try {
@@ -112,6 +105,7 @@ class EventService extends BaseService implements EventServiceInterface
             if ($count === 0) {
                 abort(404, 'events not found');
             }
+
             return $count;
         } catch (ModelNotFoundException) {
             throw new ModelNotFoundException('Event not found');

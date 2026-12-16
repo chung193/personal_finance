@@ -23,7 +23,7 @@ trait ApiResponse
             'message' => $message,
         ];
 
-        if (!is_null($errors)) {
+        if (! is_null($errors)) {
             $response['errors'] = $errors;
         }
 
@@ -33,10 +33,11 @@ trait ApiResponse
     protected function createdResponse(mixed $data, string $message = 'Created', int $code = 200): JsonResponse
     {
         $response = [
-            'status' => "success",
+            'status' => 'success',
             'message' => $message,
             'data' => $data,
         ];
+
         return response()->json($response, $code);
     }
 

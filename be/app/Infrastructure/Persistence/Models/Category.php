@@ -2,17 +2,19 @@
 
 namespace App\Infrastructure\Persistence\Models;
 
+use App\Enums\CategoryType;
+use App\Infrastructure\Persistence\Models\Concerns\BelongsToAuthenticatedUser;
+use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use App\Enums\CategoryType;
-use App\Infrastructure\Persistence\Models\Concerns\BelongsToAuthenticatedUser;
 
 class Category extends Model
 {
-    /** @use HasFactory<\Database\Factories\CategoryFactory> */
-    use HasFactory, BelongsToAuthenticatedUser;
+    /** @use HasFactory<CategoryFactory> */
+    use BelongsToAuthenticatedUser, HasFactory;
+
     protected $table = 'categories';
 
     protected $fillable = ['user_id', 'name', 'icon', 'parent_id', 'type'];

@@ -1,5 +1,7 @@
 package com.example.wallet.ui
 
+import com.example.wallet.paymentSync
+import com.example.wallet.data.model.CardReminder
 import android.app.Application
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
@@ -532,6 +534,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         openingAmountModified: Boolean,
         walletType: String,
         creditLimit: Long?,
+        reminder: CardReminder?,
         includeInTotal: Boolean,
         icon: String,
         onComplete: () -> Unit,
@@ -542,7 +545,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 val effectiveCreditLimit = if (walletType == "credit_card") creditLimit else null
                 if (editingSummary == null) {
-                    ApiClient.createWallet(token, name, openingAmount, walletType, effectiveCreditLimit, includeInTotal, icon)
+                    ApiClient.createWallet(token, name, openingAmount, walletType, effectiveCreditLimit, reminder, includeInTotal, icon)
                     emitToast(ToastEvent.Success("Đã thêm ví mới."))
                 } else {
                     val amountToSend = if (openingAmountModified) {
@@ -557,11 +560,14 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                         amount = amountToSend,
                         walletType = walletType,
                         creditLimit = effectiveCreditLimit,
+                        reminder = reminder,
+                        previousReminder = editingSummary.wallet.cardReminder,
                         includeInTotal = includeInTotal,
                         icon = icon,
                     )
                     emitToast(ToastEvent.Success("Đã cập nhật ví."))
                 }
+                if (reminder != editingSummary?.wallet?.cardReminder) getApplication<Application>().paymentSync()
                 refreshAfterMutation(token)
                 onComplete()
             } catch (e: Exception) {

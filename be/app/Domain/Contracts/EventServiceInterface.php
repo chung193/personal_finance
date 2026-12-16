@@ -2,7 +2,6 @@
 
 namespace App\Domain\Contracts;
 
-use App\Domain\Contracts\BaseServiceInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -25,5 +24,6 @@ interface EventServiceInterface extends BaseServiceInterface
     public function deleteEvent(int $id): bool;
 
     public function deleteEvents(array $ids): int;
+
     public function getActiveEvents(): Collection;
 }

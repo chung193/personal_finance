@@ -4,31 +4,20 @@ namespace App\Infrastructure\Persistence\Repositories;
 
 use App\Domain\Repositories\QueryableRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Spatie\QueryBuilder\QueryBuilder;
 
 abstract class QueryableRepository extends BaseRepository implements QueryableRepositoryInterface
 {
-    /**
-     * Khai báo phương thức trừu tượng để các Repository con (như EloquentCategoryRepository) 
-     * trả về chuỗi Class của Model hoặc instance tùy thiết kế của ông.
-     * Nếu EloquentCategoryRepository dùng protected function model(): string { return Category::class; }
-     */
+    /** @return class-string<Model> */
     abstract protected function model(): string;
 
-    /**
-     * Override lại constructor để tự động khởi tạo model dựa trên hàm model() của class con,
-     * giúp BaseRepository không bị thiếu instance $model.
-     */
     public function __construct()
     {
         parent::__construct(app($this->model()));
     }
 
-    /**
-     * Đồng bộ chuẩn chữ ký hàm query() với BaseRepository nhưng tự động nạp 
-     * các giá trị mặc định từ các hàm allowed của Repository con nếu không truyền vào.
-     */
     public function query(
         array $allowedFilters = [],
         array $allowedSorts = [],
@@ -36,10 +25,10 @@ abstract class QueryableRepository extends BaseRepository implements QueryableRe
         array $allowedFields = [],
         bool $allowedTrashed = false
     ): QueryBuilder {
-        $filters = !empty($allowedFilters) ? $allowedFilters : $this->getAllowedFilters();
-        $sorts = !empty($allowedSorts) ? $allowedSorts : $this->getAllowedSorts();
-        $includes = !empty($allowedIncludes) ? $allowedIncludes : $this->getAllowedIncludes();
-        $fields = !empty($allowedFields) ? $allowedFields : $this->getAllowedFields();
+        $filters = $allowedFilters ?: $this->getAllowedFilters();
+        $sorts = $allowedSorts ?: $this->getAllowedSorts();
+        $includes = $allowedIncludes ?: $this->getAllowedIncludes();
+        $fields = $allowedFields ?: $this->getAllowedFields();
 
         // Gọi thẳng parent::query để tận dụng cấu hình Spatie chuẩn từ BaseRepository
         return parent::query($filters, $sorts, $includes, $fields, $allowedTrashed);
@@ -121,6 +110,7 @@ abstract class QueryableRepository extends BaseRepository implements QueryableRe
         // Nếu tham số đầu tiên truyền vào là số (int), ta hiểu đó là $perPage theo chuẩn Interface thông thường
         if (is_int($allowedFilters)) {
             $perPage = $allowedFilters;
+
             return $this->paginateFiltered($perPage, $columns);
         }
 

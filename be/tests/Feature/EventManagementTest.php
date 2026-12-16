@@ -24,7 +24,7 @@ class EventManagementTest extends TestCase
                 'start_date' => '2026-09-20',
                 'end_date' => '2026-09-21',
             ])
-                ->assertOk()
+            ->assertOk()
             ->assertJsonPath('data.user_id', $user->id)
             ->assertJsonPath('data.is_completed', false)
             ->json('data');
@@ -49,6 +49,9 @@ class EventManagementTest extends TestCase
             'note' => 'Dinner',
         ]);
 
+        $this->getJson('/api/v1/event?per_page=10')
+            ->assertOk()
+            ->assertJsonPath('data.0.transactions_count', 1);
         $this->getJson('/api/v1/event/all')
             ->assertOk()
             ->assertJsonPath('data.0.transactions_count', 1);
@@ -60,6 +63,7 @@ class EventManagementTest extends TestCase
     public function test_event_can_be_updated_with_description_dates_and_completion_status(): void
     {
         $user = $this->createUser('event-update-owner@example.com');
+        $this->actingAs($user, 'sanctum');
         $event = Event::query()->create([
             'user_id' => $user->id,
             'name' => 'Old name',

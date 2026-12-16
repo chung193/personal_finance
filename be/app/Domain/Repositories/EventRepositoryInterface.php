@@ -2,7 +2,6 @@
 
 namespace App\Domain\Repositories;
 
-use App\Domain\Entities\EventEntity;
 use Illuminate\Database\Eloquent\Collection;
 
 interface EventRepositoryInterface extends QueryableRepositoryInterface
@@ -13,5 +12,6 @@ interface EventRepositoryInterface extends QueryableRepositoryInterface
     public function getEvents(): Collection;
 
     public function getActiveEvents(): Collection;
+
     public function bulkDelete(array $ids): int;
 }

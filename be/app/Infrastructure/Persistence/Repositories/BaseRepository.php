@@ -2,10 +2,13 @@
 
 namespace App\Infrastructure\Persistence\Repositories;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Collection;
-use Spatie\QueryBuilder\QueryBuilder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
+use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedSort;
+use Spatie\QueryBuilder\QueryBuilder;
 
 abstract class BaseRepository
 {
@@ -15,11 +18,12 @@ abstract class BaseRepository
     {
         $this->model = $model;
     }
+
     /**
      * Initialize Spatie Query Builder.
      *
-     * @param array<\Spatie\QueryBuilder\AllowedFilter|string> $allowedFilters
-     * @param array<\Spatie\QueryBuilder\AllowedSort|string> $allowedSorts
+     * @param  array<AllowedFilter|string>  $allowedFilters
+     * @param  array<AllowedSort|string>  $allowedSorts
      */
     public function query(
         array $allowedFilters = [],
@@ -29,10 +33,10 @@ abstract class BaseRepository
         bool $allowedTrashed = false
     ): QueryBuilder {
         // Ép phẳng triệt để và lọc bỏ các giá trị rỗng/null để chống dính mảng lồng nhau
-        $allowedFilters  = array_values(array_filter(\Illuminate\Support\Arr::flatten($allowedFilters)));
-        $allowedSorts    = array_values(array_filter(\Illuminate\Support\Arr::flatten($allowedSorts)));
-        $allowedIncludes = array_values(array_filter(\Illuminate\Support\Arr::flatten($allowedIncludes)));
-        $allowedFields   = array_values(array_filter(\Illuminate\Support\Arr::flatten($allowedFields)));
+        $allowedFilters = array_values(array_filter(Arr::flatten($allowedFilters)));
+        $allowedSorts = array_values(array_filter(Arr::flatten($allowedSorts)));
+        $allowedIncludes = array_values(array_filter(Arr::flatten($allowedIncludes)));
+        $allowedFields = array_values(array_filter(Arr::flatten($allowedFields)));
 
         $query = QueryBuilder::for($this->model->newQuery());
 
@@ -96,12 +100,10 @@ abstract class BaseRepository
         return $this->model->findOrFail($id, $columns);
     }
 
-
     public function create(array $data): Model
     {
         return $this->model->create($data);
     }
-
 
     public function update(int $id, array $data): Model
     {
@@ -114,6 +116,7 @@ abstract class BaseRepository
     public function delete(int $id): bool
     {
         $record = $this->findOrFail($id);
+
         return $record ? $record->delete() : false;
     }
 

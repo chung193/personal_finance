@@ -2,7 +2,6 @@
 
 namespace App\Infrastructure\Persistence\Repositories;
 
-use App\Domain\Entities\EventEntity;
 use App\Domain\Repositories\EventRepositoryInterface;
 use App\Infrastructure\Persistence\Models\Event;
 use Illuminate\Database\Eloquent\Collection;

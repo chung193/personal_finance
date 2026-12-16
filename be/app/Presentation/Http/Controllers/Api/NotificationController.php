@@ -3,6 +3,7 @@
 namespace App\Presentation\Http\Controllers\Api;
 
 use App\Infrastructure\Persistence\Models\Budget;
+use App\Infrastructure\Persistence\Models\Subscription;
 use App\Infrastructure\Persistence\Models\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,25 +17,26 @@ class NotificationController extends BaseController
         $start = now()->startOfMonth()->toDateString();
         $end = now()->endOfMonth()->toDateString();
 
+        $spentByCategory = Transaction::query()
+            ->where('user_id', $userId)
+            ->whereBetween('date', [$start, $end])
+            ->where(fn ($q) => $q->whereNull('status')->orWhere('status', Transaction::STATUS_COMPLETED))
+            ->groupBy('category_id')
+            ->selectRaw('category_id, SUM(amount) AS spent')
+            ->pluck('spent', 'category_id');
+
         $overBudget = Budget::query()
             ->with('category:id,name,type')
             ->where('user_id', $userId)
             ->where('month', $month)
             ->get()
             ->filter(fn (Budget $budget) => $budget->category?->type === 'expense')
-            ->map(function (Budget $budget) use ($userId, $start, $end) {
-                $spent = (float) Transaction::query()
-                    ->where('user_id', $userId)
-                    ->where('category_id', $budget->category_id)
-                    ->whereBetween('date', [$start, $end])
-                    ->where(function ($query) {
-                        $query->whereNull('status')->orWhere('status', Transaction::STATUS_COMPLETED);
-                    })
-                    ->sum('amount');
+            ->map(function (Budget $budget) use ($spentByCategory) {
+                $spent = (float) $spentByCategory->get($budget->category_id, 0);
                 $limit = (float) $budget->amount;
 
                 return $spent > $limit ? [
-                    'id' => 'budget-' . $budget->id,
+                    'id' => 'budget-'.$budget->id,
                     'type' => 'budget',
                     'title' => 'Vượt ngân sách',
                     'message' => sprintf('%s đã vượt ngân sách %s đ.', $budget->category?->name ?? 'Danh mục', number_format($spent - $limit, 0, ',', '.')),
@@ -51,7 +53,15 @@ class NotificationController extends BaseController
             ->latest('created_at')
             ->first(['id', 'created_at']);
         $lastActivity = $recentTransaction?->created_at ?? $request->user()->created_at;
-        $reminders = collect();
+        $today = now('Asia/Ho_Chi_Minh')->startOfDay();
+        $reminders = Subscription::dueReminders($today, $userId)
+            ->map(fn ($row) => [
+                'id' => 'subscription-'.$row->id.'-'.$row->due,
+                'type' => $row->wallet_id ? 'credit_card' : 'subscription',
+                'title' => ($row->due < $today->toDateString() ? 'Quá hạn · ' : 'Nhắc hạn · ').
+                    ($row->wallet_id ? 'Trả thẻ tín dụng' : 'Gia hạn dịch vụ'),
+                'message' => sprintf('%s%s · Hạn %s', $row->name, $row->amount ? ' · '.number_format($row->amount, 0, ',', '.').' đ' : '', date('d/m/Y', strtotime($row->due))),
+            ])->values();
 
         if ($lastActivity && $lastActivity->lt(now()->subDay())) {
             $reminders->push([

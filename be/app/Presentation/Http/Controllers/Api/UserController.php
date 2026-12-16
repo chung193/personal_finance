@@ -3,12 +3,14 @@
 namespace App\Presentation\Http\Controllers\Api;
 
 use App\Enums\UserType;
+use App\Infrastructure\Persistence\Models\Budget;
+use App\Infrastructure\Persistence\Models\Event;
 use App\Infrastructure\Persistence\Models\User;
 use App\Infrastructure\Persistence\Scopes\AuthenticatedUserScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
 class UserController extends BaseController
@@ -64,7 +66,7 @@ class UserController extends BaseController
             'password' => ['sometimes', 'nullable', 'string', 'min:8'],
         ]);
 
-        if (!empty($data['password'])) {
+        if (! empty($data['password'])) {
             $user->password = Hash::make($data['password']);
             $user->tokens()->delete();
         }
@@ -80,8 +82,8 @@ class UserController extends BaseController
         $user = User::query()->where('type', UserType::USER->value)->findOrFail($id);
         DB::transaction(function () use ($user) {
             $user->transactions()->withoutGlobalScope(AuthenticatedUserScope::class)->delete();
-            \App\Infrastructure\Persistence\Models\Budget::withoutGlobalScope(AuthenticatedUserScope::class)->where('user_id', $user->id)->delete();
-            \App\Infrastructure\Persistence\Models\Event::withoutGlobalScope(AuthenticatedUserScope::class)->where('user_id', $user->id)->delete();
+            Budget::withoutGlobalScope(AuthenticatedUserScope::class)->where('user_id', $user->id)->delete();
+            Event::withoutGlobalScope(AuthenticatedUserScope::class)->where('user_id', $user->id)->delete();
             $user->wallets()->withoutGlobalScope(AuthenticatedUserScope::class)->delete();
             $user->categories()->withoutGlobalScope(AuthenticatedUserScope::class)->delete();
             $user->tokens()->delete();

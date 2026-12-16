@@ -19,6 +19,7 @@ class WalletManagementTest extends TestCase
             'email' => 'wallet-update@example.com',
             'password' => 'password',
         ]);
+        $this->actingAs($user, 'sanctum');
         $wallet = Wallet::create([
             'name' => 'Old wallet',
             'icon' => 'wallet.png',
@@ -56,6 +57,7 @@ class WalletManagementTest extends TestCase
             'email' => 'credit-card-limit@example.com',
             'password' => 'password',
         ]);
+        $this->actingAs($user, 'sanctum');
         $wallet = Wallet::create([
             'name' => 'Credit card',
             'icon' => 'credit_card.png',
@@ -92,6 +94,7 @@ class WalletManagementTest extends TestCase
             'email' => 'wallet-delete@example.com',
             'password' => 'password',
         ]);
+        $this->actingAs($user, 'sanctum');
         $wallets = collect(['First wallet', 'Second wallet', 'Keep wallet'])
             ->map(fn (string $name) => Wallet::create([
                 'name' => $name,
@@ -148,6 +151,7 @@ class WalletManagementTest extends TestCase
             'email' => 'wallet-transaction-delete@example.com',
             'password' => 'password',
         ]);
+        $this->actingAs($user, 'sanctum');
         $wallet = Wallet::create([
             'name' => 'Delete wallet',
             'user_id' => $user->id,

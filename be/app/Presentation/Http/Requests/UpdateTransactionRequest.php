@@ -2,6 +2,7 @@
 
 namespace App\Presentation\Http\Requests;
 
+use App\Presentation\Http\Rules\TransactionWallet;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,12 +27,12 @@ class UpdateTransactionRequest extends FormRequest
         $userId = $this->user()->getAuthIdentifier();
 
         return [
-            'wallet_id' => ['required', 'integer', Rule::exists('wallets', 'id')->where('user_id', $userId)],
+            'wallet_id' => ['bail', 'required', 'integer', new TransactionWallet($userId, $this->input('date'))],
             'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where('user_id', $userId)],
             'event_id' => ['nullable', 'integer', Rule::exists('events', 'id')->where('user_id', $userId)],
             'amount' => ['required', 'integer', 'min:1'],
             'note' => ['required', 'string', 'max:255'],
-            'date' => ['required', 'date'],
+            'date' => ['required', 'date_format:Y-m-d'],
         ];
     }
 }

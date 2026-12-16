@@ -196,7 +196,7 @@ fun WalletsLightPreview() {
             WalletsScreen(
                 state = previewState(),
                 onCreditCardMonthChange = {},
-                onSaveWallet = { _, _, _, _, _, _, _, _, _ -> },
+                onSaveWallet = { _, _, _, _, _, _, _, _, _, _ -> },
                 onDeleteWallet = {},
             )
         }

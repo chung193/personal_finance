@@ -6,14 +6,13 @@ use App\Infrastructure\Persistence\Models\Budget;
 use App\Infrastructure\Persistence\Models\Category;
 use App\Infrastructure\Persistence\Models\Transaction;
 use App\Infrastructure\Persistence\Models\User;
-use App\Presentation\Http\Controllers\Api\BaseController as Controller;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
-class BudgetController extends Controller
+class BudgetController extends BaseController
 {
     public function categories(Request $request): JsonResponse
     {
@@ -91,7 +90,7 @@ class BudgetController extends Controller
         /** @var User $user */
         $user = $request->user();
         $month = $validated['month'];
-        $previousMonth = CarbonImmutable::parse($month . '-01')->subMonth()->format('Y-m');
+        $previousMonth = CarbonImmutable::parse($month.'-01')->subMonth()->format('Y-m');
         $previousBudgets = Budget::query()
             ->whereHas('category', fn ($query) => $query
                 ->where('user_id', $user->id)
@@ -155,8 +154,8 @@ class BudgetController extends Controller
             ->orderBy('category_id')
             ->get();
 
-        $monthStart = CarbonImmutable::parse($month . '-01')->startOfMonth()->toDateString();
-        $monthEnd = CarbonImmutable::parse($month . '-01')->endOfMonth()->toDateString();
+        $monthStart = CarbonImmutable::parse($month.'-01')->startOfMonth()->toDateString();
+        $monthEnd = CarbonImmutable::parse($month.'-01')->endOfMonth()->toDateString();
         $spentByCategory = Transaction::query()
             ->selectRaw('category_id, SUM(amount) as total')
             ->where('user_id', $user->id)

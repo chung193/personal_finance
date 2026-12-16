@@ -30,6 +30,10 @@ class StoreWalletRequest extends FormRequest
             'amount' => ['required', 'integer'],
             'include_in_total' => ['boolean'],
             'wallet_type' => ['sometimes', 'required', new EnumRule(WalletType::class)],
+            'card_reminder' => ['sometimes', 'nullable', 'array:due,lead,amount', 'required_array_keys:due,lead'],
+            'card_reminder.due' => ['sometimes', 'required', 'date_format:Y-m-d'],
+            'card_reminder.lead' => ['sometimes', 'required', 'integer', 'between:0,365'],
+            'card_reminder.amount' => ['sometimes', 'integer', 'between:0,999999999999'],
             'credit_limit' => ['nullable', 'numeric', 'gt:0', 'max:9999999999999.99'],
         ];
     }

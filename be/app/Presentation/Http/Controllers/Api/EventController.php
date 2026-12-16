@@ -2,17 +2,15 @@
 
 namespace App\Presentation\Http\Controllers\Api;
 
+use App\Domain\Contracts\EventServiceInterface;
+use App\Infrastructure\Persistence\Models\Event;
 use App\Presentation\Http\Requests\StoreEventRequest;
 use App\Presentation\Http\Requests\UpdateEventRequest;
-use App\Infrastructure\Persistence\Models\Event;
-use App\Presentation\Http\Controllers\Api\BaseController as Controller;
 use App\Presentation\Http\Resources\EventResource;
-use App\Domain\Contracts\Repositories\EventRepository;
-use App\Domain\Contracts\EventServiceInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class EventController extends Controller
+class EventController extends BaseController
 {
     /**
      * EventController constructor.
@@ -26,9 +24,9 @@ class EventController extends Controller
      */
     public function index(): JsonResponse
     {
-        $categories = $this->eventService->getFilteredEvents(request());
+        $events = $this->eventService->getFilteredEvents(request());
 
-        return $this->successResponse(EventResource::collection($categories));
+        return $this->successResponse(EventResource::collection($events));
     }
 
     /**
@@ -36,9 +34,9 @@ class EventController extends Controller
      */
     public function all(): JsonResponse
     {
-        $categories = $this->eventService->getAllEvents();
+        $events = $this->eventService->getAllEvents();
 
-        return $this->successResponse(EventResource::collection($categories));
+        return $this->successResponse(EventResource::collection($events));
     }
 
     /**
@@ -89,9 +87,9 @@ class EventController extends Controller
      */
     public function active(): JsonResponse
     {
-        $categories = $this->eventService->getActiveEvents();
+        $events = $this->eventService->getActiveEvents();
 
-        return $this->successResponse(EventResource::collection($categories));
+        return $this->successResponse(EventResource::collection($events));
     }
 
     /**
@@ -107,13 +105,7 @@ class EventController extends Controller
         $count = $this->eventService->deleteEvents($validated['ids']);
 
         return $this->successResponse([
-            'message' => "Deleted {$count} events successfully"
+            'message' => "Deleted {$count} events successfully",
         ]);
     }
-
-
-    // public function export()
-    // {
-    //     return Excel::download(new EventExport(), 'events.xlsx');
-    // }
 }

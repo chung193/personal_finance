@@ -1,83 +1,42 @@
-import React, { createContext, useState, useContext } from 'react'
+import { useCallback, useState } from 'react'
+import { GlobalContext } from './globalContext'
 import Notification from './partials/notification'
 import Loading from './partials/loading'
 import Modal from './partials/modal'
-import Drawer from './partials/drawer'
 import Confirm from './partials/confirm'
 
-const GlobalContext = createContext()
+const emptyConfirm = { open: false, title: "", content: "", onConfirm: () => {}, onCancel: () => {} }
 
-export const useGlobalContext = () => {
-    return useContext(GlobalContext)
-}
-
-const GlobalProvider = ({ children }) => {
-
+export default function GlobalProvider({ children }) {
     const [notification, setNotification] = useState(null)
-
-    const showNotification = (title, description, type = 'info') => {
-        setNotification({ title, description, type })
-    }
-
-    const [confirm, setConfirm] = useState({
-        open: false,
-        title: '',
-        content: '',
-        onConfirm: () => { },
-        onCancel: () => { }
-    })
-
-
-    const showConfirm = (title, content, onConfirm = () => { }, onCancel = () => { }) => {
-        setConfirm({ open: true, title, content, onConfirm, onCancel });
-    };
-    const closeConfirm = () => {
-        setConfirm({ open: false, title: '', content: '', onConfirm: () => { }, onCancel: () => { } });
-    };
-
-
+    const [confirm, setConfirm] = useState(emptyConfirm)
     const [loading, setLoading] = useState(false)
-    const [modalOpen, setModalOpen] = useState(false)
-    const [modalTitle, setModalTitle] = useState(null)
-    const [modalContent, setModalContent] = useState(null)
+    const [modal, setModal] = useState(null)
     const [modalLoading, setModalLoading] = useState(false)
 
+    const showNotification = useCallback((title, description, type = "info") => {
+        setNotification({ title, description, type })
+    }, [])
+    const showLoading = useCallback(() => setLoading(true), [])
+    const hideLoading = useCallback(() => setLoading(false), [])
 
-
-    const showLoading = () => setLoading(true)
-    const hideLoading = () => setLoading(false)
-
-    const openModal = (title, content, { loading: isLoading = false } = {}) => {
-        setModalTitle(title)
-        setModalContent(content)
-        setModalLoading(isLoading)
-        setModalOpen(true)
+    function showConfirm(title, content, onConfirm = emptyConfirm.onConfirm, onCancel = emptyConfirm.onCancel) {
+        setConfirm({ open: true, title, content, onConfirm, onCancel })
     }
-    const closeModal = () => {
-        setModalTitle(null)
-        setModalContent(null)
+
+    function closeConfirm() {
+        setConfirm(emptyConfirm)
+    }
+
+    function openModal(title, content, { loading = false } = {}) {
+        setModal({ title, content })
+        setModalLoading(loading)
+    }
+
+    function closeModal() {
+        setModal(null)
         setModalLoading(false)
-        setModalOpen(false)
     }
-
-    const [drawerTitle, setDrawerTitle] = useState('');
-    const [drawerOpen, setDrawerOpen] = useState(false);
-    const [drawerContent, setDrawerContent] = useState(null);
-    const [drawerCloseCallback, setDrawerCloseCallback] = useState(null);
-
-    const openDrawer = ({ title, content, onCloseCallback = null }) => {
-        setDrawerTitle(title);
-        setDrawerContent(content);
-        setDrawerOpen(true);
-        setDrawerCloseCallback(() => onCloseCallback);
-    };
-
-    const closeDrawer = () => {
-        setDrawerTitle('');
-        setDrawerContent(null);
-        setDrawerOpen(false);
-        if (drawerCloseCallback) drawerCloseCallback();
-    };
 
     return (
         <GlobalContext.Provider
@@ -88,8 +47,6 @@ const GlobalProvider = ({ children }) => {
                 openModal,
                 closeModal,
                 setModalLoading,
-                openDrawer,
-                closeDrawer,
                 showConfirm,
                 closeConfirm
             }}
@@ -100,20 +57,13 @@ const GlobalProvider = ({ children }) => {
             {loading && <Loading />}
 
             <Modal
-                title={modalTitle}
-                open={modalOpen}
+                title={modal?.title}
+                open={Boolean(modal)}
                 handleClose={closeModal}
                 loading={modalLoading}>
-                {modalContent}
+                {modal?.content}
             </Modal>
 
-            <Drawer
-                drawerTitle={drawerTitle}
-                drawerOpen={drawerOpen}
-                drawerCloseCallback={drawerCloseCallback}
-                closeDrawer={closeDrawer}
-                drawerContent={drawerContent}
-            />
             <Confirm
                 title={confirm.title}
                 content={confirm.content}
@@ -125,5 +75,3 @@ const GlobalProvider = ({ children }) => {
         </GlobalContext.Provider>
     )
 }
-
-export default GlobalProvider

@@ -52,5 +52,6 @@ interface BaseRepositoryInterface
      * Get model instance
      */
     public function getModel(): Model;
+
     public function count(array $conditions = []): int;
 }
