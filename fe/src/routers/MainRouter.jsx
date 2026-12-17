@@ -26,6 +26,8 @@ const RegisterPage = lazy(() => import("@/features/authentication/RegisterPage")
 const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
 const UserManagementPage = lazy(() => import("@/features/users/UserManagementPage"));
 const SplitExpensesPage = lazy(() => import("@/features/split-expenses/SplitExpensesPage"));
+const NetWorthPage = lazy(() => import("@/features/assets/NetWorthPage"));
+const NotificationsPage = lazy(() => import("@/features/notifications/NotificationsPage"));
 
 export default function MainRouter() {
     // Re-render translated labels and generated columns on language changes.
@@ -43,6 +45,8 @@ export default function MainRouter() {
                     <Route path="/families" element={<Family />} />
                     <Route path="/subscriptions" element={<Subscriptions />} />
                     <Route path="/wallets" element={<WalletPage />} />
+                    <Route path="/net-worth" element={<NetWorthPage />} />
+                    <Route path="/notifications" element={<NotificationsPage />} />
                     <Route path="/credit-cards" element={<CreditCardPage />} />
                     <Route path="/categories" element={<CategoryPage />} />
                     <Route path="/events" element={<EventPage />} />

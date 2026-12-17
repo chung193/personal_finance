@@ -88,14 +88,9 @@ fun DashboardScreen(
     onQuickTransfer: () -> Unit,
     onNavigateToBudgets: () -> Unit,
     onNavigateToWallets: () -> Unit,
-    onNotificationsOpened: () -> Unit,
+    onNavigateToNotifications: () -> Unit,
 ) {
     val semantic = WalletThemeTokens.colors
-    var showNotificationsSheet by remember { mutableStateOf(false) }
-
-    LaunchedEffect(showNotificationsSheet, state.notifications) {
-        if (showNotificationsSheet) onNotificationsOpened()
-    }
 
     val monthStr = state.dashboardMonth.toMonthString()
     val currentMonthStr = currentYearMonth().toMonthString()
@@ -127,7 +122,7 @@ fun DashboardScreen(
                 )
             }
 
-            IconButton(onClick = { showNotificationsSheet = true }) {
+            IconButton(onClick = onNavigateToNotifications) {
                 BadgedBox(
                     badge = {
                         if (state.unreadNotificationCount > 0) {
@@ -377,12 +372,6 @@ fun DashboardScreen(
         }
     }
 
-    if (showNotificationsSheet) {
-        NotificationsBottomSheet(
-            notifications = state.notifications,
-            onDismiss = { showNotificationsSheet = false },
-        )
-    }
 }
 
 @Composable

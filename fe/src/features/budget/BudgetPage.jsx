@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { CalendarDays, CornerDownRight, Copy, PiggyBank, Plus, RefreshCw, Save, Tags, Trash2 } from "lucide-react"
 import { DynamicIcon, iconNames } from "lucide-react/dynamic"
 import { NumericFormat } from "react-number-format"
@@ -31,8 +32,14 @@ function getErrorMessage(error, fallback) {
 }
 
 export default function BudgetPage() {
+    const [searchParams] = useSearchParams()
     const { hideLoading, showConfirm, showLoading, showNotification } = useGlobalContext()
-    const [month, setMonth] = useState(currentMonth)
+    const [month, setMonth] = useState(() => /^\d{4}-\d{2}$/.test(searchParams.get("month") || "") ? searchParams.get("month") : currentMonth())
+
+    useEffect(() => {
+        const target = searchParams.get("month")
+        if (/^\d{4}-\d{2}$/.test(target || "")) setMonth(target)
+    }, [searchParams])
     const [budgets, setBudgets] = useState([])
     const [categories, setCategories] = useState([])
     const [selectedCategoryId, setSelectedCategoryId] = useState("")

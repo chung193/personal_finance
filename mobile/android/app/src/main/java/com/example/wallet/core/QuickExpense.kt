@@ -3,7 +3,13 @@ package com.example.wallet.core
 import com.example.wallet.data.model.Category
 import java.text.Normalizer
 
-data class QuickExpense(val amount: Long, val note: String, val category: Category?, val suggestion: String?)
+data class QuickExpense(
+    val amount: Long,
+    val note: String,
+    val category: Category?,
+    val suggestion: String?,
+    val type: String = "expense",
+)
 
 private val quickRules = listOf(
     "Cà phê & trà sữa" to listOf("cafe", "tra sua", "bac xiu", "latte"),
@@ -39,4 +45,101 @@ fun quickExpense(input: String, categories: List<Category>): QuickExpense? {
         ?: expenses.find { c -> rule != null && (normalize(c.name) == normalize(rule.first) ||
             rule.second.any { has(normalize(c.name), it) }) }
     return QuickExpense(amount, note, category, rule?.first)
+}
+
+fun spokenExpense(input: String, categories: List<Category>): QuickExpense? {
+    val original = input.trim()
+    if (original.isEmpty()) return null
+    val wordTokens = Regex("\\S+").findAll(original).toList()
+    val normalizedTokens = wordTokens.map { normalize(it.value).trim() }
+    val numberWords = setOf(
+        "khong", "mot", "hai", "ba", "bon", "tu", "nam", "lam", "sau", "bay", "tam", "chin",
+        "muoi", "tram", "linh", "le", "ruoi", "nghin", "ngan", "trieu", "ty", "dong", "d",
+    )
+    val currencyUnits = setOf("k", "nghin", "ngan", "trieu", "ty", "dong", "d")
+    var amount: Long? = null
+    var removeStart = -1
+    var removeEnd = -1
+
+    val numericPattern = Regex("(?<!\\d)(\\d{1,3}(?:[., ]\\d{3})+|\\d+)\\s*(k|nghìn|ngàn|triệu|tr|tỷ|đồng|đ)?(?!\\d)", RegexOption.IGNORE_CASE)
+    for (match in numericPattern.findAll(original)) {
+        val digits = match.groupValues[1].filter(Char::isDigit).toLongOrNull() ?: continue
+        val unit = normalize(match.groupValues[2])
+        val hasGrouping = match.groupValues[1].any { it == '.' || it == ',' || it == ' ' }
+        if (unit.isBlank() && !hasGrouping && digits < 1_000L) continue
+        val multiplier = when (unit) {
+            "k", "nghin", "ngan" -> 1_000L
+            "tr", "trieu" -> 1_000_000L
+            "ty" -> 1_000_000_000L
+            else -> 1L
+        }
+        amount = runCatching { Math.multiplyExact(digits, multiplier) }.getOrNull()
+        if (amount != null) {
+            removeStart = match.range.first
+            removeEnd = match.range.last + 1
+            break
+        }
+    }
+
+    if (amount == null) {
+        val unitIndex = normalizedTokens.indexOfLast { it in currencyUnits }
+        if (unitIndex >= 0) {
+            var start = unitIndex
+            while (start > 0 && normalizedTokens[start - 1] in numberWords) start--
+            val phrase = normalizedTokens.subList(start, unitIndex + 1)
+            amount = parseVietnameseNumber(phrase)
+            if (amount != null) {
+                removeStart = wordTokens[start].range.first
+                removeEnd = wordTokens[unitIndex].range.last + 1
+            }
+        }
+    }
+    val parsedAmount = amount?.takeIf { it > 0L } ?: return null
+
+    val note = if (removeStart >= 0) {
+        original.removeRange(removeStart, removeEnd)
+            .replace(Regex("(?i)\\b(hết|khoảng|tầm)\\b"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim(' ', ',', '.', ';', ':', '-')
+            .ifBlank { original }
+    } else original
+    val description = normalize(note)
+    val type = if (listOf("luong", "nhan duoc", "thu nhap", "tien thuong", "ban duoc", "hoan tien")
+            .any { " $it " in " $description " }) "income" else "expense"
+    fun hasPhrase(text: String, phrase: String) = phrase.isNotBlank() && " $phrase " in " $text "
+    val rule = if (type == "expense") quickRules.find { (_, words) -> words.any { hasPhrase(description, it) } } else null
+    val matchingCategories = categories.filter { it.type == type }
+    val category = matchingCategories.find { normalize(it.name) == description }
+        ?: matchingCategories.find { hasPhrase(description, normalize(it.name)) }
+        ?: matchingCategories.find { candidate -> type == "expense" && rule != null &&
+            (normalize(candidate.name) == normalize(rule.first) || rule.second.any { hasPhrase(normalize(candidate.name), it) }) }
+    return QuickExpense(parsedAmount, note, category, rule?.first, type)
+}
+
+private fun parseVietnameseNumber(tokens: List<String>): Long? {
+    val digits = mapOf(
+        "khong" to 0L, "mot" to 1L, "hai" to 2L, "ba" to 3L, "bon" to 4L, "tu" to 4L,
+        "nam" to 5L, "lam" to 5L, "sau" to 6L, "bay" to 7L, "tam" to 8L, "chin" to 9L,
+    )
+    var total = 0L
+    var current = 0L
+    for (token in tokens) {
+        val digit = digits[token]
+        if (digit != null) {
+            current += digit
+            continue
+        }
+        when (token) {
+            "muoi" -> current = if (current >= 100L) {
+                (current / 100L) * 100L + (current % 100L) * 10L
+            } else (if (current == 0L) 1L else current) * 10L
+            "tram" -> current = (if (current == 0L) 1L else current) * 100L
+            "linh", "le", "ruoi", "dong", "d" -> Unit
+            "nghin", "ngan" -> { total += (if (current == 0L) 1L else current) * 1_000L; current = 0L }
+            "trieu" -> { total += (if (current == 0L) 1L else current) * 1_000_000L; current = 0L }
+            "ty" -> { total += (if (current == 0L) 1L else current) * 1_000_000_000L; current = 0L }
+            else -> token.toLongOrNull()?.let { current += it } ?: return null
+        }
+    }
+    return (total + current).takeIf { it > 0L }
 }

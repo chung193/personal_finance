@@ -163,7 +163,7 @@ fun DashboardLightPreview() {
                 onQuickTransfer = {},
                 onNavigateToBudgets = {},
                 onNavigateToWallets = {},
-                onNotificationsOpened = {},
+                onNavigateToNotifications = {},
             )
         }
     }
@@ -182,7 +182,7 @@ fun DashboardDarkPreview() {
                 onQuickTransfer = {},
                 onNavigateToBudgets = {},
                 onNavigateToWallets = {},
-                onNotificationsOpened = {},
+                onNavigateToNotifications = {},
             )
         }
     }

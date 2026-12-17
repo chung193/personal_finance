@@ -21,7 +21,8 @@ import {
     LogOut,
     Users,
     Banknote,
-    Languages
+    Languages,
+    Coins
 } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Toaster } from "@/components/ui/toast"
@@ -49,6 +50,7 @@ const navigation = [
             { labelKey: "categories", icon: Tags, href: "/categories" },
             { labelKey: "events", icon: CalendarDays, href: "/events" },
             { labelKey: "wallets", icon: Wallet, href: "/wallets" },
+            { labelKey: "netWorth", icon: Coins, href: "/net-worth" },
             { labelKey: "cards", icon: CreditCard, href: "/credit-cards" },
             { labelKey: "loans", icon: HandCoins, href: "/loans" },
             { labelKey: "budgets", icon: PiggyBank, href: "/budgets" },
@@ -299,7 +301,8 @@ export default function MainLayout() {
                             </PopoverTrigger>
                             <PopoverContent align="end" className="w-[min(22rem,calc(100vw-2rem))] rounded-lg p-0">
                                 <div className="border-b px-4 py-3 font-semibold">{t("notifications")}</div>
-                                {notifications.length === 0 ? <p className="px-4 py-5 text-sm text-muted-foreground">{t("noNotifications")}</p> : <div className="max-h-80 divide-y overflow-y-auto">{notifications.map((item) => <div key={item.id} className="px-4 py-3"><p className="text-sm font-medium">{item.title}</p><p className="mt-1 text-sm text-muted-foreground">{item.message}</p></div>)}</div>}
+                                {notifications.length === 0 ? <p className="px-4 py-5 text-sm text-muted-foreground">{t("noNotifications")}</p> : <div className="max-h-80 divide-y overflow-y-auto">{notifications.slice(0, 5).map((item) => <Link key={item.id} to={item.type === "budget" ? `/budgets?month=${encodeURIComponent(item.month || "")}` : "/notifications"} className="block px-4 py-3 hover:bg-muted/60"><p className="text-sm font-medium">{item.title}</p><p className="mt-1 text-sm text-muted-foreground">{item.message}</p></Link>)}</div>}
+                                <div className="border-t p-2"><Link to="/notifications" className="block rounded-md px-3 py-2 text-center text-sm font-medium text-primary hover:bg-muted">{t("allNotifications")}</Link></div>
                             </PopoverContent>
                         </Popover>
 

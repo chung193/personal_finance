@@ -76,6 +76,7 @@ object ApiClient {
                         type = obj.optString("type", "info"),
                         title = obj.optString("title", ""),
                         message = obj.optString("message", ""),
+                        month = obj.optString("month").takeIf(String::isNotBlank),
                     )
                 )
             }

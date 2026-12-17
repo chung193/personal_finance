@@ -172,9 +172,10 @@ data class NotificationItem(
     val type: String,
     val title: String,
     val message: String,
+    val month: String? = null,
 ) {
     val readKey: String
-        get() = listOf(id, title, message).joinToString(separator = "\u001F") { "${it.length}:$it" }
+        get() = listOf(id, title, message, month.orEmpty()).joinToString(separator = "\u001F") { "${it.length}:$it" }
 }
 
 data class AdminUser(

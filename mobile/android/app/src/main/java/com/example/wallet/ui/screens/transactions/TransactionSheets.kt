@@ -1,5 +1,12 @@
 package com.example.wallet.ui.screens.transactions
 
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +30,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -30,6 +39,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SubdirectoryArrowRight
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -58,6 +68,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.example.wallet.core.CategoryIcons
 import com.example.wallet.core.evaluateMoneyExpression
 import com.example.wallet.core.formatDisplayDate
@@ -77,6 +91,10 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.io.File
+import com.example.wallet.core.parseReceiptText
+import com.example.wallet.core.ReceiptLineItem
+import com.example.wallet.core.spokenExpense
 
 @Composable
 fun TransactionRowCard(
@@ -253,11 +271,13 @@ fun TransactionFormSheet(
         amount: Long,
         date: String,
         note: String,
+        onComplete: () -> Unit,
     ) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     var date by remember { mutableStateOf(editing?.date?.take(10) ?: LocalDate.now().toString()) }
     var amountText by remember { mutableStateOf(editing?.amount?.toLong()?.toString() ?: "") }
@@ -276,6 +296,75 @@ fun TransactionFormSheet(
     var formError by remember { mutableStateOf<String?>(null) }
     var budgetWarning by remember { mutableStateOf<String?>(null) }
     var pendingPayload by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var scanningReceipt by remember { mutableStateOf(false) }
+    var receiptError by remember { mutableStateOf<String?>(null) }
+    var pendingReceiptUri by remember { mutableStateOf<Uri?>(null) }
+    var receiptItems by remember { mutableStateOf<List<ReceiptLineItem>>(emptyList()) }
+    var showReceiptItemPrompt by remember { mutableStateOf(false) }
+    var receiptItemAwaitingSave by remember { mutableStateOf(false) }
+    var receiptItemTotal by remember { mutableStateOf(0) }
+    var quick by remember { mutableStateOf("") }
+    var quickIsVoice by remember { mutableStateOf(false) }
+    var voiceError by remember { mutableStateOf<String?>(null) }
+
+    fun analyzeReceipt(uri: Uri?) {
+        if (uri == null) return
+        scanningReceipt = true
+        receiptError = null
+        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        try {
+            recognizer.process(InputImage.fromFilePath(context, uri))
+                .addOnSuccessListener { result ->
+                    val fields = parseReceiptText(result.text)
+                    fields.date?.let { date = it }
+                    if (fields.items.size > 1) {
+                        fields.merchant?.let { note = it }
+                        receiptItems = fields.items
+                        receiptItemTotal = fields.items.size
+                        showReceiptItemPrompt = true
+                    } else if (fields.amount != null) {
+                        amountText = fields.amount.toString()
+                        fields.merchant?.let { note = it }
+                        formError = null
+                    } else {
+                        receiptError = "Chưa nhận ra số tiền. Em kiểm tra ảnh rồi nhập số tiền giúp nhé."
+                    }
+                    scanningReceipt = false
+                    recognizer.close()
+                }
+                .addOnFailureListener {
+                    receiptError = "Không đọc được ảnh hóa đơn. Thử chụp rõ và đủ sáng hơn nhé."
+                    scanningReceipt = false
+                    recognizer.close()
+                }
+        } catch (_: Exception) {
+            receiptError = "Không mở được ảnh hóa đơn."
+            scanningReceipt = false
+            recognizer.close()
+        }
+    }
+
+    val receiptPhotoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        analyzeReceipt(if (saved) pendingReceiptUri else null)
+    }
+    val receiptGalleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        analyzeReceipt(uri)
+    }
+    val voiceInputLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val recognized = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                .orEmpty()
+            if (recognized.isNotBlank()) {
+                quick = recognized
+                quickIsVoice = true
+                voiceError = null
+            } else {
+                voiceError = "Chưa nghe rõ nội dung. Anh thử nói lại nhé."
+            }
+        }
+    }
 
     val selectedWallet = wallets.firstOrNull { it.id == selectedWalletId }
     val selectedCategory = categoryTree.firstOrNull { it.category.id == selectedCategoryId }?.category
@@ -308,22 +397,72 @@ fun TransactionFormSheet(
             }
 
             if (editing == null) {
-                var quick by remember { mutableStateOf("") }
-                var creating by remember { mutableStateOf(false) }
-                val parsed = remember(quick, categoryTree) {
-                    com.example.wallet.core.quickExpense(quick, categoryTree.map { it.category })
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = {
+                            val directory = File(context.cacheDir, "receipts").apply { mkdirs() }
+                            val image = File.createTempFile("receipt_", ".jpg", directory)
+                            pendingReceiptUri = FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.fileprovider",
+                                image,
+                            )
+                            pendingReceiptUri?.let { uri -> receiptPhotoLauncher.launch(uri) }
+                        },
+                        enabled = !scanningReceipt,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Chụp hóa đơn")
+                    }
+                    OutlinedButton(
+                        onClick = { receiptGalleryLauncher.launch("image/*") },
+                        enabled = !scanningReceipt,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Chọn ảnh") }
                 }
-                OutlinedTextField(quick, { if (it.length <= 255) quick = it }, Modifier.fillMaxWidth(),
+                if (scanningReceipt) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Text("Đang đọc hóa đơn…", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                receiptError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                var creating by remember { mutableStateOf(false) }
+                val parsed = remember(quick, quickIsVoice, categoryTree) {
+                    if (quickIsVoice) spokenExpense(quick, categoryTree.map { it.category })
+                    else com.example.wallet.core.quickExpense(quick, categoryTree.map { it.category })
+                }
+                OutlinedTextField(quick, { if (it.length <= 255) { quick = it; quickIsVoice = false } }, Modifier.fillMaxWidth(),
                     enabled = !creating, singleLine = true, label = { Text("Nhập nhanh · 50k cafe") })
+                IconButton(
+                    enabled = !creating,
+                    onClick = {
+                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN")
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "vi-VN")
+                            putExtra(RecognizerIntent.EXTRA_PROMPT, "Nói giao dịch, ví dụ: ăn trưa ba mươi nghìn")
+                            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                        }
+                        runCatching { voiceInputLauncher.launch(intent) }
+                            .onFailure { voiceError = "Thiết bị chưa có dịch vụ nhận diện giọng nói." }
+                    },
+                ) {
+                    Icon(Icons.Rounded.Mic, contentDescription = "Nhập giao dịch bằng giọng nói")
+                }
+                voiceError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 if (parsed != null) {
                     fun applyExpense(id: Long?) {
                         date = LocalDate.now().toString()
                         amountText = parsed.amount.toString()
                         note = parsed.note
-                        categoryTypeFilter = "expense"
+                        categoryTypeFilter = parsed.type
                         selectedCategoryId = id
                         quick = ""
-                        formError = if (id == null) "Hãy chọn danh mục chi." else null
+                        quickIsVoice = false
+                        formError = if (id == null) "Hãy chọn danh mục ${if (parsed.type == "income") "thu" else "chi"}." else null
                     }
                     Text(formatMoney(parsed.amount) + " · " + (parsed.category?.name ?: "Chưa chọn danh mục"))
                     OutlinedButton(enabled = !creating, onClick = { applyExpense(parsed.category?.id) }) { Text("Điền vào mẫu") }
@@ -468,7 +607,16 @@ fun TransactionFormSheet(
                         else -> {
                             formError = null
                             val doSave = {
-                                onSave(editing?.id, wId, cId, selectedEventId, eval, date, trimmedNote)
+                                onSave(editing?.id, wId, cId, selectedEventId, eval, date, trimmedNote) {
+                                    if (receiptItemAwaitingSave) {
+                                        receiptItemAwaitingSave = false
+                                        receiptItems = receiptItems.drop(1)
+                                        showReceiptItemPrompt = receiptItems.isNotEmpty()
+                                        if (receiptItems.isEmpty()) onDismiss()
+                                    } else {
+                                        onDismiss()
+                                    }
+                                }
                             }
                             scope.launch {
                                 val warning = onCheckBudgetOverrun(cId, eval, date, editing)
@@ -497,6 +645,41 @@ fun TransactionFormSheet(
                 }
             }
         }
+    }
+
+    if (showReceiptItemPrompt && receiptItems.isNotEmpty()) {
+        val item = receiptItems.first()
+        val currentNumber = receiptItemTotal - receiptItems.size + 1
+        AlertDialog(
+            onDismissRequest = {
+                showReceiptItemPrompt = false
+                receiptItems = emptyList()
+            },
+            title = { Text("Thêm khoản $currentNumber/$receiptItemTotal?") },
+            text = { Text("${item.description}\n${formatMoney(item.amount)}") },
+            confirmButton = {
+                TextButton(onClick = {
+                    amountText = item.amount.toString()
+                    note = item.description
+                    categoryTypeFilter = "expense"
+                    receiptItemAwaitingSave = true
+                    showReceiptItemPrompt = false
+                    receiptError = null
+                }) { Text("Điền khoản này") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        receiptItems = receiptItems.drop(1)
+                        showReceiptItemPrompt = receiptItems.isNotEmpty()
+                    }) { Text("Bỏ qua") }
+                    TextButton(onClick = {
+                        showReceiptItemPrompt = false
+                        receiptItems = emptyList()
+                    }) { Text("Dừng") }
+                }
+            },
+        )
     }
 
     if (showDatePicker) {

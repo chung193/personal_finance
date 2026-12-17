@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.wallet.data.model.Transaction
+import com.example.wallet.data.model.NotificationItem
 import com.example.wallet.ui.ToastEvent
 import com.example.wallet.data.remote.ApiClient
 import com.example.wallet.data.model.Wallet
@@ -72,6 +73,8 @@ import com.example.wallet.ui.screens.events.EventsScreen
 import com.example.wallet.ui.screens.loans.LoansScreen
 import com.example.wallet.ui.screens.more.MoreHubScreen
 import com.example.wallet.ui.screens.more.SecondaryRoute
+import com.example.wallet.ui.screens.notifications.NotificationsScreen
+import com.example.wallet.ui.screens.assets.NetWorthScreen
 import com.example.wallet.ui.screens.settings.AdminUsersScreen
 import com.example.wallet.ui.screens.settings.SettingsScreen
 import com.example.wallet.ui.screens.transactions.TransactionFormSheet
@@ -120,11 +123,16 @@ private fun WalletAppRoot(
     var lastToast by remember { mutableStateOf<ToastEvent?>(null) }
     var pendingSystemNotification by remember { mutableStateOf<ToastEvent?>(null) }
     var notificationPermissionRequested by rememberSaveable { mutableStateOf(false) }
+    var notificationsAllowed by remember {
+        mutableStateOf(Build.VERSION.SDK_INT < 33 ||
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+    }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         val pending = pendingSystemNotification
         pendingSystemNotification = null
+        notificationsAllowed = granted
         if (granted) context.paymentSync()
         if (granted && pending != null) {
             showSystemNotification(context, pending)
@@ -139,6 +147,19 @@ private fun WalletAppRoot(
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         context.paymentSync()
+    }
+
+    LaunchedEffect(state.session?.id, state.notifications, notificationsAllowed) {
+        val userId = state.session?.id ?: return@LaunchedEffect
+        if (!notificationsAllowed) return@LaunchedEffect
+        val preferences = context.getSharedPreferences("budget_alerts", Context.MODE_PRIVATE)
+        state.notifications.filter { it.type == "budget" }.forEach { item ->
+            val key = "${userId}_${item.readKey}"
+            if (!preferences.getBoolean(key, false)) {
+                showBudgetAlertNotification(context, item)
+                preferences.edit().putBoolean(key, true).apply()
+            }
+        }
     }
 
     LaunchedEffect(viewModel) {
@@ -165,6 +186,7 @@ private fun WalletAppRoot(
     }
 
     WalletTheme(themePreference = state.themePreference) {
+        AppUpdatePrompt()
         val semantic = WalletThemeTokens.colors
 
         if (state.session == null) {
@@ -209,6 +231,14 @@ private fun WalletAppRoot(
                 if (intent?.getBooleanExtra("payments", false) == true) {
                     intent.removeExtra("payments")
                     pushOverlay(AppOverlay.Sub(SecondaryRoute.PAYMENTS))
+                }
+                val budgetMonth = intent?.getStringExtra("open_budget_month")
+                if (!budgetMonth.isNullOrBlank()) {
+                    intent.removeExtra("open_budget_month")
+                    runCatching { java.time.YearMonth.parse(budgetMonth) }.getOrNull()?.let { month ->
+                        viewModel.setBudgetMonth(month)
+                        pushOverlay(AppOverlay.Sub(SecondaryRoute.BUDGETS))
+                    }
                 }
             }
             val popOverlay: () -> Unit = {
@@ -318,7 +348,7 @@ private fun WalletAppRoot(
                                 onQuickTransfer = openTransferCreator,
                                 onNavigateToBudgets = { pushOverlay(AppOverlay.Sub(SecondaryRoute.BUDGETS)) },
                                 onNavigateToWallets = { activeTab = MainTab.WALLETS },
-                                onNotificationsOpened = viewModel::markNotificationsAsRead,
+                                onNavigateToNotifications = { pushOverlay(AppOverlay.Sub(SecondaryRoute.NOTIFICATIONS)) },
                             )
 
                             MainTab.TRANSACTIONS -> TransactionsScreen(
@@ -344,6 +374,25 @@ private fun WalletAppRoot(
                             )
 
                             is AppOverlay.Sub -> when (destination.route) {
+                                SecondaryRoute.NET_WORTH -> NetWorthScreen(
+                                    userId = state.session?.id ?: 0L,
+                                    walletBalance = state.totalBalance,
+                                    onBack = popOverlay,
+                                )
+                                SecondaryRoute.NOTIFICATIONS -> NotificationsScreen(
+                                    state = state,
+                                    onBack = popOverlay,
+                                    onOpened = viewModel::markNotificationsAsRead,
+                                    onNotificationClick = { item ->
+                                        if (item.type == "budget") {
+                                            val month = item.month?.let { runCatching { java.time.YearMonth.parse(it) }.getOrNull() }
+                                                ?: java.time.YearMonth.now()
+                                            viewModel.markNotificationsAsRead()
+                                            viewModel.setBudgetMonth(month)
+                                            pushOverlay(AppOverlay.Sub(SecondaryRoute.BUDGETS))
+                                        }
+                                    },
+                                )
                                 SecondaryRoute.FAMILY, SecondaryRoute.REPORTS, SecondaryRoute.PAYMENTS ->
                                     com.example.wallet.ui.screens.planning.PlanningScreen(destination.route, state, popOverlay, viewModel::refreshAll)
                                 SecondaryRoute.BUDGETS -> BudgetsScreen(
@@ -457,7 +506,7 @@ private fun WalletAppRoot(
                         category.id
                     },
                     onCheckBudgetOverrun = viewModel::checkBudgetOverrun,
-                    onSave = { editingId, walletId, categoryId, eventId, amount, date, note ->
+                    onSave = { editingId, walletId, categoryId, eventId, amount, date, note, onComplete ->
                         viewModel.saveTransaction(
                             editingId = editingId,
                             walletId = walletId,
@@ -466,11 +515,8 @@ private fun WalletAppRoot(
                             amount = amount,
                             date = date,
                             note = note,
-                        ) {
-                            showTransactionSheet = false
-                            editingTransaction = null
-                            presetEventId = null
-                        }
+                            onComplete = onComplete,
+                        )
                     },
                     onDismiss = {
                         showTransactionSheet = false
@@ -544,6 +590,36 @@ private fun showSystemNotification(context: Context, event: ToastEvent) {
         .build()
 
     notificationManager.notify(walletNotificationIds.getAndIncrement(), notification)
+}
+
+private fun showBudgetAlertNotification(context: Context, item: NotificationItem) {
+    val manager = context.getSystemService(NotificationManager::class.java)
+    manager.createNotificationChannel(
+        NotificationChannel(
+            WALLET_NOTIFICATION_CHANNEL_ID,
+            "Thông báo ứng dụng",
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ),
+    )
+    val month = item.month ?: java.time.YearMonth.now().toString()
+    val openBudgets = Intent(context, MainActivity::class.java)
+        .putExtra("open_budget_month", month)
+        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    val pendingIntent = PendingIntent.getActivity(
+        context,
+        item.readKey.hashCode(),
+        openBudgets,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+    val notification = Notification.Builder(context, WALLET_NOTIFICATION_CHANNEL_ID)
+        .setSmallIcon(android.R.drawable.ic_dialog_alert)
+        .setContentTitle(item.title)
+        .setContentText(item.message)
+        .setStyle(Notification.BigTextStyle().bigText(item.message))
+        .setContentIntent(pendingIntent)
+        .setAutoCancel(true)
+        .build()
+    manager.notify(item.readKey.hashCode(), notification)
 }
 
 @Composable

@@ -38,6 +38,7 @@ class NotificationController extends BaseController
                 return $spent > $limit ? [
                     'id' => 'budget-'.$budget->id,
                     'type' => 'budget',
+                    'month' => $month,
                     'title' => 'Vượt ngân sách',
                     'message' => sprintf('%s đã vượt ngân sách %s đ.', $budget->category?->name ?? 'Danh mục', number_format($spent - $limit, 0, ',', '.')),
                 ] : null;
