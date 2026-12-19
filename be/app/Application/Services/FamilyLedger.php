@@ -34,8 +34,8 @@ class FamilyLedger
         $wallets = DB::table('wallets as w')->join('families as f', 'w.family_id', '=', 'f.id')
             ->whereIn('w.family_id', $memberships)
             ->get(['w.id', 'w.name', 'w.icon', 'w.wallet_type', 'w.amount', 'w.family_id', 'w.user_id', 'f.name as family_name']);
-        $net = self::activity()->whereIn('t.wallet_id', $wallets->pluck('id'))->groupBy('t.wallet_id')
-            ->selectRaw("t.wallet_id, SUM(CASE WHEN c.type = 'income' THEN t.amount ELSE -t.amount END) as net")
+        $net = DB::table('wallet_balance_summaries')->whereIn('wallet_id', $wallets->pluck('id'))
+            ->groupBy('wallet_id')->selectRaw('wallet_id, SUM(activity_net_amount) as net')
             ->pluck('net', 'wallet_id');
         foreach ($wallets as $wallet) {
             $wallet->amount = (float) $wallet->amount + (float) ($net[$wallet->id] ?? 0);

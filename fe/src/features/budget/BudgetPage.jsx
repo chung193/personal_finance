@@ -331,17 +331,15 @@ export default function BudgetPage() {
             <section className="grid gap-3 sm:grid-cols-3" aria-label="Tổng quan ngân sách">
                 <div className="app-panel p-4">
                     <p className="text-sm text-muted-foreground">{bi("Tổng ngân sách", "Total budget")}</p>
-                    <p className="mt-1 text-2xl font-semibold">{formatMoney(totals.total_budget)} đ</p>
+                    <p className="money-value mt-1 text-2xl">{formatMoney(totals.total_budget)} đ</p>
                 </div>
                 <div className="app-panel p-4">
                     <p className="text-sm text-muted-foreground">{bi("Đã chi trong các danh mục có ngân sách", "Spent in budgeted categories")}</p>
-                    <p className="mt-1 text-2xl font-semibold">{formatMoney(totals.total_spent)} đ</p>
+                    <p className="money-expense mt-1 text-2xl">{formatMoney(totals.total_spent)} đ</p>
                 </div>
                 <div className="app-panel p-4">
                     <p className="text-sm text-muted-foreground">{bi("Còn lại", "Remaining")}</p>
-                    <p className={`mt-1 text-2xl font-semibold ${
-                        totals.total_remaining < 0 ? "text-rose-700 dark:text-rose-300" : ""
-                    }`}
+                    <p className={`mt-1 text-2xl ${totals.total_remaining < 0 ? "money-expense" : "money-income"}`}
                     >
                         {formatMoney(totals.total_remaining)} đ
                     </p>
@@ -496,11 +494,11 @@ export default function BudgetPage() {
                                 <div className="grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm">
                                     <div>
                                         <p className="text-xs text-muted-foreground">Đã chi</p>
-                                        <p className="mt-1 font-medium tabular-nums">{formatMoney(item.spent)} đ</p>
+                                        <p className="money-expense mt-1">{formatMoney(item.spent)} đ</p>
                                     </div>
                                     <div>
                                         <p className="text-xs text-muted-foreground">Còn lại</p>
-                                        <p className={`mt-1 font-medium tabular-nums ${remaining < 0 ? "text-rose-700 dark:text-rose-300" : ""}`}>
+                                        <p className={`mt-1 ${remaining < 0 ? "money-expense" : "money-income"}`}>
                                             {formatMoney(remaining)} đ
                                         </p>
                                     </div>
@@ -562,10 +560,8 @@ export default function BudgetPage() {
                                                 className="h-9 w-40"
                                             />
                                         </td>
-                                        <td className="px-4 py-3">{formatMoney(item.spent)} đ</td>
-                                        <td className={`px-4 py-3 font-medium ${
-                                            remaining < 0 ? "text-rose-700 dark:text-rose-300" : ""
-                                        }`}
+                                        <td className="money-expense px-4 py-3">{formatMoney(item.spent)} đ</td>
+                                        <td className={`px-4 py-3 ${remaining < 0 ? "money-expense" : "money-income"}`}
                                         >
                                             {formatMoney(remaining)} đ
                                         </td>

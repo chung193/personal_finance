@@ -7,6 +7,7 @@ use App\Infrastructure\Persistence\Models\Budget;
 use App\Infrastructure\Persistence\Models\Event;
 use App\Infrastructure\Persistence\Models\User;
 use App\Infrastructure\Persistence\Scopes\AuthenticatedUserScope;
+use App\Application\Services\WalletBalanceLedger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -81,6 +82,9 @@ class UserController extends BaseController
         $this->ensureAdmin($request);
         $user = User::query()->where('type', UserType::USER->value)->findOrFail($id);
         DB::transaction(function () use ($user) {
+            $transactions = $user->transactions()->withoutGlobalScope(AuthenticatedUserScope::class)->get();
+            WalletBalanceLedger::lockWallets($transactions->pluck('wallet_id'));
+            WalletBalanceLedger::apply($transactions, -1);
             $user->transactions()->withoutGlobalScope(AuthenticatedUserScope::class)->delete();
             Budget::withoutGlobalScope(AuthenticatedUserScope::class)->where('user_id', $user->id)->delete();
             Event::withoutGlobalScope(AuthenticatedUserScope::class)->where('user_id', $user->id)->delete();

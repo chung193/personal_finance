@@ -92,8 +92,8 @@ function createLoanColumns(onStatusChange) {
                 const incoming = row.original.category?.type === "income"
                 return (
                     <strong className={incoming
-                        ? "text-emerald-700 dark:text-emerald-300"
-                        : "text-rose-700 dark:text-rose-300"}
+                        ? "money-income"
+                        : "money-expense"}
                     >
                         {incoming ? "+" : "-"}{formatMoney(getValue())}
                     </strong>
@@ -273,7 +273,7 @@ export default function LoanManagementPage() {
                 </div>
                 <div className="app-panel p-4">
                 <p className="text-sm text-muted-foreground">{bi("Tổng tiền chưa hoàn thành", "Total outstanding")}</p>
-                    <p className="mt-1 text-2xl font-semibold">{formatMoney(
+                    <p className="money-expense mt-1 text-2xl">{formatMoney(
                         pendingTransactions.reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0)
                     )}</p>
                 </div>

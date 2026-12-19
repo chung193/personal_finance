@@ -2,13 +2,16 @@
 import { createCalculationEngine } from "./calculationEngine";
 
 const TRIAL_PAY_RATE = 0.85;
+const HOLIDAY_PAY_MULTIPLIER = 4;
 
 export const salaryInputKeys = [
     "salary",
     "totalDay",
+    "standardHours",
     "normalDays",
     "trialDays",
     "holidayWorkPay",
+    "holidayHoursPerDay",
     "trialHolidayWorkDays",
     "annualLeave",
     "nightPay",
@@ -114,12 +117,13 @@ const formulas = [
         key: "holidayWorkSalary",
         dependencies: [
             "salary",
-            "totalDay",
+            "standardHours",
+            "holidayHoursPerDay",
             "holidayWorkPay",
             "trialHolidayWorkDays",
         ],
         calculate: (data) => {
-            if (data.totalDay <= 0) return 0;
+            if (data.standardHours <= 0) return 0;
 
             const trialHolidayWorkDays = Math.min(
                 Math.max(data.trialHolidayWorkDays, 0),
@@ -127,11 +131,12 @@ const formulas = [
             );
             const officialHolidayWorkDays =
                 Math.max(0, data.holidayWorkPay - trialHolidayWorkDays);
-            const dayRate = data.salary / data.totalDay;
+            const hourlyRate = data.salary / data.standardHours;
 
             return Math.round(
-                dayRate *
-                3 *
+                hourlyRate *
+                data.holidayHoursPerDay *
+                HOLIDAY_PAY_MULTIPLIER *
                 (
                     trialHolidayWorkDays * TRIAL_PAY_RATE +
                     officialHolidayWorkDays

@@ -709,7 +709,7 @@ export default function TransactionPage() {
                 <span className="text-sm text-muted-foreground">
                     Tổng tiền giao dịch phù hợp ({data.length} giao dịch)
                 </span>
-                <strong className="text-lg text-primary">
+                <strong className="money-value text-lg">
                     {formatMoney(totalAmount)} VNĐ
                 </strong>
             </div>

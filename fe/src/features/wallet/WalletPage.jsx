@@ -6,18 +6,11 @@ import { useEffect, useState } from "react"
 import { useGlobalContext } from "@/providers/globalContext"
 import WalletModal from './add-modal'
 import { RefreshCw, Trash2, Plus } from "lucide-react"
-import { getWalletBalanceSummaries } from "@/features/analytics/financeAnalytics"
 import { bi } from "@/lib/bilingual"
 
 async function getData() {
-    const [walletResponse, transactionResponse] = await Promise.all([
-        apiService.get("wallet/all"),
-        apiService.get("transaction/report"),
-    ])
-    const wallets = walletResponse.data.data ?? []
-    const transactions = transactionResponse.data.data.transactions ?? []
-
-    return getWalletBalanceSummaries(wallets, transactions)
+    const response = await apiService.get("wallet/balances")
+    return response.data.data ?? []
 }
 
 async function loadData({ setData, showLoading, hideLoading, showNotification }) {

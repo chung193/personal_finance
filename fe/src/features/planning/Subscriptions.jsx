@@ -60,7 +60,7 @@ export default function Subscriptions() {
             const url = "subscriptions/" + row.id
             const days = differenceInCalendarDays(parseISO(row.due), new Date())
             return <article key={row.id} className={panel}>
-                <div className="flex flex-wrap justify-between gap-2 font-semibold"><h2>{row.wallet_id && "Trả thẻ · "}{row.name}</h2>{Number(row.amount) > 0 && money(row.amount)}</div>
+                <div className="flex flex-wrap justify-between gap-2 font-semibold"><h2>{row.wallet_id && "Trả thẻ · "}{row.name}</h2>{Number(row.amount) > 0 && <span className="money-value">{money(row.amount)}</span>}</div>
                 <p className="text-sm">{cycles[row.months]} · Hạn {dateLabel(row.due)} · Nhắc trước {row.lead} ngày</p>
                 {days <= row.lead && <p className="font-medium text-destructive">{days < 0 ? "Quá hạn " + (-days) + " ngày" : days ? "Còn " + days + " ngày" : "Đến hạn hôm nay"}</p>}
                 {!edit && <div className="flex flex-wrap gap-2">

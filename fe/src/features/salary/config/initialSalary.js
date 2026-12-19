@@ -6,6 +6,9 @@ export const initialSalary = {
     // Tổng công tháng
     totalDay: 19,
 
+    // Giờ công chuẩn dùng làm mẫu số khi tính tiền làm ngày lễ
+    standardHours: 192,
+
     // Số ngày công thường, không bao gồm ngày lễ
     normalDays: 19,
 
@@ -14,6 +17,7 @@ export const initialSalary = {
 
     // Số công ngày lễ
     holidayWorkPay: 0,
+    holidayHoursPerDay: 12,
     trialHolidayWorkDays: 0,
 
     // Số ngày nghỉ có lương

@@ -49,16 +49,18 @@ class FamilyWallets
         // Settle other members' net activity once and keep each author's history
         // independent of the original wallet's future edits and deletion.
         $guestRows = DB::table('transactions')->where('wallet_id', $wallet->id)->where('user_id', '!=', $wallet->user_id)
-            ->lockForUpdate()->get(['id', 'user_id']);
+            ->lockForUpdate()->get(['id', 'user_id', 'wallet_id', 'category_id', 'amount', 'transaction_subtype', 'transfer_direction']);
         $net = FamilyLedger::activity()->where('t.wallet_id', $wallet->id)->where('t.user_id', '!=', $wallet->user_id)
             ->selectRaw("COALESCE(SUM(CASE WHEN c.type = 'income' THEN t.amount ELSE -t.amount END),0) as delta")
             ->first()->delta;
         foreach ($guestRows->groupBy('user_id') as $author => $rows) {
+            WalletBalanceLedger::apply($rows, -1);
             $archive = DB::table('wallets')->insertGetId([
                 'user_id' => $author, 'archived' => true, 'name' => $wallet->name, 'icon' => $wallet->icon,
                 'wallet_type' => 'cash', 'amount' => 0, 'include_in_total' => false, 'created_at' => now(), 'updated_at' => now(),
             ]);
             DB::table('transactions')->where('wallet_id', $wallet->id)->where('user_id', $author)->update(['wallet_id' => $archive]);
+            WalletBalanceLedger::apply($rows->map(fn ($row) => array_merge((array) $row, ['wallet_id' => $archive])));
         }
         DB::table('wallets')->where('id', $wallet->id)->increment('amount', $net, ['family_id' => null, 'updated_at' => now()]);
     }

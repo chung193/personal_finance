@@ -16,6 +16,12 @@ export const salaryFieldGroups = [
                 description: "Mẫu số theo kế hoạch; bao gồm cả ngày công thường, ngày lễ và ngày nghỉ.",
             },
             {
+                name: "standardHours",
+                label: "Giờ công chuẩn trong tháng",
+                type: "hours",
+                description: "Dùng làm mẫu số tính lương giờ; ví dụ 192 giờ/tháng.",
+            },
+            {
                 name: "normalDays",
                 label: "Ngày công hưởng lương bình thường (không phải ngày lễ)",
                 type: "days",
@@ -33,10 +39,16 @@ export const salaryFieldGroups = [
                 type: "days",
             },
             {
+                name: "holidayHoursPerDay",
+                label: "Số giờ làm trong mỗi ngày lễ/Tết",
+                type: "hours",
+                description: "Tiền làm lễ = lương tháng / giờ công chuẩn × số giờ làm mỗi ngày lễ × số ngày lễ × 400%.",
+            },
+            {
                 name: "trialHolidayWorkDays",
                 label: "Số ngày lễ/Tết đi làm trong thời gian thử việc",
                 type: "days",
-                description: "Các ngày này được tính 3 lần lương ngày, nhân thêm 85% nếu là ngày thử việc.",
+                description: "Phần ngày lễ làm trong thời gian thử việc được nhân thêm mức hưởng 85%.",
             },
             {
                 name: "holidayOffWorkPay",

@@ -1,6 +1,12 @@
 <?php
 
 return [
+
+    'telegram' => [
+        'token' => env('TELEGRAM_BOT_TOKEN'),
+        'username' => env('TELEGRAM_BOT_USERNAME'),
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
+    ],
     'fcm' => [
         'enabled' => env('FCM_ENABLED', false),
         'project_id' => env('FCM_PROJECT_ID'),

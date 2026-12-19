@@ -48,7 +48,7 @@ export default function SalaryPage() {
                         <WalletCards size={18} />
                         {bi("Thực lĩnh ước tính", "Estimated take-home pay")}
                     </div>
-                    <p className="mt-5 text-3xl font-bold tracking-tight tabular-nums">
+                    <p className="money-income mt-5 text-3xl tracking-tight">
                         {formatMoney(calculatedSalary.netSalary)} đ
                     </p>
                     <p className="mt-2 text-xs text-primary-foreground/80">
@@ -60,7 +60,7 @@ export default function SalaryPage() {
                     <p className="text-sm font-medium text-muted-foreground">
                         {bi("Tổng lương & phụ cấp", "Salary and allowances")}
                     </p>
-                    <p className="mt-5 text-2xl font-bold tracking-tight text-foreground tabular-nums">
+                    <p className="money-value mt-5 text-2xl tracking-tight">
                         {formatMoney(calculatedSalary.totalMonthMoney)} đ
                     </p>
                     <p className="mt-2 text-xs text-muted-foreground">
@@ -72,7 +72,7 @@ export default function SalaryPage() {
                     <p className="text-sm font-medium text-muted-foreground">
                         {bi("Thuế & bảo hiểm", "Tax and insurance")}
                     </p>
-                    <p className="mt-5 text-2xl font-bold tracking-tight text-foreground tabular-nums">
+                    <p className="money-expense mt-5 text-2xl tracking-tight">
                         {formatMoney(calculatedSalary.totalTaxMoney)} đ
                     </p>
                     <p className="mt-2 text-xs text-muted-foreground">
@@ -120,7 +120,7 @@ export default function SalaryPage() {
                         calculatedSalary={calculatedSalary}
                     />
                     <p className="mt-4 text-xs leading-5 text-muted-foreground">
-                        Ngày lễ đi làm tính tổng 3 lần lương ngày; ngày lễ nghỉ hưởng lương tính 1 lần. Ngày phép/nghỉ việc riêng cần được tính trong ngày công thường nếu có hưởng lương.
+                        Ngày lễ đi làm tính theo lương giờ × số giờ làm mỗi ngày lễ × số ngày lễ × 400%; ngày lễ nghỉ hưởng lương tính 1 lần. Ngày phép/nghỉ việc riêng cần được tính trong ngày công thường nếu có hưởng lương.
                     </p>
                     <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-800 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
                         Kết quả là ước tính: thuế hiện đang tính cố định 5%, chưa áp dụng mức riêng cho thử việc hoặc biểu thuế lũy tiến. Vui lòng đối chiếu bảng lương thực tế.

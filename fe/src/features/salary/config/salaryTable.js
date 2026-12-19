@@ -14,6 +14,7 @@ export const salaryTableSections = [
                 ],
             },
             { id: "2", label: "Tổng ngày công chuẩn", field: "totalDay" },
+            { id: "2a", label: "Giờ công chuẩn tháng", field: "standardHours" },
             {
                 id: "3",
                 label: "Ngày đi làm lễ/Tết",
@@ -22,6 +23,7 @@ export const salaryTableSections = [
                     { label: "Thử việc", field: "trialHolidayWorkDays" },
                 ],
             },
+            { id: "3a", label: "Giờ làm trong mỗi ngày lễ", field: "holidayHoursPerDay" },
             {
                 id: "4",
                 label: "Ngày nghỉ lễ/Tết hưởng lương",
@@ -42,7 +44,7 @@ export const salaryTableSections = [
         rows: [
             { id: "8", label: "Lương chính thức", field: "normalSalary" },
             { id: "9", label: "Lương ngày thường thử việc (85%)", field: "probationSalary" },
-            { id: "10", label: "Đi làm lễ/Tết (tổng 3 lần lương)", field: "holidayWorkSalary" },
+            { id: "10", label: "Đi làm lễ/Tết (400% lương giờ)", field: "holidayWorkSalary" },
             { id: "11", label: "Nghỉ lễ/Tết hưởng lương", field: "holidayOffSalary" },
             { id: "12", label: "Hỗ trợ ăn ca", field: "mealMoney" },
             { id: "13", label: "Hỗ trợ gửi xe", field: "parkingMoney" },

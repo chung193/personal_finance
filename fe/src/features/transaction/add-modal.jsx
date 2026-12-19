@@ -1,11 +1,11 @@
 import { quickExpense } from "./quickExpense"
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { format } from "date-fns"
 import { vi } from "date-fns/locale"
-import { CalendarIcon, Check, CornerDownRight, LoaderCircle, Search, Tag, Wallet } from "lucide-react"
+import { CalendarIcon, Check, CornerDownRight, LoaderCircle, Search, Tag, Wallet, Mic, MicOff, ScanLine, ImagePlus } from "lucide-react"
 import { DynamicIcon, iconNames } from "lucide-react/dynamic"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -33,8 +33,57 @@ import {
 import { getStoredAuthUser } from "@/utils/auth"
 import { getWalletIconUrl } from "@/utils/walletIcons"
 import { formatMoney } from "@/utils/common"
+import { createWorker } from "tesseract.js"
 
 const noEventValue = "__no_event__"
+
+const spokenDigits = { khong: 0, mot: 1, hai: 2, ba: 3, bon: 4, tu: 4, nam: 5, lam: 5, nham: 5, sau: 6, bay: 7, tam: 8, chin: 9 }
+
+function spokenNumber(tokens) {
+    let total = 0
+    let current = 0
+    for (const token of tokens) {
+        if (token in spokenDigits) current = spokenDigits[token]
+        else if (/^\d+(?:[.,]\d+)?$/.test(token)) current = Number(token.replace(",", "."))
+        else if (token === "tram") { total += (current || 1) * 100; current = 0 }
+        else if (token === "muoi") { total += current ? current * 10 : 10; current = 0 }
+        else if (["le", "linh"].includes(token)) continue
+        else return null
+    }
+    return total + current
+}
+
+function normalizeVoiceEntry(value) {
+    const clean = value.toLowerCase().trim().replace(/^(?:(?:mình|tôi)\s+)?(?:đã\s+)?(?:chi|thu)\s+/u, "")
+    const originalTokens = clean.split(/\s+/)
+    const tokens = originalTokens.map((token) => token.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))
+    const end = tokens.findIndex((token) => ["trieu", "tr", "nghin", "ngan", "k", "dong", "vnd"].includes(token))
+    if (end < 0) return clean
+    let amount = 0
+    let group = []
+    for (const token of tokens.slice(0, end + 1)) {
+        if (["trieu", "tr"].includes(token)) {
+            const value = spokenNumber(group)
+            if (value == null) return text
+            amount += value * 1000000
+            group = []
+        } else if (["nghin", "ngan", "k"].includes(token)) {
+            const value = spokenNumber(group)
+            if (value == null) return text
+            amount += value * 1000
+            group = []
+        } else if (["dong", "vnd"].includes(token)) {
+            const value = spokenNumber(group)
+            if (value == null) return text
+            amount += value
+            group = []
+        } else {
+            group.push(token)
+        }
+    }
+    if (group.length) amount += spokenNumber(group) || 0
+    return amount > 0 ? `${Math.round(amount)} ${originalTokens.slice(end + 1).join(" ")}`.trim() : clean
+}
 
 function WalletIcon({ wallet }) {
     const iconSrc = getWalletIconUrl(wallet?.icon)
@@ -93,6 +142,12 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
     const [quickError, setQuickError] = useState("")
     const [creating, setCreating] = useState(false)
     const [amountVersion, setAmountVersion] = useState(0)
+    const [listening, setListening] = useState(false)
+    const [scanningReceipt, setScanningReceipt] = useState(false)
+    const [ocrProgress, setOcrProgress] = useState(0)
+    const [receiptText, setReceiptText] = useState("")
+    const voiceRef = useRef(null)
+    const receiptInputRef = useRef(null)
     const parsed = quickExpense(quick, categories)
     const orderedCategories = useMemo(() => orderCategoriesAsTree(categories), [categories])
     const filteredCategories = useMemo(() => {
@@ -108,6 +163,70 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
             : orderedCategories
     }, [categorySearch, orderedCategories])
     const availableEvents = useMemo(() => events.filter((event) => !event.is_completed), [events])
+
+    useEffect(() => () => voiceRef.current?.stop(), [])
+
+    function startVoiceInput() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+        if (!SpeechRecognition) {
+            setQuickError("Trình duyệt chưa hỗ trợ nhập giọng nói. Anh có thể dùng Chrome hoặc Edge bản mới.")
+            return
+        }
+        setQuickError("")
+        const recognition = new SpeechRecognition()
+        recognition.lang = "vi-VN"
+        recognition.interimResults = false
+        recognition.maxAlternatives = 1
+        recognition.onresult = (event) => {
+            const transcript = event.results?.[0]?.[0]?.transcript?.trim()
+            if (transcript) setQuick((current) => current ? `${current} ${normalizeVoiceEntry(transcript)}` : normalizeVoiceEntry(transcript))
+        }
+        recognition.onerror = () => setQuickError("Không nhận được giọng nói. Kiểm tra quyền micro rồi thử lại.")
+        recognition.onend = () => setListening(false)
+        voiceRef.current = recognition
+        setListening(true)
+        recognition.start()
+    }
+
+    async function scanReceipt(file) {
+        if (!file) return
+        if (!file.type.startsWith("image/")) {
+            setQuickError("Vui lòng chọn ảnh hóa đơn.")
+            return
+        }
+        if (file.size > 10 * 1024 * 1024) {
+            setQuickError("Ảnh hóa đơn cần nhỏ hơn 10 MB.")
+            return
+        }
+        setScanningReceipt(true)
+        setOcrProgress(0)
+        setQuickError("")
+        setReceiptText("")
+        let worker
+        try {
+            worker = await createWorker("vie+eng", undefined, {
+                logger: (progress) => {
+                    if (progress.status === "recognizing text") setOcrProgress(Math.round((progress.progress || 0) * 100))
+                },
+            })
+            const { data } = await worker.recognize(file)
+            const text = data.text.trim()
+            if (!text) throw new Error("Không đọc được chữ trong ảnh. Thử ảnh rõ và đủ sáng hơn.")
+            setReceiptText(text)
+            const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+            const totalLine = [...lines].reverse().find((line) => /(t[oổ]ng|c[oộ]ng|thanh to[aá]n|ph[aả]i tr[aả]|total|amount due|grand total)/i.test(line))
+            const amountSource = totalLine || lines[lines.length - 1] || ""
+            const numbers = [...amountSource.matchAll(/\d[\d.,\s]{1,15}/g)].map(([value]) => Number(value.replace(/\D/g, "")))
+                .filter((value) => Number.isSafeInteger(value) && value > 0 && value <= 999999999999)
+            if (numbers.length) setQuick(`${numbers[numbers.length - 1]} hóa đơn`)
+            else setQuick(text.replace(/\s+/g, " ").slice(0, 255))
+        } catch (scanError) {
+            setQuickError(scanError.message || "Không quét được ảnh hóa đơn. Vui lòng thử lại.")
+        } finally {
+            await worker?.terminate()
+            setScanningReceipt(false)
+        }
+    }
 
     const isEditing = Boolean(transaction?.id)
     const { closeModal, setModalLoading, showConfirm, showNotification } = useGlobalContext()
@@ -340,11 +459,18 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
                 {sharedError && <p role="alert">Chưa tải được ví chung. Mở lại mẫu để thử lại.</p>}
                 {!isEditing && <div className="space-y-2 rounded-xl bg-muted/60 p-3">
                     <FieldLabel htmlFor="quick-expense">Nhập nhanh khoản chi hôm nay</FieldLabel>
-                    <Input id="quick-expense" placeholder="50k cafe" value={quick} maxLength={255}
+                    <div className="flex gap-2">
+                    <Input id="quick-expense" placeholder="50k cafe hoặc đọc nội dung giao dịch" value={quick} maxLength={255}
                         disabled={creating} onChange={e => { setQuick(e.target.value); setQuickError("") }}
                         onKeyDown={e => {
                             if (e.key === "Enter") { e.preventDefault(); applyQuick() }
                         }} />
+                    <Button type="button" variant={listening ? "destructive" : "outline"} size="icon" aria-label={listening ? "Dừng nhập giọng nói" : "Nhập bằng giọng nói"} title={listening ? "Dừng ghi âm" : "Nhập bằng giọng nói"} onClick={() => listening ? voiceRef.current?.stop() : startVoiceInput()}>{listening ? <MicOff /> : <Mic />}</Button>
+                    <Button type="button" variant="outline" size="icon" aria-label="Quét ảnh hóa đơn" title="Quét ảnh hóa đơn" disabled={scanningReceipt} onClick={() => receiptInputRef.current?.click()}>{scanningReceipt ? <LoaderCircle className="animate-spin" /> : <ImagePlus />}</Button>
+                    <input ref={receiptInputRef} type="file" accept="image/*" capture="environment" className="sr-only" onChange={event => { void scanReceipt(event.target.files?.[0]); event.target.value = "" }} />
+                    </div>
+                    {scanningReceipt && <p className="text-xs text-muted-foreground" role="status"><ScanLine className="mr-1 inline size-3" />Đang nhận dạng hóa đơn… {ocrProgress}%</p>}
+                    {receiptText && <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">Nội dung nhận dạng từ ảnh</summary><pre className="mt-1 whitespace-pre-wrap font-sans">{receiptText}</pre></details>}
                     {quick && <p className="text-sm" aria-live="polite">{parsed
                         ? parsed.amount.toLocaleString("vi-VN") + " đ · " + (parsed.category?.name || "Chưa chọn danh mục")
                         : "Nhập số tiền và nội dung, ví dụ 50k cafe."}</p>}

@@ -5,6 +5,7 @@ import { salaryFieldGroups } from "../config/salaryFields";
 const fieldSuffixes = {
     currency: "đ",
     days: "ngày",
+    hours: "giờ",
     count: "người",
     percentage: "%",
 };

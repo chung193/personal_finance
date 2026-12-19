@@ -9,6 +9,7 @@ import { getWalletIconUrl } from "@/utils/walletIcons"
 import { bi } from "@/lib/bilingual"
 import {
     getCurrentMonth,
+    getMonthRange,
     getTransactionType,
     isTransactionInMonth,
 } from "@/features/analytics/financeAnalytics"
@@ -17,7 +18,6 @@ function getCardTransactionSummary(wallet, transactions, month) {
     const cardTransactions = transactions.filter(
         (transaction) => String(transaction.wallet?.id ?? transaction.wallet_id) === String(wallet.id)
     )
-    let outstanding = 0
     let monthlyExpense = 0
     let monthlyIncome = 0
     let monthlyPayments = 0
@@ -29,26 +29,21 @@ function getCardTransactionSummary(wallet, transactions, month) {
         const isCurrentMonth = isTransactionInMonth(transaction, month)
         if (transaction.transaction_subtype === "transfer") {
             if (transaction.transfer_direction === "in") {
-                outstanding -= amount
                 if (isCurrentMonth) monthlyPayments += amount
-            } else if (transaction.transfer_direction === "out") {
-                outstanding += amount
             }
             return
         }
 
         const type = getTransactionType(transaction)
         if (type === "expense") {
-            outstanding += amount
             if (isCurrentMonth) monthlyExpense += amount
         } else if (type === "income") {
-            outstanding -= amount
             if (isCurrentMonth) monthlyIncome += amount
         }
     })
 
     const creditLimit = wallet.credit_limit == null ? null : Number(wallet.credit_limit)
-    const used = Math.max(0, outstanding)
+    const used = Math.max(0, Number(wallet.credit_used_amount) || 0)
 
     return {
         cardTransactions,
@@ -73,7 +68,7 @@ function Metric({ label, value, tone }) {
     return (
         <div className="rounded-lg bg-muted/50 p-3">
             <p className="text-xs text-muted-foreground">{label}</p>
-            <p className={`mt-1 text-sm font-semibold tabular-nums ${tone ?? ""}`}>{value}</p>
+            <p className={`mt-1 text-sm font-extrabold tabular-nums ${tone ?? "money-value"}`}>{value}</p>
         </div>
     )
 }
@@ -105,7 +100,7 @@ function CardOverview({ wallet, summary }) {
                     <div className="flex flex-wrap justify-between gap-2 text-sm">
                         <span>
                             Dư nợ ước tính{" "}
-                            <strong className={isOverLimit ? "text-rose-600" : ""}>
+                            <strong className={isOverLimit ? "money-expense" : "money-value"}>
                                 {formatMoney(summary.used)} đ
                             </strong>
                         </span>
@@ -115,6 +110,7 @@ function CardOverview({ wallet, summary }) {
                         className="h-2 overflow-hidden rounded-full bg-muted"
                         role="progressbar"
                         aria-label={`Mức sử dụng hạn mức ${wallet.name}`}
+                        title={`${wallet.name}: dư nợ ${formatMoney(summary.used)} đ / hạn mức ${formatMoney(summary.creditLimit)} đ (${percent.toFixed(0)}%)`}
                         aria-valuenow={Math.min(100, Math.round(percent))}
                         aria-valuemin={0}
                         aria-valuemax={100}
@@ -124,7 +120,7 @@ function CardOverview({ wallet, summary }) {
                             style={{ width: `${Math.min(100, percent)}%` }}
                         />
                     </div>
-                    <p className={`text-xs ${isOverLimit ? "font-medium text-rose-600" : "text-muted-foreground"}`}>
+                    <p className={`text-xs ${isOverLimit ? "money-expense" : "money-value"}`}>
                         {isOverLimit
                             ? `Vượt ${formatMoney(Math.abs(summary.available))} đ`
                             : `Còn ${formatMoney(summary.available)} đ`}
@@ -206,9 +202,7 @@ function CardTransactions({ transactions, wallets }) {
                                             {formatTransactionDate(transaction.date)} · {transaction.wallet?.name ?? walletNames.get(String(transaction.wallet_id))}
                                         </p>
                                     </div>
-                                    <strong className={`shrink-0 text-right text-sm tabular-nums ${
-                                        isDebit ? "text-rose-700 dark:text-rose-300" : "text-emerald-700 dark:text-emerald-300"
-                                    }`}>
+                                    <strong className={`shrink-0 text-right text-sm ${isDebit ? "money-expense" : "money-income"}`}>
                                         {isDebit ? "−" : "+"}{formatMoney(Number(transaction.amount) || 0)} đ
                                     </strong>
                                 </div>
@@ -241,9 +235,7 @@ function CardTransactions({ transactions, wallets }) {
                                         <td className="max-w-64 truncate px-3 py-3 text-muted-foreground" title={transaction.note}>
                                             {transaction.note || "Không có ghi chú"}
                                         </td>
-                                        <td className={`whitespace-nowrap px-3 py-3 text-right font-medium tabular-nums ${
-                                            isDebit ? "text-rose-700 dark:text-rose-300" : "text-emerald-700 dark:text-emerald-300"
-                                        }`}>
+                                        <td className={`whitespace-nowrap px-3 py-3 text-right ${isDebit ? "money-expense" : "money-income"}`}>
                                             {isDebit ? "−" : "+"}{formatMoney(Number(transaction.amount) || 0)} đ
                                         </td>
                                     </tr>
@@ -269,10 +261,11 @@ export default function CreditCardPage() {
 
     useEffect(() => {
         let isActive = true
+        const { fromDate, toDate } = getMonthRange(month)
 
         Promise.all([
-            apiService.get("wallet/all"),
-            apiService.get("transaction/report"),
+            apiService.get("wallet/balances"),
+            apiService.get("transaction/report", { from_date: fromDate, to_date: toDate }),
         ])
             .then(([walletResponse, transactionResponse]) => {
                 if (!isActive) return
@@ -291,7 +284,7 @@ export default function CreditCardPage() {
         return () => {
             isActive = false
         }
-    }, [reloadToken])
+    }, [month, reloadToken])
 
     const cards = useMemo(() => wallets
         .filter((wallet) => wallet.wallet_type === "credit_card")

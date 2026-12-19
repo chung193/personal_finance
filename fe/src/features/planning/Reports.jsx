@@ -66,7 +66,7 @@ export default function Reports() {
                     <thead><tr><th className="text-left">Tháng</th><th>Thu</th><th>Chi</th><th>Còn lại</th></tr></thead>
                     <tbody>{rows.map(r => <tr className="border-t" key={r.month}>
                         <td className="py-3 text-left">{r.month.slice(-2)}</td>
-                        {[r.income, r.expense, r.income-r.expense].map((v,i) => <td key={i} className="pl-5">{money(v)}</td>)}
+                    {[r.income, r.expense, r.income-r.expense].map((v,i) => <td key={i} className={"pl-5 " + (i === 0 ? "money-income" : i === 1 || v < 0 ? "money-expense" : "money-value")}>{money(v)}</td>)}
                     </tr>)}</tbody>
                 </table>
             </div>
