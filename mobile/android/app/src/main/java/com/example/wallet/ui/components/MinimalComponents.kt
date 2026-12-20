@@ -88,7 +88,6 @@ import com.example.wallet.core.formatMoney
 import com.example.wallet.core.toDisplayLabel
 import com.example.wallet.data.analytics.BreakdownEntry
 import com.example.wallet.data.analytics.WeeklyFlowPoint
-import com.example.wallet.ui.theme.ChartPalette
 import com.example.wallet.ui.theme.WalletThemeTokens
 import java.time.YearMonth
 import kotlin.math.max
@@ -518,8 +517,9 @@ fun DonutBreakdownCard(
     modifier: Modifier = Modifier,
 ) {
     val safeTotal = max(0.0, total)
+    val chartColors = WalletThemeTokens.colors.chartColors
     val topSegments = entries.filter { it.amount > 0.0 }.take(5).mapIndexed { index, entry ->
-        Triple(entry.name, entry.amount, ChartPalette[index % ChartPalette.size])
+        Triple(entry.name, entry.amount, chartColors[index % chartColors.size])
     }.toMutableList()
 
     val shownTotal = topSegments.sumOf { it.second }

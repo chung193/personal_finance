@@ -6,7 +6,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-val Typography = Typography(
+private val BaseTypography = Typography(
     displaySmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
@@ -78,3 +78,35 @@ val Typography = Typography(
         lineHeight = 14.sp,
     ),
 )
+
+/** The base type scale used by previews and by the default 16px text size. */
+val Typography = BaseTypography
+
+/**
+ * Applies the appearance text-size preference (14-20px) to every Material style,
+ * matching the web app where the root font size drives all rem-based text.
+ */
+fun walletTypography(preferredFontSize: Int): Typography {
+    val scale = preferredFontSize.coerceIn(14, 20) / 16f
+    fun TextStyle.scaled(): TextStyle = copy(
+        fontSize = this.fontSize * scale,
+        lineHeight = this.lineHeight * scale,
+    )
+    return Typography(
+        displayLarge = BaseTypography.displayLarge.scaled(),
+        displayMedium = BaseTypography.displayMedium.scaled(),
+        displaySmall = BaseTypography.displaySmall.scaled(),
+        headlineLarge = BaseTypography.headlineLarge.scaled(),
+        headlineMedium = BaseTypography.headlineMedium.scaled(),
+        headlineSmall = BaseTypography.headlineSmall.scaled(),
+        titleLarge = BaseTypography.titleLarge.scaled(),
+        titleMedium = BaseTypography.titleMedium.scaled(),
+        titleSmall = BaseTypography.titleSmall.scaled(),
+        bodyLarge = BaseTypography.bodyLarge.scaled(),
+        bodyMedium = BaseTypography.bodyMedium.scaled(),
+        bodySmall = BaseTypography.bodySmall.scaled(),
+        labelLarge = BaseTypography.labelLarge.scaled(),
+        labelMedium = BaseTypography.labelMedium.scaled(),
+        labelSmall = BaseTypography.labelSmall.scaled(),
+    )
+}

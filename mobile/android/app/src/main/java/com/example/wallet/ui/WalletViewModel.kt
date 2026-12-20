@@ -12,8 +12,11 @@ import com.example.wallet.core.toMonthString
 import com.example.wallet.data.analytics.CreditCardSummary
 import com.example.wallet.data.analytics.DashboardAnalytics
 import com.example.wallet.data.analytics.FinanceAnalytics
+import com.example.wallet.data.local.AppearanceSettings
+import com.example.wallet.data.local.AppearanceStore
 import com.example.wallet.data.local.SessionStore
 import com.example.wallet.data.model.AdminUser
+import com.example.wallet.data.model.WalletBalance
 import com.example.wallet.data.model.Category
 import com.example.wallet.data.model.CategoryNode
 import com.example.wallet.data.model.Event
@@ -24,6 +27,8 @@ import com.example.wallet.data.model.SalaryResult
 import com.example.wallet.data.model.SplitEvent
 import com.example.wallet.data.model.SplitExpense
 import com.example.wallet.data.model.SplitMember
+import com.example.wallet.data.model.TelegramLink
+import com.example.wallet.data.model.TelegramSettings
 import com.example.wallet.data.model.ThemePreference
 import com.example.wallet.data.model.Transaction
 import com.example.wallet.data.model.TransactionFilters
@@ -64,6 +69,7 @@ data class BudgetDraftItem(
 data class WalletUiState(
     val session: UserSession? = null,
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
+    val appearance: AppearanceSettings = AppearanceSettings(),
     val authBusy: Boolean = false,
     val authError: String? = null,
     val authNotice: String? = null,
@@ -72,6 +78,8 @@ data class WalletUiState(
     val wallets: List<Wallet> = emptyList(),
     val allTransactions: List<Transaction> = emptyList(),
     val walletSummaries: List<WalletSummary> = emptyList(),
+    val walletBalances: List<WalletBalance> = emptyList(),
+    val walletBalancesLoaded: Boolean = false,
     val categories: List<Category> = emptyList(),
     val categoryTree: List<CategoryNode> = emptyList(),
     val events: List<Event> = emptyList(),
@@ -113,6 +121,12 @@ data class WalletUiState(
     val adminUsers: List<AdminUser> = emptyList(),
     val adminUsersLoading: Boolean = false,
 
+    // Telegram integration
+    val telegram: TelegramSettings = TelegramSettings(),
+    val telegramLink: TelegramLink? = null,
+    val telegramBusy: Boolean = false,
+    val telegramMessage: String? = null,
+
     // Local utilities
     val splitEvents: List<SplitEvent> = emptyList(),
     val salaryInput: SalaryInput = SalaryInput(),
@@ -123,6 +137,10 @@ data class WalletUiState(
 ) {
     val totalBalance: Double
         get() = walletSummaries.filter { it.wallet.includeInTotal }.sumOf { it.currentBalance }
+
+    /** Server-computed wallet balance shown on the dashboard; null until loaded. */
+    val currentWalletBalance: Double?
+        get() = if (walletBalancesLoaded) walletBalances.sumOf { it.currentBalance } else null
 
     val creditCardSummaries: List<CreditCardSummary>
         get() = FinanceAnalytics.buildCreditCardSummaries(
@@ -145,12 +163,14 @@ private fun defaultMonthFilters(ym: YearMonth): TransactionFilters {
 
 class WalletViewModel(application: Application) : AndroidViewModel(application) {
     private val store = SessionStore(application.applicationContext)
+    private val appearanceStore = AppearanceStore(application.applicationContext)
 
     private val initialSession = store.loadSession()
     private val _state = MutableStateFlow(
         WalletUiState(
             session = initialSession,
             themePreference = store.loadThemePreference(),
+            appearance = appearanceStore.load(),
             splitEvents = store.loadSplitEvents(),
             seenNotificationKeys = initialSession
                 ?.let { store.loadSeenNotificationKeys(it.id) }
@@ -231,6 +251,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             WalletUiState(
                 session = null,
                 themePreference = it.themePreference,
+                appearance = it.appearance,
                 splitEvents = it.splitEvents,
                 salaryInput = it.salaryInput,
                 salaryResult = it.salaryResult,
@@ -241,6 +262,19 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     fun setThemePreference(preference: ThemePreference) {
         store.saveThemePreference(preference)
         _state.update { it.copy(themePreference = preference) }
+    }
+
+    fun updateAppearance(transform: (AppearanceSettings) -> AppearanceSettings) {
+        val next = transform(_state.value.appearance)
+        appearanceStore.save(next)
+        _state.update { it.copy(appearance = next) }
+    }
+
+    /** Restores the web app defaults, including the quick-add button. */
+    fun resetAppearance() {
+        val defaults = AppearanceSettings()
+        appearanceStore.save(defaults)
+        _state.update { it.copy(appearance = defaults) }
     }
 
     // ---- Refreshing ----
@@ -290,12 +324,14 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         val categoriesDef = async { ApiClient.getAllCategories(token) }
         val eventsDef = async { ApiClient.getAllEvents(token) }
         val notifDef = async { runCatching { ApiClient.getNotifications(token) }.getOrDefault(emptyList()) }
+        val balancesDef = async { runCatching { ApiClient.getWalletBalances(token) }.getOrNull() }
 
         val wallets = walletsDef.await()
         val allTx = allTxDef.await()
         val categories = categoriesDef.await()
         val events = eventsDef.await()
         val notifs = notifDef.await()
+        val balances = balancesDef.await()
 
         val walletSummaries = FinanceAnalytics.getWalletBalanceSummaries(wallets, allTx)
         val tree = FinanceAnalytics.orderCategoriesAsTree(categories)
@@ -305,6 +341,8 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                 wallets = wallets,
                 allTransactions = allTx,
                 walletSummaries = walletSummaries,
+                walletBalances = balances.orEmpty(),
+                walletBalancesLoaded = balances != null,
                 categories = categories,
                 categoryTree = tree,
                 events = events,
@@ -912,6 +950,118 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     // ---- Settings & Admin ----
+
+    fun loadTelegramSettings() {
+        refreshTelegramSettings(polling = false)
+    }
+
+    fun pollTelegramSettings() {
+        refreshTelegramSettings(polling = true)
+    }
+
+    private fun refreshTelegramSettings(polling: Boolean) {
+        val token = _state.value.session?.token ?: return
+        viewModelScope.launch {
+            if (!polling) _state.update { it.copy(telegramMessage = null) }
+            try {
+                val settings = ApiClient.getTelegramSettings(token)
+                _state.update { current ->
+                    if (polling && !settings.connected) current
+                    else current.copy(
+                        telegram = settings,
+                        telegramLink = if (settings.connected) null else current.telegramLink,
+                        telegramMessage = if (polling && settings.connected) "Telegram đã kết nối thành công." else current.telegramMessage,
+                    )
+                }
+            } catch (e: Exception) {
+                if (!polling) handleApiError(e, "Không tải được trạng thái Telegram.") {
+                    _state.update { current -> current.copy(telegramMessage = it) }
+                }
+            }
+        }
+    }
+
+    fun updateTelegram(transform: (TelegramSettings) -> TelegramSettings) {
+        _state.update { it.copy(telegram = transform(it.telegram)) }
+    }
+
+    fun clearTelegramMessage() {
+        _state.update { it.copy(telegramMessage = null) }
+    }
+
+    fun saveTelegramSettings() {
+        val token = _state.value.session?.token ?: return
+        val current = _state.value.telegram
+        val walletId = current.walletId
+        val expenseCategoryId = current.expenseCategoryId
+        val incomeCategoryId = current.incomeCategoryId
+        if (walletId == null || expenseCategoryId == null || incomeCategoryId == null) {
+            _state.update { it.copy(telegramMessage = "Hãy chọn ví và danh mục thu, chi mặc định.") }
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(telegramBusy = true, telegramMessage = null) }
+            try {
+                ApiClient.saveTelegramSettings(token, walletId, expenseCategoryId, incomeCategoryId)
+                _state.update { it.copy(telegramMessage = "Đã lưu thiết lập Telegram.") }
+            } catch (e: Exception) {
+                handleApiError(e, "Không lưu được thiết lập Telegram.") {
+                    _state.update { current -> current.copy(telegramMessage = it) }
+                }
+            } finally {
+                _state.update { it.copy(telegramBusy = false) }
+            }
+        }
+    }
+
+    fun createTelegramLink() {
+        val token = _state.value.session?.token ?: return
+        val current = _state.value.telegram
+        val walletId = current.walletId
+        val expenseCategoryId = current.expenseCategoryId
+        val incomeCategoryId = current.incomeCategoryId
+        if (walletId == null || expenseCategoryId == null || incomeCategoryId == null) {
+            _state.update { it.copy(telegramMessage = "Hãy lưu ví và danh mục mặc định trước khi kết nối.") }
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(telegramBusy = true, telegramMessage = null) }
+            try {
+                ApiClient.saveTelegramSettings(token, walletId, expenseCategoryId, incomeCategoryId)
+                val link = ApiClient.createTelegramLink(token)
+                _state.update { it.copy(telegramLink = link) }
+            } catch (e: Exception) {
+                handleApiError(e, "Không tạo được liên kết Telegram.") {
+                    _state.update { current -> current.copy(telegramMessage = it) }
+                }
+            } finally {
+                _state.update { it.copy(telegramBusy = false) }
+            }
+        }
+    }
+
+    fun disconnectTelegram() {
+        val token = _state.value.session?.token ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(telegramBusy = true, telegramMessage = null) }
+            try {
+                ApiClient.disconnectTelegram(token)
+                _state.update {
+                    it.copy(
+                        telegram = it.telegram.copy(connected = false),
+                        telegramLink = null,
+                        telegramMessage = "Đã ngắt kết nối Telegram.",
+                    )
+                }
+            } catch (e: Exception) {
+                handleApiError(e, "Không ngắt được kết nối Telegram.") {
+                    _state.update { current -> current.copy(telegramMessage = it) }
+                }
+            } finally {
+                _state.update { it.copy(telegramBusy = false) }
+            }
+        }
+    }
 
     fun resetAllFinancialData(onComplete: () -> Unit) {
         val token = _state.value.session?.token ?: return

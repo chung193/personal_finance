@@ -1,8 +1,17 @@
 package com.example.wallet.ui.screens.settings
 
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,39 +31,233 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.ManageAccounts
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.wallet.data.local.AppearanceSettings
+import com.example.wallet.data.local.AppearanceStore
+import com.example.wallet.data.local.parseHexColor
+import com.example.wallet.data.model.TelegramSettings
 import com.example.wallet.data.model.ThemePreference
 import com.example.wallet.ui.WalletUiState
 import com.example.wallet.ui.components.ConfirmActionDialog
 import com.example.wallet.ui.components.MinimalCard
 import com.example.wallet.ui.components.MinimalTopBar
 import com.example.wallet.ui.theme.WalletThemeTokens
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+
+private fun normalizeHex(value: String): String? {
+    val hex = value.trim().removePrefix("#")
+    if (hex.length != 6) return null
+    return hex.toLongOrNull(16)?.let { "#${it.toString(16).uppercase().padStart(6, '0')}" }
+}
+
+@Composable
+private fun ColorControl(
+    label: String,
+    value: String,
+    onColorChange: (String) -> Unit,
+) {
+    var text by remember(value) { mutableStateOf(value) }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { input ->
+            text = input
+            normalizeHex(input)?.let { normalized ->
+                text = normalized
+                onColorChange(normalized)
+            }
+        },
+        label = { Text(label) },
+        singleLine = true,
+        leadingIcon = {
+            Box(
+                Modifier
+                    .size(18.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(parseHexColor(text, Color.Gray)),
+            )
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun AppearanceImage(
+    path: String,
+    contentDescription: String,
+    modifier: Modifier,
+) {
+    val bitmap = remember(path) {
+        if (path.isBlank()) null else runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()
+    }
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Fit,
+            modifier = modifier,
+        )
+    } else {
+        Text(
+            "Ảnh mặc định",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun IdSelector(
+    label: String,
+    selectedId: Long?,
+    options: List<Pair<Long, String>>,
+    placeholder: String,
+    onSelect: (Long?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedLabel = options.firstOrNull { it.first == selectedId }?.second ?: placeholder
+    Column {
+        Text(label, style = MaterialTheme.typography.labelMedium)
+        Spacer(Modifier.height(4.dp))
+        Box {
+            OutlinedButton(
+                onClick = { expanded = true },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+            ) {
+                Text(selectedLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                DropdownMenuItem(
+                    text = { Text(placeholder) },
+                    onClick = {
+                        onSelect(null)
+                        expanded = false
+                    },
+                )
+                options.forEach { (id, name) ->
+                    DropdownMenuItem(
+                        text = { Text(name) },
+                        onClick = {
+                            onSelect(id)
+                            expanded = false
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun SettingsScreen(
     state: WalletUiState,
     onBack: () -> Unit,
     onThemeChange: (ThemePreference) -> Unit,
+    onUpdateAppearance: (transform: (AppearanceSettings) -> AppearanceSettings) -> Unit,
+    onResetAppearance: () -> Unit,
+    onLoadTelegram: () -> Unit,
+    onPollTelegram: () -> Unit,
+    onUpdateTelegram: (transform: (TelegramSettings) -> TelegramSettings) -> Unit,
+    onSaveTelegram: () -> Unit,
+    onCreateTelegramLink: () -> Unit,
+    onDisconnectTelegram: () -> Unit,
+    onClearTelegramMessage: () -> Unit,
     onOpenAdminUsers: () -> Unit,
     onResetData: () -> Unit,
     onLogout: () -> Unit,
 ) {
     val semantic = WalletThemeTokens.colors
+    val context = LocalContext.current
+    val appearanceStore = remember(context) { AppearanceStore(context) }
     var confirmReset by remember { mutableStateOf(false) }
     var confirmLogout by remember { mutableStateOf(false) }
+    var appearanceError by remember { mutableStateOf<String?>(null) }
+    var imageTarget by remember { mutableStateOf<String?>(null) }
+
+    val darkTheme = when (state.themePreference) {
+        ThemePreference.SYSTEM -> isSystemInDarkTheme()
+        ThemePreference.LIGHT -> false
+        ThemePreference.DARK -> true
+    }
+    val mode = if (darkTheme) AppearanceSettings.DARK else AppearanceSettings.LIGHT
+    val defaults = AppearanceSettings.DEFAULT_COLORS[mode].orEmpty()
+    val modeColors = state.appearance.colorsFor(mode)
+
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val target = imageTarget
+        imageTarget = null
+        if (uri == null || target.isNullOrBlank()) return@rememberLauncherForActivityResult
+        val path = appearanceStore.saveImage(uri, target)
+        if (path == null) {
+            appearanceError = "Chỉ nhận ảnh PNG, JPG, WebP hoặc ICO, tối đa 512 KB."
+            return@rememberLauncherForActivityResult
+        }
+        appearanceError = null
+        val previous = if (target == "logo") state.appearance.logoPath else state.appearance.faviconPath
+        if (previous != path) appearanceStore.deleteImage(previous)
+        onUpdateAppearance { settings ->
+            if (target == "logo") settings.copy(logoPath = path)
+            else settings.copy(faviconPath = path)
+        }
+    }
+
+    fun setColor(key: String, value: String) {
+        onUpdateAppearance { settings ->
+            val updated = settings.colors[mode].orEmpty() + (key to value)
+            settings.copy(colors = settings.colors + (mode to updated))
+        }
+    }
+
+    fun removeImage(target: String) {
+        val path = if (target == "logo") state.appearance.logoPath else state.appearance.faviconPath
+        appearanceStore.deleteImage(path)
+        onUpdateAppearance { settings ->
+            if (target == "logo") settings.copy(logoPath = "") else settings.copy(faviconPath = "")
+        }
+    }
+
+    LaunchedEffect(Unit) { onLoadTelegram() }
+
+    val linkCode = state.telegramLink?.code
+    LaunchedEffect(linkCode, state.telegram.connected) {
+        if (linkCode != null && !state.telegram.connected) {
+            repeat(30) {
+                delay(3000L)
+                onPollTelegram()
+            }
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         MinimalTopBar(
@@ -139,6 +342,269 @@ fun SettingsScreen(
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            item {
+                MinimalCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Giao diện của bạn", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                if (darkTheme) "Đang chỉnh màu cho chế độ tối."
+                                else "Đang chỉnh màu cho chế độ sáng.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        OutlinedButton(onClick = onResetAppearance) { Text("Đặt lại") }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Cỡ chữ", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "${state.appearance.fontSize}px",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Slider(
+                        value = state.appearance.fontSize.toFloat(),
+                        onValueChange = { value ->
+                            onUpdateAppearance { it.copy(fontSize = value.roundToInt().coerceIn(14, 20)) }
+                        },
+                        valueRange = 14f..20f,
+                        steps = 5,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text("Nhỏ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Lớn", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    AppearanceSettings.COLOR_KEYS.forEach { (key, label) ->
+                        ColorControl(
+                            label = label,
+                            value = modeColors[key] ?: defaults[key] ?: "#000000",
+                            onColorChange = { value -> setColor(key, value) },
+                        )
+                        Spacer(Modifier.height(6.dp))
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Nút tạo nhanh trên mọi màn hình", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "Hiện nút + để thêm giao dịch nhanh.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Checkbox(
+                            checked = state.appearance.quickTransactionButton,
+                            onCheckedChange = { checked ->
+                                onUpdateAppearance { it.copy(quickTransactionButton = checked) }
+                            },
+                        )
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+                    Text("Logo ứng dụng", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        AppearanceImage(
+                            path = state.appearance.logoPath,
+                            contentDescription = "Logo xem trước",
+                            modifier = Modifier.size(height = 44.dp, width = 84.dp),
+                        )
+                        OutlinedButton(onClick = { imageTarget = "logo"; imagePicker.launch("image/*") }) {
+                            Text("Tải logo")
+                        }
+                        if (state.appearance.logoPath.isNotBlank()) {
+                            OutlinedButton(onClick = { removeImage("logo") }) { Text("Xóa") }
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    Text("Favicon", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        AppearanceImage(
+                            path = state.appearance.faviconPath,
+                            contentDescription = "Favicon xem trước",
+                            modifier = Modifier.size(40.dp),
+                        )
+                        OutlinedButton(onClick = { imageTarget = "favicon"; imagePicker.launch("image/*") }) {
+                            Text("Tải favicon")
+                        }
+                        if (state.appearance.faviconPath.isNotBlank()) {
+                            OutlinedButton(onClick = { removeImage("favicon") }) { Text("Xóa") }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Ảnh PNG, JPG, WebP hoặc ICO, tối đa 512 KB mỗi ảnh.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (appearanceError != null) {
+                        Text(
+                            appearanceError.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+
+            item {
+                MinimalCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Telegram", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Gửi tin nhắn cho bot để tạo giao dịch.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (state.telegram.connected) semantic.incomeSoft
+                            else MaterialTheme.colorScheme.surfaceVariant,
+                        ) {
+                            Text(
+                                if (state.telegram.connected) "Đã kết nối" else "Chưa kết nối",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (state.telegram.connected) semantic.income
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+                    IdSelector(
+                        label = "Ví mặc định",
+                        selectedId = state.telegram.walletId,
+                        options = state.wallets.map { it.id to it.name },
+                        placeholder = "Chọn ví",
+                        onSelect = { id -> onUpdateTelegram { it.copy(walletId = id) } },
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    IdSelector(
+                        label = "Danh mục chi",
+                        selectedId = state.telegram.expenseCategoryId,
+                        options = state.categories.filter { it.type == "expense" }.map { it.id to it.name },
+                        placeholder = "Chọn danh mục chi",
+                        onSelect = { id -> onUpdateTelegram { it.copy(expenseCategoryId = id) } },
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    IdSelector(
+                        label = "Danh mục thu",
+                        selectedId = state.telegram.incomeCategoryId,
+                        options = state.categories.filter { it.type == "income" }.map { it.id to it.name },
+                        placeholder = "Chọn danh mục thu",
+                        onSelect = { id -> onUpdateTelegram { it.copy(incomeCategoryId = id) } },
+                    )
+
+                    Spacer(Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = onSaveTelegram,
+                            enabled = !state.telegramBusy && state.telegram.walletId != null &&
+                                state.telegram.expenseCategoryId != null && state.telegram.incomeCategoryId != null,
+                            modifier = Modifier.weight(1f),
+                        ) { Text("Lưu thiết lập") }
+                        if (state.telegram.connected) {
+                            OutlinedButton(
+                                onClick = onDisconnectTelegram,
+                                enabled = !state.telegramBusy,
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Ngắt kết nối") }
+                        } else {
+                            OutlinedButton(
+                                onClick = onCreateTelegramLink,
+                                enabled = !state.telegramBusy && state.telegram.configured &&
+                                    state.telegram.walletId != null && state.telegram.expenseCategoryId != null &&
+                                    state.telegram.incomeCategoryId != null,
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Kết nối") }
+                        }
+                    }
+
+                    if (!state.telegram.configured) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Máy chủ cần bot token, tên bot và webhook HTTPS trước khi kết nối.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    val link = state.telegramLink
+                    if (link != null) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            "Mã liên kết dùng một lần, hết hạn sau 10 phút: ${link.code}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        if (link.startUrl.isNotBlank()) {
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.startUrl)))
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("Mở Telegram để bắt đầu") }
+                        }
+                    }
+                    val telegramMessage = state.telegramMessage
+                    if (telegramMessage != null) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            telegramMessage,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(onClick = onClearTelegramMessage) { Text("Đóng thông báo") }
+                    }
+                    if (state.telegramBusy) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("Đang xử lý…", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }

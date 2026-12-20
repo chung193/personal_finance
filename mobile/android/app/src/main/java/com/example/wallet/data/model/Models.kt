@@ -35,6 +35,38 @@ data class Wallet(
     val cardReminder: CardReminder? = null,
 )
 
+/** Balance payload from GET wallet/balances (server-computed, query-efficient). */
+data class WalletBalance(
+    val id: Long,
+    val name: String,
+    val walletType: String,
+    val includeInTotal: Boolean,
+    val currentBalance: Double,
+    val creditUsedAmount: Double? = null,
+)
+
+data class CategoryTrendRow(
+    val period: String,
+    val categoryId: Long,
+    val amount: Double,
+)
+
+data class CategoryTrends(
+    val categories: List<Category>,
+    val rows: List<CategoryTrendRow>,
+)
+
+data class TelegramSettings(
+    val connected: Boolean = false,
+    val configured: Boolean = false,
+    val walletId: Long? = null,
+    val expenseCategoryId: Long? = null,
+    val incomeCategoryId: Long? = null,
+    val botUsername: String = "",
+)
+
+data class TelegramLink(val code: String, val startUrl: String)
+
 data class WalletSummary(
     val wallet: Wallet,
     val initialAmount: Double,
@@ -225,9 +257,11 @@ data class SplitBalancesSummary(
 data class SalaryInput(
     val salary: Long = 24_000_000L,
     val totalDay: Double = 19.0,
+    val standardHours: Double = 192.0,
     val normalDays: Double = 19.0,
     val trialDays: Double = 0.0,
     val holidayWorkPay: Double = 0.0,
+    val holidayHoursPerDay: Double = 12.0,
     val trialHolidayWorkDays: Double = 0.0,
     val annualLeave: Double = 1.0,
     val holidayOffWorkPay: Double = 0.0,
