@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Trash2, RotateCcw, Upload, Image as ImageIcon } from "lucide-react";
+import { AlertTriangle, Trash2, RotateCcw, Upload, Image as ImageIcon, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
     AlertDialog,
@@ -58,7 +58,7 @@ export default function SettingsPage() {
     const [telegramCode, setTelegramCode] = useState(null);
     const [telegramBusy, setTelegramBusy] = useState(false);
     const [telegramMessage, setTelegramMessage] = useState("");
-    const { settings, mode, defaults, setColor, setFontSize, setLogo, setFavicon, resetAppearance } = useAppearance();
+    const { settings, mode, defaults, setColor, setFontSize, setLogo, setFavicon, setQuickTransactionButton, resetAppearance } = useAppearance();
     const modeColors = settings.colors?.[mode] || {};
 
     useEffect(() => {
@@ -205,6 +205,11 @@ export default function SettingsPage() {
                         </label>
                     ))}
                 </div>
+
+                <label className="flex cursor-pointer items-center justify-between gap-4 rounded-lg border bg-background px-3 py-3">
+                    <span className="flex items-center gap-2 text-sm font-medium"><Plus size={16} />{bi("Hiện nút tạo nhanh giao dịch trên mọi màn hình", "Show the quick transaction button on every screen")}</span>
+                    <input type="checkbox" checked={settings.quickTransactionButton} onChange={(event) => setQuickTransactionButton(event.target.checked)} className="size-4 accent-primary" />
+                </label>
 
                 <div className="grid gap-4 border-t pt-5 sm:grid-cols-2">
                     <div className="space-y-2">

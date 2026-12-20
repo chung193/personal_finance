@@ -23,7 +23,8 @@ import {
     Users,
     Banknote,
     Languages,
-    Coins
+    Coins,
+    Plus,
 } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Toaster } from "@/components/ui/toast"
@@ -34,6 +35,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/providers/languageContext";
 import { useAppearance } from "@/providers/AppearanceProvider";
+import { useGlobalContext } from "@/providers/globalContext";
+import TransactionModal from "@/features/transaction/add-modal";
 
 const navigation = [
     {
@@ -135,6 +138,7 @@ function SidebarNavigation({ groups, path, compact, onNavigate }) {
 
 export default function MainLayout() {
     const { settings } = useAppearance();
+    const { openModal } = useGlobalContext();
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [desktopCollapsed, setDesktopCollapsed] = useState(false);
     const sidebarCollapsed = desktopCollapsed && !sidebarOpen;
@@ -146,6 +150,9 @@ export default function MainLayout() {
     const authUser = getStoredAuthUser();
     const { language, setLanguage, t } = useLanguage();
     const visibleNavigation = navigation.filter((group) => !group.adminOnly || authUser?.type === "admin");
+    const openQuickTransaction = () => {
+        openModal("Thêm giao dịch", <TransactionModal onSaved={() => window.dispatchEvent(new Event("finance:transactions-refresh"))} />, { loading: true });
+    };
 
     useEffect(() => {
         let active = true;
@@ -342,6 +349,7 @@ export default function MainLayout() {
                     </div>
                 </main>
             </div>
+            {settings.quickTransactionButton && <Button type="button" onClick={openQuickTransaction} aria-label={t("quickAddTransaction")} title={t("quickAddTransaction")} className="fixed bottom-5 right-5 z-40 size-14 rounded-full p-0 shadow-lg sm:bottom-8 sm:right-8"><Plus className="size-6" /><span className="sr-only">{t("quickAddTransaction")}</span></Button>}
         </div>
     );
 }

@@ -148,7 +148,7 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
     const [receiptText, setReceiptText] = useState("")
     const voiceRef = useRef(null)
     const receiptInputRef = useRef(null)
-    const parsed = quickExpense(quick, categories)
+    const parsed = quickExpense(quick, categories, wallets)
     const orderedCategories = useMemo(() => orderCategoriesAsTree(categories), [categories])
     const filteredCategories = useMemo(() => {
         const normalize = (value) => String(value ?? "")
@@ -448,7 +448,8 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
         setAmountVersion(version => version + 1)
         setValue("note", parsed.note, { shouldValidate: true })
         setValue("category_id", category ? String(category.id) : "")
-        if (!getValues("wallet_id") && wallets.length === 1) setValue("wallet_id", String(wallets[0].id))
+        if (parsed.wallet) setValue("wallet_id", String(parsed.wallet.id), { shouldValidate: true })
+        else if (!getValues("wallet_id") && wallets.length === 1) setValue("wallet_id", String(wallets[0].id))
         setQuick("")
         setQuickError(category ? "" : "Chọn danh mục chi bên dưới trước khi lưu.")
     }
@@ -472,7 +473,7 @@ export default function TransactionModal({ transaction, eventId, onSaved }) {
                     {scanningReceipt && <p className="text-xs text-muted-foreground" role="status"><ScanLine className="mr-1 inline size-3" />Đang nhận dạng hóa đơn… {ocrProgress}%</p>}
                     {receiptText && <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">Nội dung nhận dạng từ ảnh</summary><pre className="mt-1 whitespace-pre-wrap font-sans">{receiptText}</pre></details>}
                     {quick && <p className="text-sm" aria-live="polite">{parsed
-                        ? parsed.amount.toLocaleString("vi-VN") + " đ · " + (parsed.category?.name || "Chưa chọn danh mục")
+                        ? parsed.amount.toLocaleString("vi-VN") + " đ · " + (parsed.category?.name || "Chưa chọn danh mục") + (parsed.wallet ? ` · Ví: ${parsed.wallet.name}` : "")
                         : "Nhập số tiền và nội dung, ví dụ 50k cafe."}</p>}
                     {parsed && <div className="flex flex-wrap gap-2">
                         <Button type="button" disabled={creating} onClick={() => applyQuick()}>Điền vào mẫu</Button>

@@ -129,14 +129,16 @@ class TelegramController extends BaseController
             return response()->json(['ok' => true]);
         }
 
-        $parsed = $this->parseTransaction($text);
+        $wallets = Wallet::withoutGlobalScopes()->where('user_id', $connection->user_id)
+            ->whereNull('family_id')->where('archived', false)->get(['id', 'name']);
+        $parsed = $this->parseTransaction($text, $wallets);
         if (! $parsed) {
             $this->sendMessage($chatId, 'Chưa đọc được giao dịch. Gửi theo dạng: chi 50k cà phê hoặc thu 2tr lương.');
             return response()->json(['ok' => true]);
         }
         $categoryId = $parsed['type'] === 'income' ? $connection->income_category_id : $connection->expense_category_id;
         $wallet = Wallet::withoutGlobalScopes()->where('user_id', $connection->user_id)
-            ->whereNull('family_id')->where('archived', false)->find($connection->wallet_id);
+            ->whereNull('family_id')->where('archived', false)->find($parsed['wallet_id'] ?? $connection->wallet_id);
         $category = Category::withoutGlobalScopes()->where('user_id', $connection->user_id)
             ->where('type', $parsed['type'])->find($categoryId);
         if (! $wallet || ! $category) {
@@ -169,7 +171,7 @@ class TelegramController extends BaseController
         return response()->json(['ok' => true]);
     }
 
-    private function parseTransaction(string $text): ?array
+    private function parseTransaction(string $text, $wallets = []): ?array
     {
         if (! preg_match('/^\s*(?:(thu|chi|income|expense)\s+)?(\d[\d.,]*)(?:\s*(k|nghìn|ngàn|tr|triệu|m|đ|vnd))?(?:\s+(.+))?\s*$/iu', $text, $matches)) {
             return null;
@@ -187,12 +189,27 @@ class TelegramController extends BaseController
             return null;
         }
         $note = trim((string) ($matches[4] ?? ''));
+        $walletId = null;
+        $normalize = static fn (string $value): string => mb_strtolower(trim(preg_replace('/[^\pL\pN]+/u', ' ', iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value) ?: $value)));
+        $normalizedNote = $normalize($note);
+        $candidates = collect($wallets)->sortByDesc(fn ($wallet) => mb_strlen($normalize($wallet->name)));
+        foreach ($candidates as $candidate) {
+            $walletName = $normalize($candidate->name);
+            if ($walletName !== '' && ($normalizedNote === $walletName || str_ends_with($normalizedNote, ' '.$walletName))) {
+                $walletId = $candidate->id;
+                $wordCount = count(preg_split('/\s+/', trim($candidate->name)));
+                $noteWords = preg_split('/\s+/', $note);
+                $note = trim(implode(' ', array_slice($noteWords, 0, max(0, count($noteWords) - $wordCount))));
+                break;
+            }
+        }
 
         return [
             'type' => $type,
             'type_label' => $type === 'income' ? 'thu' : 'chi',
             'amount' => (int) $amount,
             'note' => $note,
+            'wallet_id' => $walletId,
         ];
     }
 

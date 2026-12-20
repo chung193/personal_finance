@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { Activity, ArrowDownLeft, ArrowUpRight, CalendarDays, PiggyBank, RefreshCw, Wallet } from "lucide-react"
+import { Activity, ArrowDownLeft, ArrowUpRight, CalendarDays, PiggyBank, RefreshCw, Wallet, CircleDollarSign } from "lucide-react"
 import { DynamicIcon, iconNames } from "lucide-react/dynamic"
 import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
@@ -605,7 +605,23 @@ export default function DashboardPage() {
     const [isLoading, setIsLoading] = useState(true)
     const [loadError, setLoadError] = useState(false)
     const [reloadToken, setReloadToken] = useState(0)
+    const [walletTotal, setWalletTotal] = useState(null)
     const monthRange = useMemo(() => getMonthRange(month), [month])
+
+    useEffect(() => {
+        let active = true
+        const loadWalletTotal = async () => {
+            try {
+                const response = await apiService.get("wallet/balances")
+                if (active) setWalletTotal((response.data.data ?? []).reduce((total, wallet) => total + (Number(wallet.current_balance) || 0), 0))
+            } catch {
+                if (active) setWalletTotal(null)
+            }
+        }
+        void loadWalletTotal()
+        window.addEventListener("finance:transactions-refresh", loadWalletTotal)
+        return () => { active = false; window.removeEventListener("finance:transactions-refresh", loadWalletTotal) }
+    }, [])
 
     useEffect(() => {
         let isActive = true
@@ -710,6 +726,16 @@ export default function DashboardPage() {
                 </div>
             ) : (
                 <>
+                    <section className="mb-4 rounded-xl border border-primary/20 bg-primary/5 p-5 sm:p-6" aria-label={bi("Tổng số dư ví hiện tại", "Current wallet balance")}>
+                        <div className="flex items-center gap-3">
+                            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><CircleDollarSign aria-hidden="true" size={23} /></span>
+                            <div className="min-w-0">
+                                <p className="text-sm font-medium text-muted-foreground">{bi("Tổng số dư ví hiện tại", "Current total wallet balance")}</p>
+                                <p className="mt-1 text-2xl font-extrabold tabular-nums sm:text-3xl">{walletTotal === null ? "—" : `${formatMoney(walletTotal)} đ`}</p>
+                            </div>
+                            <Link to="/wallets" className="ml-auto shrink-0 text-sm font-medium text-primary hover:underline">{bi("Xem ví", "View wallets")}</Link>
+                        </div>
+                    </section>
                     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Tổng kết thu chi">
                         <MetricCard
                             label={bi("Tổng thu", "Total income")}

@@ -279,6 +279,13 @@ export default function TransactionPage() {
         }
     }
 
+    useEffect(() => {
+        const refreshTransactions = () => { void handleTransactionSaved() }
+        window.addEventListener("finance:transactions-refresh", refreshTransactions)
+        return () => window.removeEventListener("finance:transactions-refresh", refreshTransactions)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [activeFilters])
+
     const applyFilters = (event) => {
         event.preventDefault()
 

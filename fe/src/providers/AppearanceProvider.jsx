@@ -29,9 +29,10 @@ function readSettings() {
             colors: value.colors && typeof value.colors === "object" ? value.colors : {},
             logo: typeof value.logo === "string" ? value.logo : "",
             favicon: typeof value.favicon === "string" ? value.favicon : "",
+            quickTransactionButton: value.quickTransactionButton !== false,
         }
     } catch {
-        return { fontSize: 16, colors: {}, logo: "", favicon: "" }
+        return { fontSize: 16, colors: {}, logo: "", favicon: "", quickTransactionButton: true }
     }
 }
 
@@ -113,6 +114,7 @@ export function AppearanceProvider({ children }) {
         setFontSize: (fontSize) => update({ fontSize: Number(fontSize) }),
         setLogo: (logo) => update({ logo }),
         setFavicon: (favicon) => update({ favicon }),
+        setQuickTransactionButton: (quickTransactionButton) => update({ quickTransactionButton }),
         resetAppearance,
     }), [settings, mode, setColor, update, resetAppearance])
 
