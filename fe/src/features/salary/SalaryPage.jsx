@@ -16,6 +16,8 @@ export default function SalaryPage() {
     } = useSalary();
     const allocatedDays =
         salaryData.normalDays +
+        salaryData.annualLeave +
+        salaryData.statutoryLeave +
         salaryData.holidayWorkPay +
         salaryData.holidayOffWorkPay;
 
@@ -96,7 +98,7 @@ export default function SalaryPage() {
                             role="alert"
                             className="mb-5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm leading-5 text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200"
                         >
-                            Tổng ngày công thường, ngày lễ đi làm và ngày nghỉ lễ hưởng lương đang vượt quá ngày công chuẩn. Hãy kiểm tra lại để tránh tính trùng ngày.
+                            Tổng ngày đi làm và ngày nghỉ hưởng lương vượt quá ngày công chuẩn. Hãy kiểm tra xem có nhập trùng ngày nghỉ vào ngày đi làm không.
                         </p>
                     )}
                     <SalaryForm
@@ -120,7 +122,7 @@ export default function SalaryPage() {
                         calculatedSalary={calculatedSalary}
                     />
                     <p className="mt-4 text-xs leading-5 text-muted-foreground">
-                        Ngày lễ đi làm tính tổng 3 lần lương ngày; ngày lễ nghỉ hưởng lương tính 1 lần. Ngày phép/nghỉ việc riêng cần được tính trong ngày công thường nếu có hưởng lương.
+                        Ngày lễ đi làm tính tổng 3 lần lương ngày. Nghỉ lễ, nghỉ phép, nghỉ bù và nghỉ việc riêng hưởng lương được tự động tính 1 lần lương ngày. Ngày nghỉ lễ trong thời gian thử việc hưởng 85%.
                     </p>
                     <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-800 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
                         Kết quả là ước tính: thuế hiện đang tính cố định 5%, chưa áp dụng mức riêng cho thử việc hoặc biểu thuế lũy tiến. Vui lòng đối chiếu bảng lương thực tế.

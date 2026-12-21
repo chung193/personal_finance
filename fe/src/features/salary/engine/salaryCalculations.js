@@ -1,5 +1,5 @@
 
-import { createCalculationEngine } from "./calculationEngine";
+import { createCalculationEngine } from "./calculationEngine.js";
 
 const TRIAL_PAY_RATE = 0.85;
 
@@ -101,12 +101,13 @@ const formulas = [
             "salary",
             "totalDay",
             "officialNormalDays",
+            "annualLeave",
+            "statutoryLeave",
         ],
         calculate: (data) => {
             if (data.totalDay <= 0) return 0;
-            return Math.round(
-                (data.salary / data.totalDay) * data.officialNormalDays
-            );
+            const paidDays = data.officialNormalDays + data.annualLeave + data.statutoryLeave;
+            return Math.round((data.salary / data.totalDay) * paidDays);
         },
     },
 

@@ -6,8 +6,8 @@ export const initialSalary = {
     // Tổng công tháng
     totalDay: 19,
 
-    // Số ngày công thường, không bao gồm ngày lễ
-    normalDays: 19,
+    // Ngày đi làm thực tế, không gồm ngày lễ và ngày nghỉ hưởng lương
+    normalDays: 18,
 
     // Số ngày công thường trong thời gian thử việc
     trialDays: 0,

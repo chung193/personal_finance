@@ -12,6 +12,8 @@ const fieldSuffixes = {
 const getMaxValue = (name, salaryData) => {
     const maxValues = {
         normalDays: salaryData.totalDay,
+        annualLeave: salaryData.totalDay,
+        statutoryLeave: salaryData.totalDay,
         trialDays: salaryData.normalDays,
         holidayWorkPay: salaryData.totalDay,
         trialHolidayWorkDays: salaryData.holidayWorkPay,
@@ -117,6 +119,8 @@ export default function SalaryForm({ salaryData, updateField, updateFields }) {
                                             if (field.name === "totalDay") {
                                                 updateFields({
                                                     totalDay: nextValue,
+                                                    annualLeave: Math.min(salaryData.annualLeave, nextValue),
+                                                    statutoryLeave: Math.min(salaryData.statutoryLeave, nextValue),
                                                     normalDays: Math.min(
                                                         salaryData.normalDays,
                                                         nextValue
