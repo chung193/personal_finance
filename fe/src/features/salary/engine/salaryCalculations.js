@@ -99,23 +99,29 @@ const formulas = [
     },
 
     {
-        key: "normalSalary",
-        dependencies: [
-            "salary",
-            "totalDay",
-            "officialNormalDays",
-            "annualLeave",
-            "statutoryLeave",
-        ],
+        key: "workedSalary",
+        dependencies: ["salary", "totalDay", "officialNormalDays"],
         calculate: (data) => {
             if (data.totalDay <= 0) return 0;
-            const paidDays = data.officialNormalDays + data.annualLeave + data.statutoryLeave;
-            return Math.round((data.salary / data.totalDay) * paidDays);
+            return Math.round((data.salary / data.totalDay) * data.officialNormalDays);
         },
     },
 
     {
-        key: "holidayWorkSalary",
+        key: "paidLeaveSalary",
+        dependencies: ["salary", "totalDay", "annualLeave", "statutoryLeave"],
+        calculate: (data) => {
+            if (data.totalDay <= 0) return 0;
+            return Math.round((data.salary / data.totalDay) * (data.annualLeave + data.statutoryLeave));
+        },
+    },
+    {
+        key: "normalSalary",
+        dependencies: ["workedSalary", "paidLeaveSalary"],
+        calculate: (data) => data.workedSalary + data.paidLeaveSalary,
+    },
+    {
+        key: "holidayWorkBase",
         dependencies: [
             "salary",
             "standardHours",
@@ -134,16 +140,14 @@ const formulas = [
                 Math.max(0, data.holidayWorkPay - trialHolidayWorkDays);
             const hourlyRate = data.salary / data.standardHours;
 
-            return Math.round(
-                hourlyRate *
-                data.holidayHoursPerDay *
-                HOLIDAY_PAY_MULTIPLIER *
-                (
-                    trialHolidayWorkDays * TRIAL_PAY_RATE +
-                    officialHolidayWorkDays
-                )
-            );
+            return hourlyRate * data.holidayHoursPerDay *
+                (trialHolidayWorkDays * TRIAL_PAY_RATE + officialHolidayWorkDays);
         },
+    },
+    {
+        key: "holidayWorkSalary",
+        dependencies: ["holidayWorkBase"],
+        calculate: (data) => Math.round(data.holidayWorkBase * HOLIDAY_PAY_MULTIPLIER),
     },
 
     {
@@ -269,7 +273,7 @@ const formulas = [
         dependencies: [
             "parkingMoney",
             "probationSalary",
-            "holidayWorkSalary",
+            "holidayWorkBase",
             "holidayOffSalary",
             "normalSalary",
         ],
@@ -277,7 +281,7 @@ const formulas = [
             const taxableIncomeMoney =
                 data.normalSalary
                 + data.probationSalary
-                + data.holidayWorkSalary
+                + Math.round(data.holidayWorkBase)
                 + data.holidayOffSalary
                 + data.parkingMoney
             return Math.round(taxableIncomeMoney);

@@ -9,8 +9,8 @@ export const initialSalary = {
     // Giờ công chuẩn dùng làm mẫu số khi tính tiền làm ngày lễ
     standardHours: 192,
 
-    // Số ngày công thường, không bao gồm ngày lễ
-    normalDays: 19,
+    // Ngày đi làm thực tế, không gồm lễ/Tết và ngày nghỉ hưởng lương
+    normalDays: 18,
 
     // Số ngày công thường trong thời gian thử việc
     trialDays: 0,

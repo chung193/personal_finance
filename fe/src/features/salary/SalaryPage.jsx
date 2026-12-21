@@ -122,7 +122,7 @@ export default function SalaryPage() {
                         calculatedSalary={calculatedSalary}
                     />
                     <p className="mt-4 text-xs leading-5 text-muted-foreground">
-                        Ngày lễ đi làm tính theo lương giờ × số giờ làm mỗi ngày lễ × số ngày lễ × 400%; ngày lễ nghỉ hưởng lương tính 1 lần. Ngày phép/nghỉ việc riêng cần được tính trong ngày công thường nếu có hưởng lương.
+                        Ngày lễ đi làm được tính 400% lương giờ. Bảng này chỉ đưa phần 100% lương giờ vào thu nhập tính thuế. Nhập riêng ngày nghỉ phép, nghỉ bù và nghỉ việc riêng hưởng lương. Mỗi ngày này được tự động cộng 100% lương ngày.
                     </p>
                     <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-800 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
                         Kết quả là ước tính: thuế hiện đang tính cố định 5%, chưa áp dụng mức riêng cho thử việc hoặc biểu thuế lũy tiến. Vui lòng đối chiếu bảng lương thực tế.
