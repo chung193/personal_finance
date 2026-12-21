@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import apiService from "@/services/common"
 import { formatMoney } from "@/utils/common"
 import { getWalletIconUrl } from "@/utils/walletIcons"
-import { getCurrentMonth, getElapsedDays, getMonthRange, getTransactionType } from "@/features/analytics/financeAnalytics"
+import { getCurrentMonth, getElapsedDays, getMonthRange, getTotalWalletBalance, getTransactionType } from "@/features/analytics/financeAnalytics"
 import { bi } from "@/lib/bilingual"
 
 const typePresentation = {
@@ -613,7 +613,7 @@ export default function DashboardPage() {
         const loadWalletTotal = async () => {
             try {
                 const response = await apiService.get("wallet/balances")
-                if (active) setWalletTotal((response.data.data ?? []).reduce((total, wallet) => total + (Number(wallet.current_balance) || 0), 0))
+                if (active) setWalletTotal(getTotalWalletBalance(response.data.data ?? []))
             } catch {
                 if (active) setWalletTotal(null)
             }

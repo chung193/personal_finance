@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { RefreshCw, TrendingUp, Coins, CircleDollarSign } from "lucide-react"
 import apiService from "@/services/common"
+import { getTotalWalletBalance } from "@/features/analytics/financeAnalytics"
 import { getStoredAuthUser } from "@/utils/auth"
 import { Button } from "@/components/ui/button"
 
@@ -80,7 +81,7 @@ export default function NetWorthPage() {
   useEffect(() => { localStorage.setItem(storeKey(), JSON.stringify(holdings)) }, [holdings])
   useEffect(() => {
     apiService.get("wallet/balances").then(({ data }) => {
-      setWalletTotal((data.data ?? []).reduce((total, wallet) => total + (Number(wallet.current_balance) || 0), 0))
+      setWalletTotal(getTotalWalletBalance(data.data ?? []))
     }).catch(() => {}).finally(() => setWalletLoaded(true))
   }, [])
 

@@ -98,6 +98,9 @@ object ApiClient {
         }
     }
 
+    private fun JSONObject.isIncludedInTotal(): Boolean =
+        optInt("include_in_total", 0) == 1 || optBoolean("include_in_total", false)
+
     suspend fun getWalletBalances(token: String): List<WalletBalance> {
         val json = request("GET", "wallet/balances", token = token)
         val array = extractDataArray(json)
@@ -109,7 +112,7 @@ object ApiClient {
                         id = item.optLong("id"),
                         name = item.optString("name", "Ví"),
                         walletType = item.optString("wallet_type", "cash"),
-                        includeInTotal = item.optBoolean("include_in_total", true),
+                        includeInTotal = item.isIncludedInTotal(),
                         currentBalance = item.optDouble("current_balance", 0.0),
                         creditUsedAmount = if (item.isNull("credit_used_amount")) null
                             else item.optDouble("credit_used_amount", 0.0),
@@ -584,7 +587,7 @@ object ApiClient {
         },
         creditLimit = if (obj.isNull("credit_limit")) null else obj.optDouble("credit_limit"),
         amount = obj.optDouble("amount", 0.0),
-        includeInTotal = obj.optInt("include_in_total", if (obj.optBoolean("include_in_total", true)) 1 else 0) == 1,
+        includeInTotal = obj.isIncludedInTotal(),
         userId = obj.optLong("user_id", 0L),
     )
 

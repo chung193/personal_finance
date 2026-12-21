@@ -140,7 +140,7 @@ data class WalletUiState(
 
     /** Server-computed wallet balance shown on the dashboard; null until loaded. */
     val currentWalletBalance: Double?
-        get() = if (walletBalancesLoaded) walletBalances.sumOf { it.currentBalance } else null
+        get() = if (walletBalancesLoaded) walletBalances.filter { it.includeInTotal }.sumOf { it.currentBalance } else null
 
     val creditCardSummaries: List<CreditCardSummary>
         get() = FinanceAnalytics.buildCreditCardSummaries(
