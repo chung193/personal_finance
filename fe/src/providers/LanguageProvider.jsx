@@ -4,9 +4,10 @@ import { LanguageContext } from "./languageContext";
 
 const translations = {
   vi: {
-    reports: "Báo cáo", families: "Gia đình", subscriptions: "Lịch thanh toán",
+    reports: "Báo cáo", billTracking: "Theo dõi hóa đơn", families: "Gia đình", subscriptions: "Lịch thanh toán",
     overview: "TỔNG QUAN",
     transactions: "Giao dịch",
+    quickAddTransaction: "Tạo nhanh giao dịch",
     finance: "QUẢN LÝ TÀI CHÍNH",
     categories: "Danh mục",
     events: "Sự kiện",
@@ -62,9 +63,10 @@ const translations = {
     registerFailed: "Không thể tạo tài khoản."
   },
   en: {
-    reports: "Reports", families: "Family", subscriptions: "Payments",
+    reports: "Reports", billTracking: "Bill tracking", families: "Family", subscriptions: "Payments",
     overview: "OVERVIEW",
     transactions: "Transactions",
+    quickAddTransaction: "Quick add transaction",
     finance: "FINANCE MANAGEMENT",
     categories: "Categories",
     events: "Events",

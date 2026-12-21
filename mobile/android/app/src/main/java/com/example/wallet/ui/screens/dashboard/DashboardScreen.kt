@@ -153,6 +153,46 @@ fun DashboardScreen(
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 104.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                // Server-computed wallet balance (matches the web dashboard).
+                item {
+                    MinimalCard(borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                                modifier = Modifier.size(44.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        Icons.Rounded.Savings,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "Tổng số dư ví hiện tại",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                val balance = state.currentWalletBalance
+                                Text(
+                                    if (balance == null) "—" else formatMoney(balance),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            TextButton(onClick = onNavigateToWallets) { Text("Xem ví") }
+                        }
+                    }
+                }
+
                 // Hero Balance Card
                 item {
                     Surface(

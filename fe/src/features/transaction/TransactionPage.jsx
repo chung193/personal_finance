@@ -279,6 +279,13 @@ export default function TransactionPage() {
         }
     }
 
+    useEffect(() => {
+        const refreshTransactions = () => { void handleTransactionSaved() }
+        window.addEventListener("finance:transactions-refresh", refreshTransactions)
+        return () => window.removeEventListener("finance:transactions-refresh", refreshTransactions)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [activeFilters])
+
     const applyFilters = (event) => {
         event.preventDefault()
 
@@ -709,7 +716,7 @@ export default function TransactionPage() {
                 <span className="text-sm text-muted-foreground">
                     Tổng tiền giao dịch phù hợp ({data.length} giao dịch)
                 </span>
-                <strong className="text-lg text-primary">
+                <strong className="money-value text-lg">
                     {formatMoney(totalAmount)} VNĐ
                 </strong>
             </div>

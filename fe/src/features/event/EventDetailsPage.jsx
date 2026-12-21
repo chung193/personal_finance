@@ -257,13 +257,13 @@ export default function EventDetailsPage() {
                     </div>
                     <div className="app-panel p-4">
                         <p className="text-sm text-muted-foreground">{bi("Tổng chi", "Total expenses")}</p>
-                        <p className="mt-1 text-2xl font-semibold text-rose-700 dark:text-rose-300">
+                        <p className="money-expense mt-1 text-2xl">
                             {formatMoney(totals.expense)} đ
                         </p>
                     </div>
                     <div className="app-panel p-4">
                         <p className="text-sm text-muted-foreground">{bi("Tổng thu", "Total income")}</p>
-                        <p className="mt-1 text-2xl font-semibold text-emerald-700 dark:text-emerald-300">
+                        <p className="money-income mt-1 text-2xl">
                             {formatMoney(totals.income)} đ
                         </p>
                     </div>

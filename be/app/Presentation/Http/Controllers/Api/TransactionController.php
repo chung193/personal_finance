@@ -6,6 +6,7 @@ use App\Domain\Contracts\TransactionServiceInterface;
 use App\Infrastructure\Persistence\Models\Category;
 use App\Infrastructure\Persistence\Models\Transaction;
 use App\Infrastructure\Persistence\Models\Wallet;
+use App\Application\Services\WalletBalanceLedger;
 use App\Presentation\Http\Requests\StoreTransactionRequest;
 use App\Presentation\Http\Requests\StoreTransferRequest;
 use App\Presentation\Http\Requests\UpdateTransactionRequest;
@@ -125,6 +126,58 @@ class TransactionController extends BaseController
         ]);
     }
 
+    /** Aggregate expense history by category and calendar period for bill tracking. */
+    public function categoryTrends(Request $request): JsonResponse
+    {
+        $userId = (int) $request->user()->getAuthIdentifier();
+        $filters = $request->validate([
+            'from_date' => ['required', 'date_format:Y-m-d'],
+            'to_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:from_date'],
+            'period' => ['required', Rule::in(['day', 'week', 'month'])],
+            'category_ids' => ['required', 'array', 'min:1', 'max:20'],
+            'category_ids.*' => ['integer', 'distinct', Rule::exists('categories', 'id')->where(fn ($query) => $query->where('user_id', $userId)->where('type', 'expense'))],
+        ]);
+
+        $driver = DB::connection()->getDriverName();
+        $periodExpression = match ([$driver, $filters['period']]) {
+            ['sqlite', 'day'] => "date(transactions.date)",
+            ['sqlite', 'week'] => "date(transactions.date, '-' || ((cast(strftime('%w', transactions.date) as integer) + 6) % 7) || ' days')",
+            ['sqlite', 'month'] => "strftime('%Y-%m-01', transactions.date)",
+            ['mysql', 'day'] => 'DATE(transactions.date)',
+            ['mysql', 'week'] => 'DATE_SUB(transactions.date, INTERVAL WEEKDAY(transactions.date) DAY)',
+            ['mysql', 'month'] => "DATE_FORMAT(transactions.date, '%Y-%m-01')",
+            ['pgsql', 'day'] => 'transactions.date::date',
+            ['pgsql', 'week'] => "date_trunc('week', transactions.date)::date",
+            ['pgsql', 'month'] => "date_trunc('month', transactions.date)::date",
+            default => abort(500, 'Database driver not supported for category trends.'),
+        };
+
+        $rows = Transaction::query()
+            ->where('transactions.user_id', $userId)
+            ->whereBetween('transactions.date', [$filters['from_date'], $filters['to_date']])
+            ->whereIn('transactions.category_id', $filters['category_ids'])
+            ->where(function ($query) {
+                $query->whereNull('transactions.transaction_subtype')
+                    ->orWhere('transactions.transaction_subtype', '!=', Transaction::SUBTYPE_TRANSFER);
+            })
+            ->where(fn ($query) => $query->whereNull('transactions.status')->orWhere('transactions.status', Transaction::STATUS_COMPLETED))
+            ->selectRaw("{$periodExpression} as period, transactions.category_id, SUM(transactions.amount) as amount")
+            ->groupByRaw("{$periodExpression}, transactions.category_id")
+            ->orderBy('period')
+            ->get()
+            ->map(fn ($row) => [
+                'period' => (string) $row->period,
+                'category_id' => (int) $row->category_id,
+                'amount' => (float) $row->amount,
+            ]);
+
+        $categories = Category::query()->whereIn('id', $filters['category_ids'])
+            ->get(['id', 'name', 'icon'])
+            ->map(fn (Category $category) => ['id' => $category->id, 'name' => $category->name, 'icon' => $category->icon]);
+
+        return $this->successResponse(['categories' => $categories, 'rows' => $rows]);
+    }
+
     public function updateLoanStatus(Request $request, int $id): JsonResponse
     {
         $validated = $request->validate([
@@ -178,6 +231,7 @@ class TransactionController extends BaseController
                 abort(422, "Không tìm thấy danh mục {$categoryName} để tạo giao dịch hoàn trả.");
             }
 
+            WalletBalanceLedger::lockWallets([$transaction->wallet_id]);
             $repaymentNote = sprintf('%s: %s', $notePrefix, (string) $transaction->note);
             $repayment = Transaction::query()->create([
                 'user_id' => $transaction->user_id,
@@ -191,6 +245,7 @@ class TransactionController extends BaseController
                 'amount' => $remainingAmount,
                 'note' => Str::limit($repaymentNote, 255, ''),
             ]);
+            WalletBalanceLedger::apply([$repayment]);
 
             $transaction->status = Transaction::STATUS_COMPLETED;
             $transaction->save();
@@ -264,11 +319,12 @@ class TransactionController extends BaseController
                 'transfer_direction' => Transaction::TRANSFER_DIRECTION_OUT,
             ]);
 
-            Transaction::query()->create($sharedAttributes + [
+            $incoming = Transaction::query()->create($sharedAttributes + [
                 'wallet_id' => $toWalletId,
                 'related_wallet_id' => $fromWalletId,
                 'transfer_direction' => Transaction::TRANSFER_DIRECTION_IN,
             ]);
+            WalletBalanceLedger::apply([$outgoing, $incoming]);
 
             return $outgoing->load(['event', 'wallet', 'relatedWallet', 'category', 'user']);
         });
@@ -336,6 +392,7 @@ class TransactionController extends BaseController
                 'transaction_subtype' => Transaction::SUBTYPE_TRANSFER,
             ];
 
+            WalletBalanceLedger::apply($transferRows, -1);
             $outgoing->fill($sharedAttributes + [
                 'wallet_id' => $fromWalletId,
                 'related_wallet_id' => $toWalletId,
@@ -346,6 +403,7 @@ class TransactionController extends BaseController
                 'related_wallet_id' => $fromWalletId,
                 'transfer_direction' => Transaction::TRANSFER_DIRECTION_IN,
             ])->save();
+            WalletBalanceLedger::apply([$outgoing, $incoming]);
 
             return $outgoing->load(['event', 'wallet', 'relatedWallet', 'category', 'user']);
         });
@@ -380,6 +438,7 @@ class TransactionController extends BaseController
 
                 $deltas = $this->getTransferReversalDeltas($transferRows);
                 $this->applyWalletDeltas((int) $transaction->user_id, $deltas);
+                WalletBalanceLedger::apply($transferRows, -1);
                 Transaction::query()->whereIn('id', $transferRows->pluck('id'))->delete();
             });
 
@@ -447,6 +506,8 @@ class TransactionController extends BaseController
             }
 
             $ids = $rowsToDelete->pluck('id');
+            WalletBalanceLedger::lockWallets($rowsToDelete->pluck('wallet_id'));
+            WalletBalanceLedger::apply($rowsToDelete, -1);
             Transaction::query()->whereIn('id', $ids)->delete();
             $this->refreshLoanCompletionStatuses($loanTransactionIds);
 
@@ -499,21 +560,10 @@ class TransactionController extends BaseController
 
     private function getWalletActivityDelta(int $userId, int $walletId): float
     {
-        $activityByType = DB::table('transactions')
-            ->join('categories', 'categories.id', '=', 'transactions.category_id')
-            ->where('transactions.user_id', $userId)
-            ->where('transactions.wallet_id', $walletId)
-            ->where(function ($query): void {
-                $query->whereNull('transactions.transaction_subtype')
-                    ->orWhere('transactions.transaction_subtype', '!=', Transaction::SUBTYPE_TRANSFER);
-            })
-            ->select('categories.type as category_type')
-            ->selectRaw('SUM(transactions.amount) as total')
-            ->groupBy('categories.type')
-            ->pluck('total', 'category_type');
-
-        return (float) ($activityByType['income'] ?? 0)
-            - (float) ($activityByType['expense'] ?? 0);
+        return (float) (DB::table('wallet_balance_summaries')
+            ->where('user_id', $userId)
+            ->where('wallet_id', $walletId)
+            ->value('activity_net_amount') ?? 0);
     }
 
     /**

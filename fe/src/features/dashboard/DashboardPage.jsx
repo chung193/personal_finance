@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { Activity, ArrowDownLeft, ArrowUpRight, CalendarDays, PiggyBank, RefreshCw, Wallet } from "lucide-react"
+import { Activity, ArrowDownLeft, ArrowUpRight, CalendarDays, PiggyBank, RefreshCw, Wallet, CircleDollarSign } from "lucide-react"
 import { DynamicIcon, iconNames } from "lucide-react/dynamic"
 import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
@@ -43,7 +43,7 @@ function BreakdownList({ kind, label, entries, total, type }) {
         <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
                 <h3 className={`text-sm font-semibold ${presentation.textClassName}`}>{label}</h3>
-                <span className="text-xs text-muted-foreground">{formatMoney(total)} đ</span>
+                <span className={type === "expense" ? "money-expense text-xs" : "money-income text-xs"}>{formatMoney(total)} đ</span>
             </div>
             {shownEntries.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Chưa có khoản {presentation.label.toLowerCase()}.</p>
@@ -61,7 +61,7 @@ function BreakdownList({ kind, label, entries, total, type }) {
                                     <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                                         {percent.toFixed(0)}%
                                     </span>
-                                    <span className="shrink-0 text-sm font-medium tabular-nums">
+                                    <span className={kind === "expense" ? "money-expense shrink-0 text-sm" : "money-income shrink-0 text-sm"}>
                                         {formatMoney(entry.amount)} đ
                                     </span>
                                 </div>
@@ -69,6 +69,7 @@ function BreakdownList({ kind, label, entries, total, type }) {
                                     className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"
                                     role="progressbar"
                                     aria-label={`${label} ${entry.name}`}
+                                    title={`${entry.name}: ${formatMoney(entry.amount)} đ (${percent.toFixed(0)}%)`}
                                     aria-valuenow={Math.round(percent)}
                                     aria-valuemin={0}
                                     aria-valuemax={100}
@@ -93,6 +94,7 @@ function BreakdownList({ kind, label, entries, total, type }) {
 }
 
 function PieBreakdownCard({ label, entries, total, type }) {
+    const [hoveredSegment, setHoveredSegment] = useState(null)
     const colors = [
         "var(--chart-1)",
         "var(--chart-2)",
@@ -125,11 +127,11 @@ function PieBreakdownCard({ label, entries, total, type }) {
             <div className="min-w-0">
                 <h3 className={`text-sm font-semibold ${typePresentation[type].textClassName}`}>{label}</h3>
                 <p className="mt-1 text-sm tabular-nums text-muted-foreground">
-                    Tổng {typePresentation[type].label.toLowerCase()}: <strong className="font-semibold text-foreground">{formatMoney(safeTotal)} đ</strong>
+                    Tổng {typePresentation[type].label.toLowerCase()}: <strong className={type === "expense" ? "money-expense" : "money-income"}>{formatMoney(safeTotal)} đ</strong>
                 </p>
             </div>
             <div className="mt-3 flex min-w-0 flex-col items-center gap-3 sm:flex-row sm:gap-3">
-                <div className="size-28 shrink-0 sm:size-32">
+                <div className="relative size-28 shrink-0 sm:size-32">
                     <svg
                         viewBox="0 0 100 100"
                         className="size-full -rotate-90"
@@ -161,10 +163,21 @@ function PieBreakdownCard({ label, entries, total, type }) {
                                     strokeWidth="22"
                                     strokeDasharray={`${length} ${circumference - length}`}
                                     strokeDashoffset={-segmentOffset}
-                                />
+                                    tabIndex={0}
+                                    role="button"
+                                    aria-label={`${segment.name}: ${formatMoney(segment.amount)} đ`}
+                                    onPointerEnter={() => setHoveredSegment(segment)}
+                                    onPointerLeave={() => setHoveredSegment(null)}
+                                    onFocus={() => setHoveredSegment(segment)}
+                                    onBlur={() => setHoveredSegment(null)}
+                                ><title>{segment.name} · {formatMoney(segment.amount)} đ · {(Number(segment.amount) / safeTotal * 100).toFixed(0)}%</title></circle>
                             )
                         })}
                     </svg>
+                    {hoveredSegment && <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 w-max max-w-36 -translate-x-1/2 -translate-y-1/2 rounded-md border bg-popover/95 px-2 py-1.5 text-center text-xs text-popover-foreground shadow-md">
+                        <strong className="block truncate">{hoveredSegment.name}</strong>
+                        <span className={type === "expense" ? "money-expense" : "money-income"}>{formatMoney(hoveredSegment.amount)} đ</span>
+                    </div>}
                 </div>
 
                 <ul className="w-full min-w-0 flex-1 space-y-2 sm:w-auto">
@@ -179,7 +192,7 @@ function PieBreakdownCard({ label, entries, total, type }) {
                                 />
                                 <span className="min-w-0 flex-1 truncate" title={segment.name}>{segment.name}</span>
                                 <span className="shrink-0 tabular-nums text-muted-foreground">{percent.toFixed(0)}%</span>
-                                <span className="shrink-0 tabular-nums">{formatMoney(segment.amount)} đ</span>
+                                <span className={type === "expense" ? "money-expense shrink-0" : "money-income shrink-0"}>{formatMoney(segment.amount)} đ</span>
                             </li>
                         )
                     }) : (
@@ -262,15 +275,16 @@ function BudgetOverview({ budget }) {
                 <>
                     <div className="space-y-2">
                         <div className="flex flex-wrap justify-between gap-2 text-sm">
-                            <span>Đã chi <strong>{formatMoney(spent)} đ</strong> / {formatMoney(total)} đ</span>
+                            <span>Đã chi <strong className="money-expense">{formatMoney(spent)} đ</strong> / <span className="money-value">{formatMoney(total)} đ</span></span>
                             <span className={remaining < 0 ? "font-semibold text-rose-600" : "text-muted-foreground"}>
-                                {remaining < 0 ? "Vượt" : "Còn"} {formatMoney(Math.abs(remaining))} đ
+                                <span className={remaining < 0 ? "money-expense" : "money-income"}>{remaining < 0 ? "Vượt" : "Còn"} {formatMoney(Math.abs(remaining))} đ</span>
                             </span>
                         </div>
                         <div
                             className="h-2 overflow-hidden rounded-full bg-muted"
                             role="progressbar"
                             aria-label="Tổng tiến độ ngân sách"
+                            title={`Đã chi ${formatMoney(spent)} đ / ngân sách ${formatMoney(total)} đ (${percent.toFixed(0)}%)`}
                             aria-valuenow={Math.round(percent)}
                             aria-valuemin={0}
                             aria-valuemax={100}
@@ -299,12 +313,13 @@ function BudgetOverview({ budget }) {
                                         <span className={`text-xs font-medium ${itemPercent > 100 ? "text-rose-600" : "text-muted-foreground"}`}>
                                             {itemPercent.toFixed(0)}%
                                         </span>
-                                        <span className="text-sm tabular-nums">{formatMoney(itemSpent)} / {formatMoney(amount)} đ</span>
+                                        <span className="text-sm"><span className="money-expense">{formatMoney(itemSpent)}</span> / <span className="money-value">{formatMoney(amount)} đ</span></span>
                                     </div>
                                     <div
                                         className="h-1.5 overflow-hidden rounded-full bg-muted"
                                         role="progressbar"
                                         aria-label={`Ngân sách ${category.name ?? "danh mục"}`}
+                                        title={`${category.name ?? "Danh mục"}: ${formatMoney(itemSpent)} / ${formatMoney(amount)} đ (${itemPercent.toFixed(0)}%)`}
                                         aria-valuenow={Math.round(itemPercent)}
                                         aria-valuemin={0}
                                         aria-valuemax={100}
@@ -333,7 +348,7 @@ function MetricCard({ label, value, icon: Icon, tone, helper }) {
                     <Icon aria-hidden="true" className="size-5" />
                 </span>
             </div>
-            <p className="mt-3 text-2xl font-semibold tabular-nums">{value}</p>
+            <p className="money-value mt-3 text-2xl">{value}</p>
             <p className="mt-1 text-xs text-muted-foreground">{helper}</p>
         </div>
     )
@@ -406,7 +421,7 @@ function AnalysisTile({ title, value, description, tone = "text-foreground" }) {
     return (
         <div className="rounded-lg bg-muted/40 p-4">
             <p className="text-xs font-medium text-muted-foreground">{title}</p>
-            <p className={`mt-2 text-lg font-semibold tabular-nums ${tone}`}>{value}</p>
+            <p className={`mt-2 text-lg font-extrabold tabular-nums ${tone}`}>{value}</p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
         </div>
     )
@@ -590,7 +605,23 @@ export default function DashboardPage() {
     const [isLoading, setIsLoading] = useState(true)
     const [loadError, setLoadError] = useState(false)
     const [reloadToken, setReloadToken] = useState(0)
+    const [walletTotal, setWalletTotal] = useState(null)
     const monthRange = useMemo(() => getMonthRange(month), [month])
+
+    useEffect(() => {
+        let active = true
+        const loadWalletTotal = async () => {
+            try {
+                const response = await apiService.get("wallet/balances")
+                if (active) setWalletTotal((response.data.data ?? []).reduce((total, wallet) => total + (Number(wallet.current_balance) || 0), 0))
+            } catch {
+                if (active) setWalletTotal(null)
+            }
+        }
+        void loadWalletTotal()
+        window.addEventListener("finance:transactions-refresh", loadWalletTotal)
+        return () => { active = false; window.removeEventListener("finance:transactions-refresh", loadWalletTotal) }
+    }, [])
 
     useEffect(() => {
         let isActive = true
@@ -695,6 +726,16 @@ export default function DashboardPage() {
                 </div>
             ) : (
                 <>
+                    <section className="mb-4 rounded-xl border border-primary/20 bg-primary/5 p-5 sm:p-6" aria-label={bi("Tổng số dư ví hiện tại", "Current wallet balance")}>
+                        <div className="flex items-center gap-3">
+                            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><CircleDollarSign aria-hidden="true" size={23} /></span>
+                            <div className="min-w-0">
+                                <p className="text-sm font-medium text-muted-foreground">{bi("Tổng số dư ví hiện tại", "Current total wallet balance")}</p>
+                                <p className="mt-1 text-2xl font-extrabold tabular-nums sm:text-3xl">{walletTotal === null ? "—" : `${formatMoney(walletTotal)} đ`}</p>
+                            </div>
+                            <Link to="/wallets" className="ml-auto shrink-0 text-sm font-medium text-primary hover:underline">{bi("Xem ví", "View wallets")}</Link>
+                        </div>
+                    </section>
                     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Tổng kết thu chi">
                         <MetricCard
                             label={bi("Tổng thu", "Total income")}

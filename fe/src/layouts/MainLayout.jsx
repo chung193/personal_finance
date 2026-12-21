@@ -10,6 +10,7 @@ import {
     CreditCard,
     PiggyBank,
     ChartNoAxesCombined,
+    ReceiptText,
     Settings,
     Menu,
     X,
@@ -22,7 +23,8 @@ import {
     Users,
     Banknote,
     Languages,
-    Coins
+    Coins,
+    Plus,
 } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Toaster } from "@/components/ui/toast"
@@ -32,6 +34,9 @@ import apiService from "@/services/common";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/providers/languageContext";
+import { useAppearance } from "@/providers/AppearanceProvider";
+import { useGlobalContext } from "@/providers/globalContext";
+import TransactionModal from "@/features/transaction/add-modal";
 
 const navigation = [
     {
@@ -39,21 +44,22 @@ const navigation = [
         items: [
             { labelKey: "dashboard", icon: LayoutDashboard, href: "/" },
             { labelKey: "reports", icon: ChartNoAxesCombined, href: "/reports" },
-            { labelKey: "families", icon: Users, href: "/families" },
-            { labelKey: "subscriptions", icon: CalendarDays, href: "/subscriptions" },
-            { labelKey: "transactions", icon: ArrowLeftRight, href: "/transactions" },
+            { labelKey: "billTracking", icon: ReceiptText, href: "/bill-tracking" },
         ],
     },
     {
         titleKey: "finance",
         items: [
-            { labelKey: "categories", icon: Tags, href: "/categories" },
-            { labelKey: "events", icon: CalendarDays, href: "/events" },
+            { labelKey: "transactions", icon: ArrowLeftRight, href: "/transactions" },
             { labelKey: "wallets", icon: Wallet, href: "/wallets" },
-            { labelKey: "netWorth", icon: Coins, href: "/net-worth" },
+            { labelKey: "categories", icon: Tags, href: "/categories" },
+            { labelKey: "budgets", icon: PiggyBank, href: "/budgets" },
+            { labelKey: "subscriptions", icon: CalendarDays, href: "/subscriptions" },
+            { labelKey: "families", icon: Users, href: "/families" },
+            { labelKey: "events", icon: CalendarDays, href: "/events" },
             { labelKey: "cards", icon: CreditCard, href: "/credit-cards" },
             { labelKey: "loans", icon: HandCoins, href: "/loans" },
-            { labelKey: "budgets", icon: PiggyBank, href: "/budgets" },
+            { labelKey: "netWorth", icon: Coins, href: "/net-worth" },
         ],
     },
     {
@@ -93,7 +99,7 @@ function SidebarNavigation({ groups, path, compact, onNavigate }) {
                                 aria-expanded={open}
                                 aria-controls={id}
                                 onClick={() => setExpanded(open ? null : titleKey)}
-                                className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-3 text-left text-xs font-semibold tracking-wide hover:bg-sidebar-accent
+                                className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-3 text-left text-sm font-bold tracking-wide hover:bg-sidebar-accent
                                     ${activeGroup?.titleKey === titleKey ? "text-primary" : "text-sidebar-foreground/70"}`}
                             >
                                 {t(titleKey)}
@@ -131,6 +137,8 @@ function SidebarNavigation({ groups, path, compact, onNavigate }) {
 }
 
 export default function MainLayout() {
+    const { settings } = useAppearance();
+    const { openModal } = useGlobalContext();
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [desktopCollapsed, setDesktopCollapsed] = useState(false);
     const sidebarCollapsed = desktopCollapsed && !sidebarOpen;
@@ -142,6 +150,9 @@ export default function MainLayout() {
     const authUser = getStoredAuthUser();
     const { language, setLanguage, t } = useLanguage();
     const visibleNavigation = navigation.filter((group) => !group.adminOnly || authUser?.type === "admin");
+    const openQuickTransaction = () => {
+        openModal("Thêm giao dịch", <TransactionModal onSaved={() => window.dispatchEvent(new Event("finance:transactions-refresh"))} />, { loading: true });
+    };
 
     useEffect(() => {
         let active = true;
@@ -200,9 +211,9 @@ export default function MainLayout() {
                 >
                     <Link to="/" onClick={closeMobileSidebar} className="flex items-center gap-3">
                         {sidebarCollapsed ? (
-                            <img src="/only-logo.png" alt="Finance" className="h-9 w-9 rounded-lg bg-white object-contain p-0.5" />
+                            <img src={settings.favicon || "/only-logo.png"} alt="Finance" className="h-9 w-9 rounded-lg bg-white object-contain p-0.5" />
                         ) : (
-                            <img src="/logo.png" alt="Finance" className="h-8 w-auto max-w-[150px] rounded bg-white object-contain p-0.5" />
+                            <img src={settings.logo || "/logo.png"} alt="Finance" className="h-8 w-auto max-w-[150px] rounded bg-white object-contain p-0.5" />
                         )}
                     </Link>
 
@@ -338,6 +349,7 @@ export default function MainLayout() {
                     </div>
                 </main>
             </div>
+            {settings.quickTransactionButton && <Button type="button" onClick={openQuickTransaction} aria-label={t("quickAddTransaction")} title={t("quickAddTransaction")} className="fixed bottom-5 right-5 z-40 size-14 rounded-full p-0 shadow-lg sm:bottom-8 sm:right-8"><Plus className="size-6" /><span className="sr-only">{t("quickAddTransaction")}</span></Button>}
         </div>
     );
 }

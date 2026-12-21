@@ -56,7 +56,7 @@ function Ledger({ family, refresh }) {
             <h2 className="font-semibold">Ví chung · Số dư hiện tại</h2>
             {data?.wallets.map(wallet => <div key={wallet.id} className="flex flex-wrap items-center justify-between gap-2">
                 <div><p>{wallet.name}</p><small>Chủ ví · {names.get(wallet.user_id)}</small></div>
-                <strong>{money(wallet.amount)}</strong>
+                <strong className="money-value">{money(wallet.amount)}</strong>
                 {user === Number(wallet.user_id) && <Button type="button" variant="outline" disabled={busy}
                     onClick={() => changeSharing(wallet, false)}>Ngừng chia sẻ</Button>}
             </div>)}
@@ -92,7 +92,7 @@ function Ledger({ family, refresh }) {
                 {data.members.map(member => {
                     const own = byMember.get(member.id) ?? { income: 0, expense: 0 }
                     return <div key={member.id} className="flex flex-wrap justify-between gap-2 text-sm">
-                        <strong>{member.name}</strong><span>Thu {money(own.income)} · Chi {money(own.expense)}</span>
+                        <strong>{member.name}</strong><span>Thu <span className="money-income">{money(own.income)}</span> · Chi <span className="money-expense">{money(own.expense)}</span></span>
                     </div>
                 })}
             </section>
@@ -105,14 +105,14 @@ function Ledger({ family, refresh }) {
                         <p className="text-sm">{row.note}</p>
                         <small>{dateLabel(row.date)} · {row.wallet.shared && "Ví chung · "}{row.wallet.name}</small>
                     </div>
-                    <strong className={row.category.type === "income" ? "text-emerald-600" : "text-rose-600"}>
+                    <strong className={row.category.type === "income" ? "money-income" : "money-expense"}>
                         {row.category.type === "income" ? "+" : "−"}{money(row.amount)}
                     </strong>
                 </div>)}
             </section>
             {data.entries.length > 0 && <details className={panel}>
                 <summary>Sổ cũ · Không tính vào báo cáo</summary>
-                {data.entries.map(row => <p key={row.id}>{dateLabel(row.date)} · {names.get(row.user_id)} · {row.note} · {row.type === "income" ? "+" : "−"}{money(row.amount)}</p>)}
+                {data.entries.map(row => <p key={row.id}>{dateLabel(row.date)} · {names.get(row.user_id)} · {row.note} · <strong className={row.type === "income" ? "money-income" : "money-expense"}>{row.type === "income" ? "+" : "−"}{money(row.amount)}</strong></p>)}
             </details>}
         </>}
         {family.owner && <details className={panel}>

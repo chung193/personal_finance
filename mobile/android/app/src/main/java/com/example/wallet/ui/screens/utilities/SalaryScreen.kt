@@ -189,11 +189,19 @@ fun SalaryScreen(
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        DoubleField("Lễ đi làm (x3)", input.holidayWorkPay, Modifier.weight(1f)) { v ->
+                        DoubleField("Lễ đi làm (x4)", input.holidayWorkPay, Modifier.weight(1f)) { v ->
                             onUpdateInput { it.copy(holidayWorkPay = v) }
                         }
                         DoubleField("Lễ đi làm (TV)", input.trialHolidayWorkDays, Modifier.weight(1f)) { v ->
                             onUpdateInput { it.copy(trialHolidayWorkDays = v) }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        DoubleField("Giờ công chuẩn", input.standardHours, Modifier.weight(1f)) { v ->
+                            onUpdateInput { it.copy(standardHours = v) }
+                        }
+                        DoubleField("Giờ làm/ngày lễ", input.holidayHoursPerDay, Modifier.weight(1f)) { v ->
+                            onUpdateInput { it.copy(holidayHoursPerDay = v) }
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

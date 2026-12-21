@@ -7,10 +7,12 @@ import {
 } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
 import { useLanguage } from "@/providers/languageContext";
+import { useAppearance } from "@/providers/AppearanceProvider";
 import { Button } from "@/components/ui/button";
 import { Languages } from "lucide-react";
 
 export default function AuthLayout() {
+    const { settings } = useAppearance();
     const { pathname } = useLocation();
     const { language, setLanguage, t } = useLanguage();
     return (
@@ -25,7 +27,7 @@ export default function AuthLayout() {
 
                 {/* Brand */}
                 <div className="relative flex items-center">
-                    <img src="/logo.png" alt="Finance" className="h-11 w-auto max-w-[190px] rounded bg-white p-1" />
+                    <img src={settings.logo || "/logo.png"} alt="Finance" className="h-11 w-auto max-w-[190px] rounded bg-white p-1" />
                 </div>
 
                 {/* Main content */}
@@ -58,7 +60,7 @@ export default function AuthLayout() {
                                     Total Balance
                                 </p>
 
-                                <h2 className="text-3xl font-bold mt-1">
+                                <h2 className="money-income mt-1 text-3xl">
                                     ₫48.250.000
                                 </h2>
                             </div>
@@ -106,7 +108,7 @@ export default function AuthLayout() {
 
                     {/* Mobile brand */}
                     <div className="mb-12 flex items-center lg:hidden">
-                        <img src="/logo.png" alt="Finance" className="h-10 w-auto max-w-[190px] rounded bg-white p-1" />
+                        <img src={settings.logo || "/logo.png"} alt="Finance" className="h-10 w-auto max-w-[190px] rounded bg-white p-1" />
                     </div>
 
                     <div className="mb-9 space-y-2">

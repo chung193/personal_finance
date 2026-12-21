@@ -430,9 +430,10 @@ fun TransactionFormSheet(
                 }
                 receiptError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 var creating by remember { mutableStateOf(false) }
-                val parsed = remember(quick, quickIsVoice, categoryTree) {
-                    if (quickIsVoice) spokenExpense(quick, categoryTree.map { it.category })
-                    else com.example.wallet.core.quickExpense(quick, categoryTree.map { it.category })
+                val parsed = remember(quick, quickIsVoice, categoryTree, wallets) {
+                    val items = categoryTree.map { it.category }
+                    if (quickIsVoice) spokenExpense(quick, items, wallets)
+                    else com.example.wallet.core.quickExpense(quick, items, wallets)
                 }
                 OutlinedTextField(quick, { if (it.length <= 255) { quick = it; quickIsVoice = false } }, Modifier.fillMaxWidth(),
                     enabled = !creating, singleLine = true, label = { Text("Nhập nhanh · 50k cafe") })
@@ -460,11 +461,16 @@ fun TransactionFormSheet(
                         note = parsed.note
                         categoryTypeFilter = parsed.type
                         selectedCategoryId = id
+                        parsed.wallet?.let { selectedWalletId = it.id }
                         quick = ""
                         quickIsVoice = false
                         formError = if (id == null) "Hãy chọn danh mục ${if (parsed.type == "income") "thu" else "chi"}." else null
                     }
-                    Text(formatMoney(parsed.amount) + " · " + (parsed.category?.name ?: "Chưa chọn danh mục"))
+                    Text(buildList {
+                        add(formatMoney(parsed.amount))
+                        add(parsed.category?.name ?: "Chưa chọn danh mục")
+                        parsed.wallet?.let { add("Ví: ${it.name}") }
+                    }.joinToString(" · "))
                     OutlinedButton(enabled = !creating, onClick = { applyExpense(parsed.category?.id) }) { Text("Điền vào mẫu") }
                     val suggestion = parsed.suggestion
                     if (parsed.category == null && suggestion != null) {

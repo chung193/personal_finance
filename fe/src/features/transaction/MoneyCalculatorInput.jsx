@@ -38,7 +38,7 @@ export default function MoneyCalculatorInput({ id, value, onChange, onBlur, plac
                 {expression
                     ? result == null
                         ? "Phép tính chưa hoàn chỉnh hoặc không hợp lệ."
-                        : `Kết quả: ${formatMoney(result)} đ`
+                        : <>Kết quả: <span className="money-value">{formatMoney(result)} đ</span></>
                     : "Có thể nhập phép tính với +, −, ×, ÷ và dấu ngoặc."}
             </p>
         </div>

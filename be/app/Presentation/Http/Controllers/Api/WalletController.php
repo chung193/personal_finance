@@ -9,6 +9,7 @@ use App\Presentation\Http\Requests\UpdateWalletRequest;
 use App\Presentation\Http\Resources\WalletResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class WalletController extends BaseController
 {
@@ -37,6 +38,36 @@ class WalletController extends BaseController
         $wallet = $this->walletService->getAllWallets();
 
         return $this->successResponse(WalletResource::collection($wallet));
+    }
+
+    /** Return wallet balances without loading every transaction into the client. */
+    public function balances(Request $request): JsonResponse
+    {
+        $userId = (int) $request->user()->getAuthIdentifier();
+        $wallets = $this->walletService->getAllWallets();
+        $activity = DB::table('wallet_balance_summaries')
+            ->where('user_id', $userId)
+            ->whereIn('wallet_id', $wallets->pluck('id'))
+            ->get()
+            ->keyBy('wallet_id');
+
+        $result = $wallets->map(function ($wallet) use ($activity, $request) {
+            $summary = $activity->get($wallet->id);
+            $transferNet = (float) ($summary->transfer_net_amount ?? 0);
+            $activityNet = (float) ($summary->activity_net_amount ?? 0);
+            $attributes = [
+                'initial_amount' => round((float) $wallet->amount - $transferNet, 2),
+                'current_balance' => round((float) $wallet->amount + $activityNet, 2),
+                'transfer_net_amount' => round($transferNet, 2),
+            ];
+            if ($wallet->wallet_type === Wallet::TYPE_CREDIT_CARD) {
+                $attributes['credit_used_amount'] = round(max(0, -($activityNet + $transferNet)), 2);
+            }
+
+            return array_merge((new WalletResource($wallet))->resolve($request), $attributes);
+        });
+
+        return $this->successResponse($result);
     }
 
     /**

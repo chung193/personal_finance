@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Category
@@ -49,6 +50,7 @@ enum class SecondaryRoute {
     EVENTS,
     LOANS,
     SPLIT_EXPENSES,
+    BILL_TRACKING,
     SALARY,
     ADMIN_USERS,
     SETTINGS,
@@ -125,6 +127,16 @@ fun MoreHubScreen(
                 title = "Chia tiền nhóm",
                 subtitle = "${state.splitEvents.size} nhóm đã lưu",
                 icon = Icons.Rounded.Groups,
+                tint = semantic.expense,
+                softBg = semantic.expenseSoft,
+            )
+        )
+        add(
+            HubTile(
+                route = SecondaryRoute.BILL_TRACKING,
+                title = "Theo dõi hóa đơn",
+                subtitle = "Chi tiêu theo danh mục và kỳ",
+                icon = Icons.AutoMirrored.Rounded.ReceiptLong,
                 tint = semantic.expense,
                 softBg = semantic.expenseSoft,
             )

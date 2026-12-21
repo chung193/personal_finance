@@ -86,8 +86,10 @@ class TransactionService extends BaseService implements TransactionServiceInterf
 
         return DB::transaction(function () use ($data) {
             $this->lockWritableWallet($data);
+            $transaction = $this->repository->create($data);
+            WalletBalanceLedger::apply([$transaction]);
 
-            return $this->repository->create($data);
+            return $transaction;
         }, 3);
     }
 
@@ -98,9 +100,14 @@ class TransactionService extends BaseService implements TransactionServiceInterf
     {
         try {
             return DB::transaction(function () use ($id, $data) {
+                $existing = Transaction::query()->lockForUpdate()->findOrFail($id);
+                WalletBalanceLedger::lockWallets([$existing->wallet_id, $data['wallet_id']]);
                 $this->lockWritableWallet($data);
+                $updated = $this->repository->update($id, $data);
+                WalletBalanceLedger::apply([$existing], -1);
+                WalletBalanceLedger::apply([$updated]);
 
-                return $this->repository->update($id, $data);
+                return $updated;
             }, 3);
         } catch (ModelNotFoundException) {
             throw new ModelNotFoundException('Transaction not found');
@@ -123,6 +130,8 @@ class TransactionService extends BaseService implements TransactionServiceInterf
         try {
             DB::transaction(function () use ($id): void {
                 $transaction = Transaction::query()->lockForUpdate()->findOrFail($id);
+                WalletBalanceLedger::lockWallets([$transaction->wallet_id]);
+                WalletBalanceLedger::apply([$transaction], -1);
                 $loanTransactionId = $transaction->loan_transaction_id;
                 $transaction->delete();
 
@@ -144,6 +153,9 @@ class TransactionService extends BaseService implements TransactionServiceInterf
     {
         try {
             $count = DB::transaction(function () use ($ids): int {
+                $transactions = Transaction::query()->whereIn('id', $ids)->lockForUpdate()->get();
+                WalletBalanceLedger::lockWallets($transactions->pluck('wallet_id'));
+                WalletBalanceLedger::apply($transactions, -1);
                 $loanTransactionIds = Transaction::query()
                     ->whereIn('id', $ids)
                     ->whereNotNull('loan_transaction_id')

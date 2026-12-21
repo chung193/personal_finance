@@ -3,6 +3,8 @@ package com.example.wallet.data.remote
 import com.example.wallet.data.model.CardReminder
 import com.example.wallet.BuildConfig
 import com.example.wallet.data.model.AdminUser
+import com.example.wallet.data.model.CategoryTrendRow
+import com.example.wallet.data.model.CategoryTrends
 import com.example.wallet.data.model.BudgetItem
 import com.example.wallet.data.model.Category
 import com.example.wallet.data.model.CategoryRef
@@ -13,7 +15,10 @@ import com.example.wallet.data.model.NotificationItem
 import com.example.wallet.data.model.Transaction
 import com.example.wallet.data.model.TransactionFilters
 import com.example.wallet.data.model.TransactionReport
+import com.example.wallet.data.model.TelegramLink
+import com.example.wallet.data.model.TelegramSettings
 import com.example.wallet.data.model.UserSession
+import com.example.wallet.data.model.WalletBalance
 import com.example.wallet.data.model.Wallet
 import com.example.wallet.data.model.WalletRef
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +95,27 @@ object ApiClient {
         return List(data.length()) { i ->
             val item = data.getJSONObject(i)
             parseWallet(item).copy(name = "Chung · " + item.getString("family_name") + " · " + item.getString("name"))
+        }
+    }
+
+    suspend fun getWalletBalances(token: String): List<WalletBalance> {
+        val json = request("GET", "wallet/balances", token = token)
+        val array = extractDataArray(json)
+        return buildList {
+            for (i in 0 until array.length()) {
+                val item = array.getJSONObject(i)
+                add(
+                    WalletBalance(
+                        id = item.optLong("id"),
+                        name = item.optString("name", "Ví"),
+                        walletType = item.optString("wallet_type", "cash"),
+                        includeInTotal = item.optBoolean("include_in_total", true),
+                        currentBalance = item.optDouble("current_balance", 0.0),
+                        creditUsedAmount = if (item.isNull("credit_used_amount")) null
+                            else item.optDouble("credit_used_amount", 0.0),
+                    )
+                )
+            }
         }
     }
 
@@ -298,6 +324,78 @@ object ApiClient {
             transactions = list,
             totalAmount = data.optDouble("total_amount", 0.0),
         )
+    }
+
+    suspend fun getCategoryTrends(
+        token: String,
+        fromDate: String,
+        toDate: String,
+        period: String,
+        categoryIds: List<Long>,
+    ): CategoryTrends {
+        val parts = buildList {
+            add("from_date=${encode(fromDate)}")
+            add("to_date=${encode(toDate)}")
+            add("period=${encode(period)}")
+            categoryIds.forEach { add("category_ids[]=$it") }
+        }
+        val data = request("GET", "transaction/category-trends?${parts.joinToString("&")}", token = token)
+            .getJSONObject("data")
+        val rowsArray = data.optJSONArray("rows") ?: JSONArray()
+        val categoriesArray = data.optJSONArray("categories") ?: JSONArray()
+        return CategoryTrends(
+            categories = buildList {
+                for (i in 0 until categoriesArray.length()) add(parseCategory(categoriesArray.getJSONObject(i)))
+            },
+            rows = buildList {
+                for (i in 0 until rowsArray.length()) {
+                    val row = rowsArray.getJSONObject(i)
+                    add(
+                        CategoryTrendRow(
+                            period = row.optString("period", ""),
+                            categoryId = row.optLong("category_id"),
+                            amount = row.optDouble("amount", 0.0),
+                        )
+                    )
+                }
+            },
+        )
+    }
+
+    // ---- Telegram integration ----
+
+    suspend fun getTelegramSettings(token: String): TelegramSettings {
+        val data = request("GET", "integrations/telegram", token = token).getJSONObject("data")
+        return TelegramSettings(
+            connected = data.optBoolean("connected", false),
+            configured = data.optBoolean("configured", false),
+            walletId = data.optLongOrNull("wallet_id"),
+            expenseCategoryId = data.optLongOrNull("expense_category_id"),
+            incomeCategoryId = data.optLongOrNull("income_category_id"),
+            botUsername = data.optString("bot_username", ""),
+        )
+    }
+
+    suspend fun saveTelegramSettings(
+        token: String,
+        walletId: Long,
+        expenseCategoryId: Long,
+        incomeCategoryId: Long,
+    ) {
+        val body = JSONObject()
+            .put("wallet_id", walletId)
+            .put("expense_category_id", expenseCategoryId)
+            .put("income_category_id", incomeCategoryId)
+        request("POST", "integrations/telegram", token = token, body = body)
+    }
+
+    suspend fun createTelegramLink(token: String): TelegramLink {
+        val data = request("POST", "integrations/telegram/link", token = token, body = JSONObject()).getJSONObject("data")
+        return TelegramLink(data.optString("code", ""), data.optString("start_url", ""))
+    }
+
+    suspend fun disconnectTelegram(token: String) {
+        request("DELETE", "integrations/telegram", token = token)
     }
 
     suspend fun createTransaction(

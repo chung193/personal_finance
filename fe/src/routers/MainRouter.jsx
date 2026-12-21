@@ -7,6 +7,7 @@ import { useLanguage } from "@/providers/languageContext";
 const MainLayout = lazy(() => import("@/layouts/MainLayout"));
 const AuthLayout = lazy(() => import("@/layouts/AuthLayout"));
 const Reports = lazy(() => import("@/features/planning/Reports"));
+const BillTrackingPage = lazy(() => import("@/features/planning/BillTrackingPage"));
 const Family = lazy(() => import("@/features/planning/Family"));
 const Subscriptions = lazy(() => import("@/features/planning/Subscriptions"));
 const Salary = lazy(() => import("@/features/salary/SalaryPage"));
@@ -42,6 +43,7 @@ export default function MainRouter() {
                     <Route index element={<DashboardPage />} />
                     <Route path="/dashboard" element={<DashboardPage />} />
                     <Route path="/reports" element={<Reports />} />
+                    <Route path="/bill-tracking" element={<BillTrackingPage />} />
                     <Route path="/families" element={<Family />} />
                     <Route path="/subscriptions" element={<Subscriptions />} />
                     <Route path="/wallets" element={<WalletPage />} />

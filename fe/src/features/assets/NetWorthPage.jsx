@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { RefreshCw, TrendingUp, Coins, CircleDollarSign } from "lucide-react"
 import apiService from "@/services/common"
 import { getStoredAuthUser } from "@/utils/auth"
-import { getWalletBalanceSummaries } from "@/features/analytics/financeAnalytics"
 import { Button } from "@/components/ui/button"
 
 const assets = [
@@ -24,16 +23,37 @@ async function getJson(url) {
 }
 
 function AssetChart({ points, language }) {
+  const [hovered, setHovered] = useState(null)
   if (points.length < 2) return <div className="flex h-52 items-center justify-center text-sm text-muted-foreground">{language === "en" ? "Not enough history to draw a chart." : "Chưa đủ dữ liệu lịch sử để vẽ biểu đồ."}</div>
   const values = points.map((point) => point.value)
   const low = Math.min(...values), high = Math.max(...values), span = high - low || 1
-  const coordinates = points.map((point, index) => `${(index / (points.length - 1)) * 100},${100 - ((point.value - low) / span) * 88 - 6}`).join(" ")
-  return <div className="h-52 w-full">
+  const pointAt = (point, index) => ({ x: index / (points.length - 1) * 100, y: 100 - ((point.value - low) / span) * 88 - 6 })
+  const coordinates = points.map((point, index) => { const position = pointAt(point, index); return `${position.x},${position.y}` }).join(" ")
+  const active = hovered == null ? null : points[hovered]
+  return <div className="relative h-52 w-full">
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="h-full w-full overflow-visible" role="img" aria-label={language === "en" ? "Asset price history chart" : "Biểu đồ lịch sử giá tài sản"}>
       <defs><linearGradient id="worth-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity=".25"/><stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity="0"/></linearGradient></defs>
       <polygon points={`0,100 ${coordinates} 100,100`} fill="url(#worth-fill)" />
       <polyline points={coordinates} fill="none" stroke="hsl(var(--primary))" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points={coordinates} fill="none" stroke="transparent" strokeWidth="10" vectorEffect="non-scaling-stroke" pointerEvents="stroke"
+        onPointerMove={event => {
+          const bounds = event.currentTarget.ownerSVGElement.getBoundingClientRect()
+          setHovered(Math.max(0, Math.min(points.length - 1, Math.round((event.clientX - bounds.left) / bounds.width * (points.length - 1)))))
+        }} onPointerLeave={() => setHovered(null)} />
+      {active && <line x1={pointAt(active, hovered).x} x2={pointAt(active, hovered).x} y1="6" y2="94" stroke="currentColor" opacity=".3" strokeDasharray="2 2" />}
+      {points.map((point, index) => { const position = pointAt(point, index); return <g key={point.date}>
+        <circle cx={position.x} cy={position.y} r="5" fill="transparent" stroke="transparent" strokeWidth="8" tabIndex={0}
+          aria-label={`${point.date}: ${fmt(point.value)}`}
+          onPointerEnter={() => setHovered(index)} onPointerLeave={() => setHovered(null)}
+          onFocus={() => setHovered(index)} onBlur={() => setHovered(null)}>
+          <title>{point.date} · {fmt(point.value)}</title>
+        </circle>
+        {hovered === index && <circle cx={position.x} cy={position.y} r="2.7" fill="hsl(var(--primary))" stroke="hsl(var(--background))" strokeWidth="1" pointerEvents="none" />}
+      </g> })}
     </svg>
+    {active && <div className="pointer-events-none absolute left-1/2 top-1 z-10 -translate-x-1/2 rounded-md border bg-popover/95 px-3 py-2 text-center text-xs text-popover-foreground shadow-md">
+      <strong className="block">{active.date}</strong><span className="money-value">{fmt(active.value)} / {language === "en" ? "unit" : "đơn vị"}</span>
+    </div>}
     <div className="mt-2 flex justify-between text-xs text-muted-foreground"><span>{points[0].date}</span><span>{points.at(-1).date}</span></div>
   </div>
 }
@@ -59,10 +79,9 @@ export default function NetWorthPage() {
   }, [])
   useEffect(() => { localStorage.setItem(storeKey(), JSON.stringify(holdings)) }, [holdings])
   useEffect(() => {
-    apiService.get("wallet/all").then(({ data }) => apiService.get("transaction/report").then((tx) => {
-      const summaries = getWalletBalanceSummaries(data.data ?? [], tx.data.data?.transactions ?? [])
-      setWalletTotal(summaries.reduce((total, wallet) => total + (Number(wallet.current_balance) || 0), 0))
-    })).catch(() => {}).finally(() => setWalletLoaded(true))
+    apiService.get("wallet/balances").then(({ data }) => {
+      setWalletTotal((data.data ?? []).reduce((total, wallet) => total + (Number(wallet.current_balance) || 0), 0))
+    }).catch(() => {}).finally(() => setWalletLoaded(true))
   }, [])
 
   const refresh = useCallback(async () => {
@@ -122,7 +141,7 @@ export default function NetWorthPage() {
     <header className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold tracking-tight">{en ? "Net worth" : "Tài sản ròng"}</h1><p className="mt-1 text-sm text-muted-foreground">{en ? "Track precious metals and foreign currency at indicative reference prices." : "Theo dõi vàng, bạc và ngoại tệ theo giá tham chiếu."}</p></div><Button variant="outline" onClick={refresh} disabled={busy}><RefreshCw className={`mr-2 h-4 w-4 ${busy ? "animate-spin" : ""}`}/>{en ? "Refresh prices" : "Cập nhật giá"}</Button></header>
     {error && <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">{error}</div>}
     <section className="grid gap-4 md:grid-cols-3">
-      <div className="rounded-xl border bg-card p-5 shadow-sm md:col-span-2"><div className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingUp size={17}/>{en ? "Estimated total net worth" : "Tổng tài sản ước tính"}</div><div className="mt-3 text-3xl font-bold">{fmt(netWorth)}</div><p className="mt-2 text-xs text-muted-foreground">{en ? "Wallet balances" : "Số dư ví"}: {walletLoaded ? fmt(walletTotal) : "…"} · {en ? "Includes tracked holdings" : "Đã gồm tài sản đã khai báo"}</p></div>
+      <div className="rounded-xl border bg-card p-5 shadow-sm md:col-span-2"><div className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingUp size={17}/>{en ? "Estimated total net worth" : "Tổng tài sản ước tính"}</div><div className="money-value mt-3 text-3xl">{fmt(netWorth)}</div><p className="mt-2 text-xs text-muted-foreground">{en ? "Wallet balances" : "Số dư ví"}: <span className="money-value">{walletLoaded ? fmt(walletTotal) : "…"}</span> · {en ? "Includes tracked holdings" : "Đã gồm tài sản đã khai báo"}</p></div>
       <div className="rounded-xl border bg-card p-5 shadow-sm"><div className="flex items-center gap-2 text-sm text-muted-foreground"><Coins size={17}/>{en ? "Tracked assets" : "Tài sản theo dõi"}</div><div className="mt-3 text-3xl font-bold">{assets.filter((asset) => Number(holdings[asset.id]) > 0).length}</div><p className="mt-2 text-xs text-muted-foreground">{en ? "Holdings are saved in this browser for your account." : "Số lượng được lưu trên trình duyệt theo tài khoản."}</p></div>
     </section>
     <section className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(320px,1fr)]">

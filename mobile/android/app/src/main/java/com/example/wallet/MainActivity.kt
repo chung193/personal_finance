@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -185,7 +186,10 @@ private fun WalletAppRoot(
         }
     }
 
-    WalletTheme(themePreference = state.themePreference) {
+    WalletTheme(
+        themePreference = state.themePreference,
+        appearance = state.appearance,
+    ) {
         AppUpdatePrompt()
         val semantic = WalletThemeTokens.colors
 
@@ -276,6 +280,17 @@ private fun WalletAppRoot(
                 containerColor = MaterialTheme.colorScheme.background,
                 snackbarHost = {
                     WalletSnackbarHost(hostState = snackbarHostState, lastToast = lastToast)
+                },
+                floatingActionButton = {
+                    if (state.appearance.quickTransactionButton) {
+                        FloatingActionButton(
+                            onClick = { openTransactionCreator(null) },
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = "Thêm giao dịch nhanh")
+                        }
+                    }
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface) {
@@ -441,6 +456,12 @@ private fun WalletAppRoot(
                                     onRemoveExpense = viewModel::removeSplitExpense,
                                 )
 
+                                SecondaryRoute.BILL_TRACKING ->
+                                    com.example.wallet.ui.screens.planning.BillTrackingScreen(
+                                        state = state,
+                                        onBack = popOverlay,
+                                    )
+
                                 SecondaryRoute.SALARY -> SalaryScreen(
                                     state = state,
                                     onBack = popOverlay,
@@ -460,6 +481,15 @@ private fun WalletAppRoot(
                                     state = state,
                                     onBack = popOverlay,
                                     onThemeChange = viewModel::setThemePreference,
+                                    onUpdateAppearance = viewModel::updateAppearance,
+                                    onResetAppearance = viewModel::resetAppearance,
+                                    onLoadTelegram = viewModel::loadTelegramSettings,
+                                    onPollTelegram = viewModel::pollTelegramSettings,
+                                    onUpdateTelegram = viewModel::updateTelegram,
+                                    onSaveTelegram = viewModel::saveTelegramSettings,
+                                    onCreateTelegramLink = viewModel::createTelegramLink,
+                                    onDisconnectTelegram = viewModel::disconnectTelegram,
+                                    onClearTelegramMessage = viewModel::clearTelegramMessage,
                                     onOpenAdminUsers = { pushOverlay(AppOverlay.Sub(SecondaryRoute.ADMIN_USERS)) },
                                     onResetData = { viewModel.resetAllFinancialData {} },
                                     onLogout = viewModel::logout,

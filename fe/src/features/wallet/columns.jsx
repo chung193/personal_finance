@@ -93,7 +93,7 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
             meta: { label: bi("Số dư ban đầu", "Opening balance") },
             cell: ({ getValue }) => {
                 const amount = getValue()
-                return amount == null ? "Không xác định" : `${formatMoney(amount)} đ`
+                return amount == null ? "Không xác định" : <span className="money-value">{formatMoney(amount)} đ</span>
             },
             sortFn: "basic",
         }),
@@ -104,7 +104,7 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
             meta: { label: bi("Số dư hiện tại", "Current balance") },
             cell: ({ getValue }) => {
                 const amount = getValue()
-                return amount == null ? "Không xác định" : `${formatMoney(amount)} đ`
+                return amount == null ? "Không xác định" : <span className="money-value">{formatMoney(amount)} đ</span>
             },
             sortFn: "basic",
         }),

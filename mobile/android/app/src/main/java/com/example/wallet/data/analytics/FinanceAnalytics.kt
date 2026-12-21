@@ -397,9 +397,11 @@ object FinanceAnalytics {
 
         val probationSalary = if (safeTotalDay > 0.0) (dayRate * clampedTrialDays * trialRate).roundToLong() else 0L
         val normalSalary = if (safeTotalDay > 0.0) (dayRate * officialNormalDays).roundToLong() else 0L
-        val holidayWorkSalary = if (safeTotalDay > 0.0) {
-            (dayRate * 3.0 * (clampedTrialHolidayWork * trialRate + officialHolidayWorkDays)).roundToLong()
-        } else 0L
+        // Holiday work is paid at 400% of the hourly rate, using standard monthly
+        // hours and the number of hours worked in each holiday (web app parity).
+        val hourlyRate = if (input.standardHours > 0.0) input.salary.toDouble() / input.standardHours else 0.0
+        val holidayWorkSalary = (hourlyRate * max(0.0, input.holidayHoursPerDay) * 4.0 *
+            (clampedTrialHolidayWork * trialRate + officialHolidayWorkDays)).roundToLong()
         val holidayOffSalary = if (safeTotalDay > 0.0) {
             (dayRate * (clampedTrialHolidayOff * trialRate + officialHolidayOffDays)).roundToLong()
         } else 0L

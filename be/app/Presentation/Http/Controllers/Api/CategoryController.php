@@ -2,14 +2,17 @@
 
 namespace App\Presentation\Http\Controllers\Api;
 
+use App\Application\Services\WalletBalanceLedger;
 use App\Domain\Contracts\CategoryServiceInterface;
 use App\Infrastructure\Persistence\Models\Category;
+use App\Infrastructure\Persistence\Models\Transaction;
 use App\Presentation\Http\Requests\StoreCategoryRequest;
 use App\Presentation\Http\Requests\UpdateCategoryRequest;
 use App\Presentation\Http\Resources\CategoryResource;
 use App\Presentation\Http\Resources\CategoryWithParentResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class CategoryController extends BaseController
 {
@@ -67,7 +70,22 @@ class CategoryController extends BaseController
      */
     public function update(UpdateCategoryRequest $request, int $id): JsonResponse
     {
-        $category = $this->categoryService->updateCategory($id, $request->validated());
+        $data = $request->validated();
+        $category = DB::transaction(function () use ($id, $data) {
+            $current = $this->categoryService->getCategoryById($id);
+            $typeChanges = isset($data['type']) && $data['type'] !== $current->type->value;
+            if (! $typeChanges) {
+                return $this->categoryService->updateCategory($id, $data);
+            }
+
+            $transactions = Transaction::query()->where('category_id', $id)->get();
+            WalletBalanceLedger::lockWallets($transactions->pluck('wallet_id'));
+            WalletBalanceLedger::apply($transactions, -1);
+            $updated = $this->categoryService->updateCategory($id, $data);
+            WalletBalanceLedger::apply($transactions);
+
+            return $updated;
+        });
 
         return $this->successResponse(new CategoryResource($category));
     }

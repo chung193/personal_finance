@@ -19,7 +19,9 @@ export default function SalaryTable({ salaryData, calculatedSalary = {} }) {
 
     const renderValue = (field, isQuantity) => {
         const value = getValue(field);
-        return isQuantity ? formatQuantity(value) : `${formatMoney(value)} đ`;
+        return isQuantity
+            ? formatQuantity(value)
+            : <span className={field === "netSalary" ? "money-income" : "money-value"}>{formatMoney(value)} đ</span>;
     };
 
     return (

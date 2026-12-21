@@ -125,10 +125,10 @@ export function createTransactionColumns({
                     ? transaction.transfer_direction === "out" ? "expense" : "income"
                     : transaction.category?.type
                 const amountClassName = transactionType === "expense"
-                    ? "text-rose-700 dark:text-rose-300"
+                    ? "money-expense"
                     : transactionType === "income"
-                        ? "text-emerald-700 dark:text-emerald-300"
-                        : "text-foreground"
+                        ? "money-income"
+                        : "money-value"
                 const transferSign = transaction.transaction_subtype === "transfer"
                     ? transaction.transfer_direction === "out" ? "-" : "+"
                     : ""
@@ -149,7 +149,7 @@ export function createTransactionColumns({
                     return <span className="text-muted-foreground">{row.original.balance_after_status ?? "Không xác định"}</span>
                 }
 
-                return <span className="font-medium tabular-nums">{formatMoney(balance)} đ</span>
+                return <span className="money-value">{formatMoney(balance)} đ</span>
             },
             sortFn: "basic",
         }),
