@@ -10,13 +10,26 @@ import com.example.wallet.data.model.SplitExpense
 import com.example.wallet.data.model.SplitMember
 import com.example.wallet.data.model.Transaction
 import com.example.wallet.data.model.Wallet
+import com.example.wallet.data.model.WalletBalance
 import com.example.wallet.data.model.WalletRef
+import com.example.wallet.ui.WalletUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FinanceAnalyticsTest {
+    @Test
+    fun currentWalletBalanceOnlyCountsIncludedWalletsAfterLoading() {
+        val state = WalletUiState(walletBalances = listOf(
+            WalletBalance(1, "Cash", "cash", true, 100000.0),
+            WalletBalance(2, "Bank", "bank", false, 500000.0),
+            WalletBalance(3, "Card", "credit_card", true, -30000.0),
+        ))
+        assertNull(state.currentWalletBalance)
+        assertEquals(70000.0, state.copy(walletBalancesLoaded = true).currentWalletBalance!!, 0.0)
+    }
+
     @Test
     fun quickEntryAndQuarterlyReport() {
         val category = Category(1, "Cà phê / Trà sữa", "expense", "", null)

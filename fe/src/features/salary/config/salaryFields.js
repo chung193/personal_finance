@@ -23,9 +23,9 @@ export const salaryFieldGroups = [
             },
             {
                 name: "normalDays",
-                label: "Ngày công hưởng lương bình thường (không phải ngày lễ)",
+                label: "Ngày đi làm thực tế (không tính lễ/Tết)",
                 type: "days",
-                description: "Gồm ngày công thường và ngày nghỉ hưởng lương không phải ngày lễ.",
+                description: "Gồm cả ngày thử việc. Nhập riêng ngày nghỉ phép, nghỉ bù và nghỉ việc riêng hưởng lương ở bên dưới.",
             },
             {
                 name: "trialDays",
@@ -63,7 +63,7 @@ export const salaryFieldGroups = [
             },
             {
                 name: "annualLeave",
-                label: "Nghỉ phép / nghỉ bù",
+                label: "Nghỉ phép / nghỉ bù hưởng lương",
                 type: "days",
             },
             {

@@ -57,6 +57,13 @@ function roundMoney(amount) {
     return Math.round((amount + Number.EPSILON) * 100) / 100
 }
 
+export function getTotalWalletBalance(wallets) {
+    return roundMoney(wallets.reduce((total, wallet) => {
+        if (Number(wallet.include_in_total) !== 1) return total
+        return total + (Number(wallet.current_balance) || 0)
+    }, 0))
+}
+
 export function getWalletBalanceSummaries(wallets, transactions) {
     const transferNetByWallet = new Map()
     const activityNetByWallet = new Map()

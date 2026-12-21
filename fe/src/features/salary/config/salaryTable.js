@@ -42,7 +42,8 @@ export const salaryTableSections = [
         title: "Tiền lương",
         columnTitle: "Thành tiền",
         rows: [
-            { id: "8", label: "Lương chính thức", field: "normalSalary" },
+            { id: "8a", label: "Lương ngày đi làm chính thức", field: "workedSalary" },
+            { id: "8b", label: "Lương nghỉ phép, nghỉ bù và nghỉ việc riêng (100%)", field: "paidLeaveSalary" },
             { id: "9", label: "Lương ngày thường thử việc (85%)", field: "probationSalary" },
             { id: "10", label: "Đi làm lễ/Tết (400% lương giờ)", field: "holidayWorkSalary" },
             { id: "11", label: "Nghỉ lễ/Tết hưởng lương", field: "holidayOffSalary" },
