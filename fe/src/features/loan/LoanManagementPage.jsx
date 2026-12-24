@@ -13,6 +13,7 @@ import { bi } from "@/lib/bilingual"
 
 const columnHelper = createColumnHelper()
 const principalLoanTypes = new Set(["borrowing", "lending"])
+const OUTSTANDING_EPSILON = 0.01
 const loanTabs = [
     { value: "borrowing", label: bi("Đi vay", "Borrowing") },
     { value: "lending", label: bi("Cho vay", "Lending") },
@@ -44,6 +45,19 @@ function matchesLoanTab(transaction, activeTab) {
         : transaction.loan_type === "lending" || transaction.loan_type === "lending_repayment"
 }
 
+function remainingAmount(transaction) {
+    const value = Number(transaction.remaining_amount)
+    if (Number.isFinite(value)) return Math.max(0, value)
+
+    // Keep compatibility with older API responses while the backend is deployed.
+    return transaction.status === "pending" ? Number(transaction.amount || 0) : 0
+}
+
+function isOutstanding(transaction) {
+    return principalLoanTypes.has(transaction.loan_type)
+        && remainingAmount(transaction) >= OUTSTANDING_EPSILON
+}
+
 function createLoanColumns(onStatusChange) {
     return [
         columnHelper.accessor("date", {
@@ -54,6 +68,11 @@ function createLoanColumns(onStatusChange) {
                 const date = typeof value === "string" ? parseISO(value) : null
                 return date && isValid(date) ? format(date, "dd/MM/yyyy") : "Không xác định"
             },
+        }),
+        columnHelper.accessor("transaction_code", {
+            header: bi("Mã giao dịch", "Transaction code"),
+            meta: { label: bi("Mã giao dịch", "Transaction code") },
+            cell: ({ getValue }) => <span className="font-mono text-xs font-semibold text-primary">{getValue() ?? "Chưa có mã"}</span>,
         }),
         columnHelper.accessor("loan_type", {
             header: bi("Loại giao dịch", "Transaction type"),
@@ -103,8 +122,8 @@ function createLoanColumns(onStatusChange) {
         columnHelper.accessor("status", {
             header: bi("Trạng thái", "Status"),
             meta: { label: bi("Trạng thái", "Status") },
-            cell: ({ getValue }) => {
-                return getValue() === "pending"
+            cell: ({ row }) => {
+                return isOutstanding(row.original)
                     ? (
                         <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
                             Chưa hoàn thành
@@ -124,14 +143,14 @@ function createLoanColumns(onStatusChange) {
             cell: ({ row }) => {
                 const transaction = row.original
                 if (!principalLoanTypes.has(transaction.loan_type)) return null
-                if (transaction.status !== "pending") return null
+                if (!isOutstanding(transaction)) return null
                 return (
                     <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         className="rounded"
-                        aria-label={`Tạo giao dịch hoàn trả và hoàn thành: ${transaction.note || transaction.id}`}
+                        aria-label={`Tạo giao dịch hoàn trả và hoàn thành: ${transaction.transaction_code || transaction.note || transaction.id}`}
                         onClick={() => onStatusChange(transaction)}
                     >
                         <Check aria-hidden="true" />
@@ -197,8 +216,8 @@ export default function LoanManagementPage() {
     }), [transactions])
 
     const principalTransactions = transactions.filter((transaction) => principalLoanTypes.has(transaction.loan_type))
-    const pendingTransactions = principalTransactions.filter((transaction) => transaction.status === "pending")
-    const completedTransactions = principalTransactions.filter((transaction) => transaction.status === "completed")
+    const pendingTransactions = principalTransactions.filter(isOutstanding)
+    const completedTransactions = principalTransactions.filter((transaction) => !isOutstanding(transaction))
 
     const updateStatus = async (transaction) => {
         showLoading()
@@ -274,7 +293,7 @@ export default function LoanManagementPage() {
                 <div className="app-panel p-4">
                 <p className="text-sm text-muted-foreground">{bi("Tổng tiền chưa hoàn thành", "Total outstanding")}</p>
                     <p className="money-expense mt-1 text-2xl">{formatMoney(
-                        pendingTransactions.reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0)
+                        pendingTransactions.reduce((sum, transaction) => sum + remainingAmount(transaction), 0)
                     )}</p>
                 </div>
                 <div className="app-panel p-4">

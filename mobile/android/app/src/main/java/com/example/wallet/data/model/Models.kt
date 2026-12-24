@@ -102,9 +102,11 @@ data class Event(
 
 data class Transaction(
     val id: Long,
+    val transactionCode: String? = null,
     val note: String,
     val date: String,
     val amount: Double,
+    val remainingAmount: Double? = null,
     val status: String?, // "pending", "completed", "cancelled"
     val loanType: String?, // "borrowing", "borrowing_repayment", "lending", "lending_repayment"
     val loanTransactionId: Long?,

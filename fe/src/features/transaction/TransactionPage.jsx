@@ -34,6 +34,7 @@ import { addWalletBalancesAfterTransactions } from "@/features/analytics/finance
 const emptyFilters = {
     from_date: "",
     to_date: "",
+    transaction_code: "",
     wallet_id: "",
     category_id: "",
     event_id: "",
@@ -431,7 +432,7 @@ export default function TransactionPage() {
 
         showConfirm(
             transaction.transaction_subtype === "transfer" ? "Xóa chuyển tiền?" : "Xóa giao dịch?",
-            `Bạn có chắc muốn xóa giao dịch "${transaction.note}"? Thao tác này không thể hoàn tác.${transferWarning}`,
+            `Bạn có chắc muốn xóa giao dịch "${transaction.transaction_code || transaction.note}"? Thao tác này không thể hoàn tác.${transferWarning}`,
             () => {
                 void deleteTransactions([transaction.id])
             }
@@ -571,6 +572,15 @@ export default function TransactionPage() {
                 <Collapsible.Panel id="transaction-filter-fields">
                     <form onSubmit={applyFilters} className="mt-4 space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <label className="space-y-1 text-sm">
+                        <span className="font-medium">Mã giao dịch</span>
+                        <Input
+                            value={filterForm.transaction_code}
+                            onChange={(event) => updateFilter("transaction_code", event.target.value.toUpperCase())}
+                            placeholder="Ví dụ: GD-20261224-A1B2"
+                            className="font-mono uppercase"
+                        />
+                    </label>
                     <label className="space-y-1 text-sm">
                         <span className="font-medium">Ghi chú</span>
                         <Input value={filterForm.note} onChange={(event) => updateFilter("note", event.target.value)} placeholder="Tìm trong ghi chú" />

@@ -191,6 +191,13 @@ fun TransactionRowCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    transaction.transactionCode?.let { code ->
+                        Text(
+                            text = code,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     Text(
                         text = formatDisplayDate(transaction.date),
                         style = MaterialTheme.typography.labelSmall,

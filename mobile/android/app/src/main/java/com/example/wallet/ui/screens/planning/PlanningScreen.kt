@@ -170,10 +170,8 @@ private fun Payments(api: Requests, wallets: List<Wallet>, refresh: () -> Unit) 
             else Field("Dịch vụ, ví dụ Spotify", name) { name = it }
             Field(if (card) "Dự kiến (đ, có thể bỏ trống)" else "Số tiền (đ)", amount, true) { amount = it }
             DateField("Hạn tiếp theo", due) { due = it }
-            if (!card) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(1, 3, 6, 12).forEach { n ->
-                    FilterChip(months == n, { months = n }, { Text("$n tháng") })
-                }
+            if (!card) Field("Nhắc lại sau (số tháng, 1–120)", months.toString(), true) {
+                it.toIntOrNull()?.takeIf { value -> value in 1..120 }?.let { value -> months = value }
             }
             Field("Nhắc trước 0–365 ngày", lead, true) { lead = it }
             Row {

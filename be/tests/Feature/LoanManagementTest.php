@@ -167,6 +167,41 @@ class LoanManagementTest extends TestCase
         $this->assertSame(Transaction::STATUS_PENDING, $loan->fresh()->status);
     }
 
+    public function test_a_stale_completed_status_is_still_reported_as_outstanding(): void
+    {
+        $user = $this->createUser('stale-loan-owner@example.com');
+        $this->actingAs($user, 'sanctum');
+        $wallet = Wallet::create([
+            'name' => 'Main wallet',
+            'user_id' => $user->id,
+            'wallet_type' => 'cash',
+        ]);
+        $category = Category::create([
+            'name' => 'Cho vay',
+            'type' => 'expense',
+            'user_id' => $user->id,
+        ]);
+        Category::create([
+            'name' => 'Thu hồi cho vay',
+            'type' => 'income',
+            'user_id' => $user->id,
+        ]);
+
+        $loan = $this->createTransaction($user, $wallet, $category, Transaction::STATUS_COMPLETED);
+
+        $this->getJson('/api/v1/transaction/report')
+            ->assertOk()
+            ->assertJsonPath('data.transactions.0.loan_type', Transaction::LOAN_TYPE_LENDING)
+            ->assertJsonPath('data.transactions.0.status', Transaction::STATUS_COMPLETED)
+            ->assertJsonPath('data.transactions.0.remaining_amount', 500);
+
+        $this->patchJson("/api/v1/transaction/{$loan->id}/status", [
+            'status' => Transaction::STATUS_COMPLETED,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.repayment.amount', 500);
+    }
+
     public function test_loan_status_cannot_be_changed_for_an_ordinary_or_foreign_transaction(): void
     {
         $owner = $this->createUser('loan-owner@example.com');

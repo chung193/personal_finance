@@ -650,9 +650,11 @@ object ApiClient {
         }
         return Transaction(
             id = obj.getLong("id"),
+            transactionCode = obj.optStringOrNull("transaction_code"),
             note = obj.optString("note", ""),
             date = obj.optString("date", "").take(10),
             amount = obj.optDouble("amount", 0.0),
+            remainingAmount = obj.optDoubleOrNull("remaining_amount"),
             status = obj.optStringOrNull("status"),
             loanType = obj.optStringOrNull("loan_type"),
             loanTransactionId = obj.optLongOrNull("loan_transaction_id"),
@@ -716,6 +718,9 @@ object ApiClient {
 
     private fun JSONObject.optLongOrNull(key: String): Long? =
         if (isNull(key)) null else optLong(key)
+
+    private fun JSONObject.optDoubleOrNull(key: String): Double? =
+        if (isNull(key)) null else optDouble(key)
 
     private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
 

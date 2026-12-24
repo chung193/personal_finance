@@ -26,7 +26,7 @@ class SubscriptionController extends BaseController
             'name' => [$card ? 'nullable' : 'required', 'string', 'max:80'],
             'amount' => ['required', 'integer', $card ? 'min:0' : 'min:1', 'max:999999999999'],
             'due' => 'required|date_format:Y-m-d',
-            'months' => $card ? 'required|integer|in:1' : 'required|integer|in:1,3,6,12',
+            'months' => $card ? 'required|integer|in:1' : 'required|integer|min:1|max:120',
             'lead' => 'required|integer|min:0|max:365',
         ]);
         if ($card) {

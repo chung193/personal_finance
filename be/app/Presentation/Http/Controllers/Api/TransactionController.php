@@ -55,6 +55,7 @@ class TransactionController extends BaseController
             'wallet_id' => ['nullable', 'integer', 'min:1'],
             'category_id' => ['nullable', 'integer', 'min:1'],
             'event_id' => ['nullable', 'integer', 'min:1'],
+            'transaction_code' => ['nullable', 'string', 'max:20'],
             'min_amount' => ['nullable', 'numeric', 'min:0'],
             'max_amount' => ['nullable', 'numeric', 'min:0'],
             'note' => ['nullable', 'string', 'max:255'],
@@ -97,6 +98,9 @@ class TransactionController extends BaseController
         }
         if (isset($filters['event_id'])) {
             $query->where('event_id', $filters['event_id']);
+        }
+        if (isset($filters['transaction_code']) && trim($filters['transaction_code']) !== '') {
+            $query->where('transaction_code', 'like', '%'.addcslashes(strtoupper(trim($filters['transaction_code'])), '%_\\').'%');
         }
         if (isset($filters['min_amount'])) {
             $query->where('amount', '>=', $filters['min_amount']);
@@ -193,10 +197,6 @@ class TransactionController extends BaseController
 
             if (! $transaction->isLoanPrincipal()) {
                 abort(422, 'Chỉ có thể hoàn thành giao dịch đi vay hoặc cho vay.');
-            }
-
-            if ($transaction->status === $validated['status']) {
-                return ['transaction' => $transaction, 'repayment' => null];
             }
 
             $repaidAmount = (float) Transaction::query()

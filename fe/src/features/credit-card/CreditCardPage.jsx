@@ -199,7 +199,8 @@ function CardTransactions({ transactions, wallets }) {
                                     <div className="min-w-0">
                                         <p className="font-medium">{getCardTransactionLabel(transaction)}</p>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            {formatTransactionDate(transaction.date)} · {transaction.wallet?.name ?? walletNames.get(String(transaction.wallet_id))}
+                                            <span className="font-mono text-primary">{transaction.transaction_code ?? "Chưa có mã"}</span>
+                                            {" · "}{formatTransactionDate(transaction.date)} · {transaction.wallet?.name ?? walletNames.get(String(transaction.wallet_id))}
                                         </p>
                                     </div>
                                     <strong className={`shrink-0 text-right text-sm ${isDebit ? "money-expense" : "money-income"}`}>
@@ -217,6 +218,7 @@ function CardTransactions({ transactions, wallets }) {
                     <table className="w-full min-w-[640px] text-sm">
                         <thead className="border-b border-border bg-muted/50 text-left">
                             <tr>
+                                <th className="px-3 py-3 font-medium">{bi("Mã", "Code")}</th>
                                 <th className="px-3 py-3 font-medium">{bi("Ngày", "Date")}</th>
                                 <th className="px-3 py-3 font-medium">{bi("Thẻ", "Card")}</th>
                                 <th className="px-3 py-3 font-medium">{bi("Giao dịch", "Transaction")}</th>
@@ -229,6 +231,7 @@ function CardTransactions({ transactions, wallets }) {
                                 const isDebit = transactionIsDebit(transaction)
                                 return (
                                     <tr key={transaction.id}>
+                                        <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-primary">{transaction.transaction_code ?? "Chưa có mã"}</td>
                                         <td className="whitespace-nowrap px-3 py-3">{formatTransactionDate(transaction.date)}</td>
                                         <td className="px-3 py-3">{transaction.wallet?.name ?? walletNames.get(String(transaction.wallet_id))}</td>
                                         <td className="px-3 py-3">{getCardTransactionLabel(transaction)}</td>

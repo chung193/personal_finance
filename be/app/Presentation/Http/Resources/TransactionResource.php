@@ -11,12 +11,14 @@ class TransactionResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'transaction_code' => $this->transaction_code,
             'note' => $this->note,
             'date' => $this->date,
             'amount' => $this->amount,
             'status' => $this->status,
             'loan_type' => $this->loanManagementType(),
             'loan_transaction_id' => $this->loan_transaction_id,
+            'remaining_amount' => $this->getRemainingLoanAmount(),
             'type' => $this->type,
             'wallet_id' => $this->wallet_id,
             'related_wallet_id' => $this->related_wallet_id,

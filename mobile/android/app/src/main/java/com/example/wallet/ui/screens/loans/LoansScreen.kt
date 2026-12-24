@@ -51,6 +51,14 @@ import com.example.wallet.ui.theme.WalletThemeTokens
 
 private val principalLoanTypes = setOf("borrowing", "lending")
 
+private fun outstandingAmount(transaction: Transaction): Double =
+    transaction.remainingAmount
+        ?.coerceAtLeast(0.0)
+        ?: if (transaction.status == "pending") transaction.amount else 0.0
+
+private fun isOutstanding(transaction: Transaction): Boolean =
+    transaction.loanType in principalLoanTypes && outstandingAmount(transaction) >= 0.01
+
 @Composable
 fun LoansScreen(
     state: WalletUiState,
@@ -76,18 +84,18 @@ fun LoansScreen(
     val displayedLoans = remember(tabFiltered, statusFilter) {
         tabFiltered.filter { tx ->
             when (statusFilter) {
-                "pending" -> tx.loanType in principalLoanTypes && tx.status == "pending"
-                "completed" -> tx.loanType !in principalLoanTypes || tx.status == "completed"
+                "pending" -> isOutstanding(tx)
+                "completed" -> !isOutstanding(tx)
                 else -> true
             }
         }.sortedWith(compareByDescending<Transaction> { it.date.take(10) }.thenByDescending { it.id })
     }
 
-    val pendingCount = tabFiltered.count { it.loanType in principalLoanTypes && it.status == "pending" }
+    val pendingCount = tabFiltered.count(::isOutstanding)
     val pendingAmount = tabFiltered
-        .filter { it.loanType in principalLoanTypes && it.status == "pending" }
-        .sumOf { it.amount }
-    val completedCount = tabFiltered.count { it.loanType in principalLoanTypes && it.status == "completed" }
+        .filter(::isOutstanding)
+        .sumOf(::outstandingAmount)
+    val completedCount = tabFiltered.count { !isOutstanding(it) && it.loanType in principalLoanTypes }
 
     Column(modifier = Modifier.fillMaxSize()) {
         MinimalTopBar(
@@ -254,7 +262,7 @@ private fun LoanTransactionCard(
 ) {
     val semantic = WalletThemeTokens.colors
     val isPrincipal = transaction.loanType in principalLoanTypes
-    val isPending = isPrincipal && transaction.status == "pending"
+    val isPending = isOutstanding(transaction)
     val isIncome = transaction.category?.type == "income"
 
     val loanLabel = when (transaction.loanType) {
@@ -313,6 +321,13 @@ private fun LoanTransactionCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                transaction.transactionCode?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 Text(
                     "${transaction.wallet?.name ?: "Không xác định"} • ${formatDisplayDate(transaction.date)}",
                     style = MaterialTheme.typography.bodySmall,

@@ -6,6 +6,11 @@ import { dateLabel, field, formData, input, money, panel, today, useData } from 
 
 const cycles = { 1: "Hàng tháng", 3: "Hàng quý", 6: "6 tháng", 12: "Hàng năm" }
 
+function cycleLabel(months) {
+    const value = Number(months)
+    return cycles[value] ?? `Mỗi ${value} tháng`
+}
+
 export default function Subscriptions() {
     const { data, run, busy, error } = useData("subscriptions")
     const { data: wallets } = useData("wallet/all")
@@ -46,9 +51,19 @@ export default function Subscriptions() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {!edit.wallet_id && <label className={field}>Dịch vụ<input required name="name" className={input} placeholder="iCloud, Spotify…" maxLength={80} defaultValue={edit.name} /></label>}
                 <label className={field}>{edit.wallet_id ? "Dự kiến (đ, tùy chọn)" : "Số tiền (đ)"}<input required={!edit.wallet_id} name="amount" type="number" min={edit.wallet_id ? 0 : 1} max="999999999999" className={input} defaultValue={edit.amount} /></label>
-                {!edit.wallet_id && <label className={field}>Chu kỳ<select name="months" className={input} defaultValue={edit.months}>
-                    {Object.entries(cycles).map(([n,title]) => <option key={n} value={n}>{title}</option>)}
-                </select></label>}
+                {!edit.wallet_id && <label className={field}>Nhắc lại sau (số tháng)
+                    <input
+                        required
+                        name="months"
+                        type="number"
+                        min="1"
+                        max="120"
+                        step="1"
+                        className={input}
+                        defaultValue={edit.months ?? 1}
+                    />
+                    <span className="text-xs text-muted-foreground">Có thể nhập từ 1 đến 120 tháng.</span>
+                </label>}
                 <label className={field}>Hạn tiếp theo<input required name="due" type="date" className={input} defaultValue={edit.due || today()} /></label>
                 <label className={field}>Nhắc trước (ngày)<input required name="lead" type="number" min="0" max="365" className={input} defaultValue={edit.lead ?? 3} /></label>
             </div>
@@ -61,7 +76,7 @@ export default function Subscriptions() {
             const days = differenceInCalendarDays(parseISO(row.due), new Date())
             return <article key={row.id} className={panel}>
                 <div className="flex flex-wrap justify-between gap-2 font-semibold"><h2>{row.wallet_id && "Trả thẻ · "}{row.name}</h2>{Number(row.amount) > 0 && <span className="money-value">{money(row.amount)}</span>}</div>
-                <p className="text-sm">{cycles[row.months]} · Hạn {dateLabel(row.due)} · Nhắc trước {row.lead} ngày</p>
+                <p className="text-sm">{cycleLabel(row.months)} · Hạn {dateLabel(row.due)} · Nhắc trước {row.lead} ngày</p>
                 {days <= row.lead && <p className="font-medium text-destructive">{days < 0 ? "Quá hạn " + (-days) + " ngày" : days ? "Còn " + days + " ngày" : "Đến hạn hôm nay"}</p>}
                 {!edit && <div className="flex flex-wrap gap-2">
                     <Button disabled={busy} onClick={() => window.confirm("Đã đóng kỳ " + dateLabel(row.due) + " của " + row.name + "?") && change(() => api.post(url + "/paid", {due: row.due}))}>Đã đóng</Button>

@@ -163,7 +163,7 @@ export default function EventDetailsPage() {
             : ""
         showConfirm(
             transaction.transaction_subtype === "transfer" ? "Xóa chuyển tiền?" : "Xóa giao dịch?",
-            `Bạn có chắc muốn xóa giao dịch “${transaction.note || transaction.id}”?${transferNotice}`,
+            `Bạn có chắc muốn xóa giao dịch “${transaction.transaction_code || transaction.note || transaction.id}”?${transferNotice}`,
             () => void deleteTransactions([transaction.id])
         )
     }

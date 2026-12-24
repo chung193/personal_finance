@@ -84,6 +84,15 @@ export function createTransactionColumns({
                 />
             ),
         }),
+        columnHelper.accessor("transaction_code", {
+            header: sortableHeader(bi("Mã giao dịch", "Transaction code")),
+            enableSorting: true,
+            meta: { label: bi("Mã giao dịch", "Transaction code") },
+            cell: ({ getValue }) => (
+                <span className="font-mono text-xs font-semibold text-primary">{getValue() ?? "Chưa có mã"}</span>
+            ),
+            sortFn: "alphanumeric",
+        }),
         columnHelper.accessor("date", {
             header: sortableHeader(bi("Ngày", "Date")),
             enableSorting: true,

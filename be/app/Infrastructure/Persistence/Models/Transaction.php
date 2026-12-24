@@ -5,6 +5,7 @@ namespace App\Infrastructure\Persistence\Models;
 use App\Application\Services\FamilyLedger;
 use App\Infrastructure\Persistence\Models\Concerns\BelongsToAuthenticatedUser;
 use App\Infrastructure\Persistence\Scopes\AuthenticatedUserScope;
+use Carbon\Carbon;
 use Database\Factories\TransactionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -22,6 +23,20 @@ class Transaction extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (Transaction $transaction) {
+            if (! $transaction->transaction_code) {
+                $date = $transaction->date
+                    ? Carbon::parse((string) $transaction->date)->format('Ymd')
+                    : now()->format('Ymd');
+
+                do {
+                    $code = 'GD-'.$date.'-'.Str::upper(Str::random(4));
+                } while (self::withoutGlobalScopes()->where('transaction_code', $code)->exists());
+
+                $transaction->transaction_code = $code;
+            }
+        });
+
         static::saving(function (Transaction $transaction) {
             if ($transaction->isDirty('wallet_id')) {
                 $transaction->recorded_family_id = DB::table('wallets')
@@ -32,6 +47,7 @@ class Transaction extends Model
 
     protected $fillable = [
         'user_id',
+        'transaction_code',
         'note',
         'date',
         'amount',
@@ -124,6 +140,24 @@ class Transaction extends Model
             self::LOAN_TYPE_BORROWING,
             self::LOAN_TYPE_LENDING,
         ], true);
+    }
+
+    /**
+     * Return the amount of a loan that has not yet been repaid or collected.
+     *
+     * This is deliberately calculated from linked repayment transactions instead
+     * of the status column, since status may be stale for transactions created
+     * before loan tracking was introduced.
+     */
+    public function getRemainingLoanAmount(): float
+    {
+        if (! $this->isLoanPrincipal()) {
+            return 0.0;
+        }
+
+        $repaidAmount = (float) $this->loanRepayments()->sum('amount');
+
+        return max(0.0, round((float) $this->amount - $repaidAmount, 2));
     }
 
     /**

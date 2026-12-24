@@ -424,7 +424,7 @@ private fun CreditCardsTab(
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(label, style = MaterialTheme.typography.titleMedium)
                                 Text(
-                                    "${formatDisplayDate(tx.date)} · ${tx.wallet?.name ?: ""}",
+                                    "${tx.transactionCode ?: "Chưa có mã"} · ${formatDisplayDate(tx.date)} · ${tx.wallet?.name ?: ""}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
