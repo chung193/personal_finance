@@ -104,6 +104,7 @@ fun TransactionRowCard(
     onClick: () -> Unit,
     onDelete: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    showDate: Boolean = true,
 ) {
     val semantic = WalletThemeTokens.colors
     val isTransfer = transaction.isTransfer
@@ -198,14 +199,16 @@ fun TransactionRowCard(
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    Text(
-                        text = formatDisplayDate(transaction.date),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (showDate) {
+                        Text(
+                            text = formatDisplayDate(transaction.date),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     transaction.wallet?.name?.let { walletName ->
                         Text(
-                            text = "• $walletName",
+                            text = if (showDate || !transaction.transactionCode.isNullOrBlank()) "• $walletName" else walletName,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

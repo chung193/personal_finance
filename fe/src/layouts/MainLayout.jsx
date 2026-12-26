@@ -25,6 +25,8 @@ import {
     Languages,
     Coins,
     Plus,
+    Sparkles,
+    LayoutGrid,
 } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Toaster } from "@/components/ui/toast"
@@ -72,6 +74,13 @@ const navigation = [
         items: [
             { labelKey: "salary", icon: Banknote, href: "/salary" },
             { labelKey: "split", icon: HandCoins, href: "/split-expenses" },
+        ],
+    },
+    {
+        titleKey: "about",
+        items: [
+            { labelKey: "whatsNew", icon: Sparkles, href: "/whats-new" },
+            { labelKey: "allFeatures", icon: LayoutGrid, href: "/features" },
         ],
     },
 ];

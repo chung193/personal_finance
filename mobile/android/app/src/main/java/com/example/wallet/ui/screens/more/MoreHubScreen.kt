@@ -18,6 +18,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Groups
@@ -39,6 +41,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.wallet.BuildConfig
 import com.example.wallet.ui.WalletUiState
 import com.example.wallet.ui.components.MinimalCard
 import com.example.wallet.ui.theme.WalletThemeTokens
@@ -52,6 +55,8 @@ enum class SecondaryRoute {
     SPLIT_EXPENSES,
     BILL_TRACKING,
     SALARY,
+    WHATS_NEW,
+    ALL_FEATURES,
     ADMIN_USERS,
     SETTINGS,
 }
@@ -76,6 +81,8 @@ fun MoreHubScreen(
     }
 
     val tiles = buildList {
+        add(HubTile(SecondaryRoute.WHATS_NEW, "Có gì mới", "Cải tiến phiên bản ${BuildConfig.VERSION_NAME}", Icons.Rounded.AutoAwesome, semantic.warning, semantic.warningSoft))
+        add(HubTile(SecondaryRoute.ALL_FEATURES, "Tất cả tính năng", "Khám phá mọi công cụ", Icons.Rounded.Apps, MaterialTheme.colorScheme.primary, semantic.primarySoft))
         add(HubTile(SecondaryRoute.NET_WORTH, "Tài sản ròng", "Vàng, bạc và ngoại tệ", Icons.Rounded.AccountBalanceWallet, semantic.income, semantic.incomeSoft))
         add(HubTile(SecondaryRoute.NOTIFICATIONS, "Thông báo", "${state.unreadNotificationCount} chưa đọc", Icons.Rounded.Notifications, semantic.warning, semantic.warningSoft))
         add(HubTile(SecondaryRoute.PAYMENTS, "Lịch thanh toán", "Thẻ tín dụng và đăng ký", Icons.Rounded.Event, semantic.warning, semantic.warningSoft))

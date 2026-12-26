@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.wallet.core.currentYearMonth
+import com.example.wallet.core.formatGroupDate
 import com.example.wallet.core.formatMoney
 import com.example.wallet.core.monthDateRange
 import com.example.wallet.core.toMonthString
@@ -101,6 +102,9 @@ fun TransactionsScreen(
 
     val totalFiltered = remember(state.filteredTransactions) {
         state.filteredTransactions.sumOf { it.amount }
+    }
+    val groupedTransactions = remember(state.filteredTransactions) {
+        state.filteredTransactions.groupBy { it.date.take(10) }.toList()
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -426,21 +430,27 @@ fun TransactionsScreen(
                         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 104.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        items(state.filteredTransactions, key = { it.id }) { tx ->
-                            val isSelected = tx.id in selectedIds
-                            TransactionRowCard(
-                                transaction = tx,
-                                selected = isSelected,
-                                selectionMode = selectionMode,
-                                onClick = {
-                                    if (selectionMode) {
-                                        selectedIds = if (isSelected) selectedIds - tx.id else selectedIds + tx.id
-                                    } else {
-                                        onEditTransaction(tx)
-                                    }
-                                },
-                                onDelete = { pendingDeleteIds = listOf(tx.id) },
-                            )
+                        groupedTransactions.forEach { (date, dayTransactions) ->
+                            item(key = "day-$date") {
+                                TransactionDayHeader(date = date, count = dayTransactions.size)
+                            }
+                            items(dayTransactions, key = { it.id }) { tx ->
+                                val isSelected = tx.id in selectedIds
+                                TransactionRowCard(
+                                    transaction = tx,
+                                    selected = isSelected,
+                                    selectionMode = selectionMode,
+                                    onClick = {
+                                        if (selectionMode) {
+                                            selectedIds = if (isSelected) selectedIds - tx.id else selectedIds + tx.id
+                                        } else {
+                                            onEditTransaction(tx)
+                                        }
+                                    },
+                                    onDelete = { pendingDeleteIds = listOf(tx.id) },
+                                    showDate = false,
+                                )
+                            }
                         }
                     }
                 }
@@ -461,5 +471,34 @@ fun TransactionsScreen(
             },
             onDismiss = { pendingDeleteIds = null },
         )
+    }
+}
+
+@Composable
+private fun TransactionDayHeader(
+    date: String,
+    count: Int,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = formatGroupDate(date),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = "$count giao dịch",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

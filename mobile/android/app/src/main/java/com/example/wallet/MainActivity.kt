@@ -65,6 +65,8 @@ import com.example.wallet.ui.ToastEvent
 import com.example.wallet.data.remote.ApiClient
 import com.example.wallet.data.model.Wallet
 import com.example.wallet.ui.WalletViewModel
+import com.example.wallet.ui.screens.about.AllFeaturesScreen
+import com.example.wallet.ui.screens.about.WhatsNewScreen
 import com.example.wallet.ui.screens.auth.AuthFlowScreen
 import com.example.wallet.ui.screens.budgets.BudgetsScreen
 import com.example.wallet.ui.screens.categories.CategoriesScreen
@@ -467,6 +469,16 @@ private fun WalletAppRoot(
                                     onBack = popOverlay,
                                     onUpdateInput = viewModel::updateSalaryInput,
                                     onReset = viewModel::resetSalaryInput,
+                                )
+
+                                SecondaryRoute.WHATS_NEW -> WhatsNewScreen(
+                                    onBack = popOverlay,
+                                    onOpenAllFeatures = { pushOverlay(AppOverlay.Sub(SecondaryRoute.ALL_FEATURES)) },
+                                )
+
+                                SecondaryRoute.ALL_FEATURES -> AllFeaturesScreen(
+                                    onBack = popOverlay,
+                                    onOpenWhatsNew = { pushOverlay(AppOverlay.Sub(SecondaryRoute.WHATS_NEW)) },
                                 )
 
                                 SecondaryRoute.ADMIN_USERS -> AdminUsersScreen(
