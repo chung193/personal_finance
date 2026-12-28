@@ -1,0 +1,10 @@
+# OS / editor files
+.DS_Store
+Thumbs.db
+
+# JVM crash logs and replay recordings
+hs_err_pid*.log
+replay_pid*.log
+
+# Android release build artifacts (publish app-release.apk via GitHub Releases)
+mobile/android/app/release/
