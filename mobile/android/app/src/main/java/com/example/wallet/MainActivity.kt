@@ -21,14 +21,21 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.FloatingActionButton
@@ -53,12 +60,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.wallet.data.model.AutoFillDraft
 import com.example.wallet.data.model.Transaction
 import com.example.wallet.data.model.NotificationItem
 import com.example.wallet.ui.ToastEvent
@@ -198,6 +208,9 @@ private fun WalletAppRoot(
         if (state.session == null) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
+                topBar = {
+                    if (!state.isOnline) OfflineStatusBanner(pendingCount = state.pendingSyncCount)
+                },
                 snackbarHost = {
                     WalletSnackbarHost(hostState = snackbarHostState, lastToast = lastToast)
                 },
@@ -223,6 +236,7 @@ private fun WalletAppRoot(
             var showTransactionSheet by remember { mutableStateOf(false) }
             var editingTransaction by remember { mutableStateOf<Transaction?>(null) }
             var presetEventId by remember { mutableStateOf<Long?>(null) }
+            var activeAutoFill by remember { mutableStateOf<AutoFillDraft?>(null) }
 
             var showTransferSheet by remember { mutableStateOf(false) }
             var editingTransfer by remember { mutableStateOf<Transaction?>(null) }
@@ -253,6 +267,7 @@ private fun WalletAppRoot(
                 }
             }
             val openTransactionCreator: (Long?) -> Unit = { eventId ->
+                activeAutoFill = null
                 editingTransaction = null
                 presetEventId = eventId
                 showTransactionSheet = true
@@ -266,9 +281,30 @@ private fun WalletAppRoot(
                     editingTransfer = tx
                     showTransferSheet = true
                 } else {
+                    activeAutoFill = null
                     editingTransaction = tx
                     presetEventId = null
                     showTransactionSheet = true
+                }
+            }
+
+            LaunchedEffect(
+                state.session?.id,
+                state.autoFillEnabled,
+                state.pendingAutoFills,
+                activeAutoFill,
+                showTransactionSheet,
+                showTransferSheet,
+            ) {
+                if (state.session == null || !state.autoFillEnabled) return@LaunchedEffect
+                if (!showTransactionSheet && !showTransferSheet && activeAutoFill == null) {
+                    val next = state.pendingAutoFills.firstOrNull()
+                    if (next != null) {
+                        activeAutoFill = next
+                        editingTransaction = null
+                        presetEventId = null
+                        showTransactionSheet = true
+                    }
                 }
             }
 
@@ -280,6 +316,9 @@ private fun WalletAppRoot(
 
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
+                topBar = {
+                    if (!state.isOnline) OfflineStatusBanner(pendingCount = state.pendingSyncCount)
+                },
                 snackbarHost = {
                     WalletSnackbarHost(hostState = snackbarHostState, lastToast = lastToast)
                 },
@@ -502,6 +541,7 @@ private fun WalletAppRoot(
                                     onCreateTelegramLink = viewModel::createTelegramLink,
                                     onDisconnectTelegram = viewModel::disconnectTelegram,
                                     onClearTelegramMessage = viewModel::clearTelegramMessage,
+                                    onSetAutoFillEnabled = viewModel::setAutoFillEnabled,
                                     onOpenAdminUsers = { pushOverlay(AppOverlay.Sub(SecondaryRoute.ADMIN_USERS)) },
                                     onResetData = { viewModel.resetAllFinancialData {} },
                                     onLogout = viewModel::logout,
@@ -525,18 +565,24 @@ private fun WalletAppRoot(
 
             if (showTransactionSheet) {
                 var shared by remember { mutableStateOf(emptyList<Wallet>()) }
-                LaunchedEffect(state.session?.token) {
+                LaunchedEffect(state.session?.token, state.isOnline) {
+                    if (!state.isOnline) {
+                        shared = emptyList()
+                        return@LaunchedEffect
+                    }
                     try {
                         shared = ApiClient.familyWallets(requireNotNull(state.session).token)
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
                     } catch (_: Exception) {
+                        shared = emptyList()
                         snackbarHostState.showSnackbar("Không tải được ví chung. Thử mở lại mẫu giao dịch.")
                     }
                 }
                 TransactionFormSheet(
                     editing = editingTransaction,
                     presetEventId = presetEventId,
+                    autoFill = activeAutoFill,
                     wallets = state.wallets + shared,
                     categoryTree = state.categoryTree,
                     events = state.events,
@@ -557,10 +603,16 @@ private fun WalletAppRoot(
                             amount = amount,
                             date = date,
                             note = note,
-                            onComplete = onComplete,
+                            onComplete = {
+                                activeAutoFill?.let { draft -> viewModel.removeAutoFillDraft(draft.id) }
+                                activeAutoFill = null
+                                onComplete()
+                            },
                         )
                     },
                     onDismiss = {
+                        activeAutoFill?.let { draft -> viewModel.removeAutoFillDraft(draft.id) }
+                        activeAutoFill = null
                         showTransactionSheet = false
                         editingTransaction = null
                         presetEventId = null
@@ -590,6 +642,47 @@ private fun WalletAppRoot(
                         showTransferSheet = false
                         editingTransfer = null
                     },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfflineStatusBanner(pendingCount: Int) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = Color(0xFFC62828),
+        contentColor = Color.White,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.CloudOff,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Không có kết nối mạng",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White,
+                )
+                Text(
+                    text = if (pendingCount > 0) {
+                        "$pendingCount giao dịch đang chờ đồng bộ khi có mạng trở lại."
+                    } else {
+                        "Giao dịch mới sẽ được lưu và tự đồng bộ khi có mạng trở lại."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.92f),
                 )
             }
         }

@@ -1,10 +1,18 @@
 package com.example.wallet.ui.screens.settings
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.Switch
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -193,6 +201,7 @@ fun SettingsScreen(
     onCreateTelegramLink: () -> Unit,
     onDisconnectTelegram: () -> Unit,
     onClearTelegramMessage: () -> Unit,
+    onSetAutoFillEnabled: (Boolean) -> Unit,
     onOpenAdminUsers: () -> Unit,
     onResetData: () -> Unit,
     onLogout: () -> Unit,
@@ -204,6 +213,17 @@ fun SettingsScreen(
     var confirmLogout by remember { mutableStateOf(false) }
     var appearanceError by remember { mutableStateOf<String?>(null) }
     var imageTarget by remember { mutableStateOf<String?>(null) }
+    var notificationAccessGranted by remember { mutableStateOf(hasNotificationListenerAccess(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationAccessGranted = hasNotificationListenerAccess(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val darkTheme = when (state.themePreference) {
         ThemePreference.SYSTEM -> isSystemInDarkTheme()
@@ -490,6 +510,75 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
+                            Text("Tự động điền từ thông báo", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Đọc biến động số dư MoMo và ứng dụng ngân hàng để điền sẵn giao dịch.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = state.autoFillEnabled,
+                            onCheckedChange = onSetAutoFillEnabled,
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (notificationAccessGranted) semantic.incomeSoft
+                        else MaterialTheme.colorScheme.surfaceVariant,
+                    ) {
+                        Text(
+                            if (notificationAccessGranted) "Đã có quyền đọc thông báo"
+                            else "Chưa có quyền đọc thông báo",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (notificationAccessGranted) semantic.income
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Khi bật, ứng dụng sẽ nhận diện số tiền, chiều thu/chi và nội dung từ thông báo MoMo hoặc ngân hàng để mở sẵn mẫu giao dịch. Dữ liệu thông báo chỉ được xử lý trên thiết bị.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (state.pendingAutoFills.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "${state.pendingAutoFills.size} giao dịch đang chờ điền sẵn.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            if (notificationAccessGranted) "Quản lý quyền đọc thông báo"
+                            else "Mở cài đặt quyền đọc thông báo",
+                        )
+                    }
+                }
+            }
+
+            item {
+                MinimalCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text("Telegram", style = MaterialTheme.typography.titleMedium)
                             Text(
                                 "Gửi tin nhắn cho bot để tạo giao dịch.",
@@ -714,3 +803,6 @@ fun SettingsScreen(
         )
     }
 }
+
+private fun hasNotificationListenerAccess(context: Context): Boolean =
+    NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)

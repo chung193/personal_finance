@@ -38,8 +38,18 @@ private fun detectWallet(rawDescription: String, wallets: List<Wallet>): Pair<Wa
             name.isNotBlank() && (normalizedDescription == name || normalizedDescription.endsWith(" $name"))
         } ?: return null to rawDescription
     val wordsToRemove = wallet.name.trim().split(Regex("\\s+")).size
-    val words = rawDescription.trim().split(Regex("\\s+"))
-    return wallet to words.dropLast(wordsToRemove).joinToString(" ").trim()
+    return wallet to dropLastWords(rawDescription, wordsToRemove)
+}
+
+private fun dropLastWords(raw: String, count: Int): String {
+    var end = raw.length
+    var remaining = count
+    while (remaining > 0 && end > 0) {
+        while (end > 0 && raw[end - 1].isWhitespace()) end--
+        while (end > 0 && !raw[end - 1].isWhitespace()) end--
+        remaining--
+    }
+    return raw.substring(0, end).trimEnd()
 }
 
 fun quickExpense(
@@ -60,11 +70,12 @@ fun quickExpense(
     val amount = runCatching { number.toBigDecimal().movePointRight(power).longValueExact() }.getOrNull() ?: return null
     if (amount <= 0) return null
     val (wallet, cleanDescription) = detectWallet(description, wallets)
-    val noteText = buildString {
-        append(digits)
-        if (unit.isNotBlank()) append(' ').append(unit)
-        if (cleanDescription.isNotBlank()) append(' ').append(cleanDescription)
-    }.trim()
+    val noteText = if (wallet == null) {
+        note
+    } else {
+        val wordsToRemove = wallet.name.trim().split(Regex("\\s+")).size
+        dropLastWords(note, wordsToRemove).ifBlank { note }
+    }
     val text = normalize(cleanDescription)
     fun has(phrase: String, word: String) = word.isNotBlank() && " $word " in " $phrase "
     val rule = quickRules.find { (_, words) -> words.any { has(text, it) } }

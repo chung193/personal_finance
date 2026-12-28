@@ -23,7 +23,7 @@ class Transaction extends Model
 
     protected static function booted(): void
     {
-        static::creating(function (Transaction $transaction) {
+        static::saving(function (Transaction $transaction) {
             if (! $transaction->transaction_code) {
                 $date = $transaction->date
                     ? Carbon::parse((string) $transaction->date)->format('Ymd')
@@ -35,9 +35,7 @@ class Transaction extends Model
 
                 $transaction->transaction_code = $code;
             }
-        });
 
-        static::saving(function (Transaction $transaction) {
             if ($transaction->isDirty('wallet_id')) {
                 $transaction->recorded_family_id = DB::table('wallets')
                     ->where('id', $transaction->wallet_id)->value('family_id');

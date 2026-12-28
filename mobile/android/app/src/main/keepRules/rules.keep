@@ -6,4 +6,6 @@
 -keep class com.example.wallet.data.local.** { *; }
 -keep class com.example.wallet.ui.** { *; }
 -keep class com.example.wallet.PaymentJob { *; }
+-keep class com.example.wallet.OfflineSyncJob { *; }
+-keep class com.example.wallet.NotificationReaderService { *; }
 -keep class com.example.wallet.PaymentMessaging { *; }

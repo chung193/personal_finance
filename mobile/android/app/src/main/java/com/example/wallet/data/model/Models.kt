@@ -124,6 +124,7 @@ data class Transaction(
     val balanceAfter: Double? = null,
     val familyMemberId: Long? = null,
     val familyMemberName: String? = null,
+    val pendingSync: Boolean = false,
 ) {
     val isTransfer: Boolean get() = transactionSubtype == "transfer"
     val effectiveType: String?
@@ -133,6 +134,18 @@ data class Transaction(
             else -> null
         }
 }
+
+/** A transaction draft parsed from a bank / e-wallet notification. */
+data class AutoFillDraft(
+    val id: String,
+    val packageName: String,
+    val appName: String,
+    val amount: Long,
+    val type: String, // "income", "expense"
+    val note: String,
+    val date: String, // ISO yyyy-MM-dd
+    val createdAt: Long,
+)
 
 data class WalletRef(
     val id: Long,

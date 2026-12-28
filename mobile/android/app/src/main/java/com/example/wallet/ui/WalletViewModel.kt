@@ -1,21 +1,33 @@
 package com.example.wallet.ui
 
 import com.example.wallet.paymentSync
+import com.example.wallet.scheduleOfflineSync
 import com.example.wallet.data.model.CardReminder
 import android.app.Application
+import android.content.SharedPreferences
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.wallet.core.currentYearMonth
+import com.example.wallet.core.matchesFilters
 import com.example.wallet.core.monthDateRange
+import com.example.wallet.core.sortTransactionsNewestFirst
 import com.example.wallet.core.toMonthString
 import com.example.wallet.data.analytics.CreditCardSummary
 import com.example.wallet.data.analytics.DashboardAnalytics
 import com.example.wallet.data.analytics.FinanceAnalytics
 import com.example.wallet.data.local.AppearanceSettings
 import com.example.wallet.data.local.AppearanceStore
+import com.example.wallet.data.local.AutoFillStore
+import com.example.wallet.data.local.NetworkMonitor
+import com.example.wallet.data.local.OfflineCacheData
+import com.example.wallet.data.local.OfflineCacheStore
+import com.example.wallet.data.local.PendingTransaction
+import com.example.wallet.data.local.PendingTransactionStore
+import com.example.wallet.data.local.PendingTransactionSyncer
 import com.example.wallet.data.local.SessionStore
 import com.example.wallet.data.model.AdminUser
+import com.example.wallet.data.model.AutoFillDraft
 import com.example.wallet.data.model.WalletBalance
 import com.example.wallet.data.model.Category
 import com.example.wallet.data.model.CategoryNode
@@ -45,8 +57,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.time.Instant
 import java.time.YearMonth
 import java.util.UUID
@@ -132,9 +146,22 @@ data class WalletUiState(
     val salaryInput: SalaryInput = SalaryInput(),
     val salaryResult: SalaryResult = FinanceAnalytics.calculateSalary(SalaryInput()),
 
+    // Connectivity, offline queue & auto-fill
+    val isOnline: Boolean = true,
+    val pendingTransactions: List<PendingTransaction> = emptyList(),
+    val pendingAutoFills: List<AutoFillDraft> = emptyList(),
+    val autoFillEnabled: Boolean = true,
+    val cacheSavedAt: Long? = null,
+
     // Mutation indicator
     val mutating: Boolean = false,
 ) {
+    val pendingSyncCount: Int
+        get() = pendingTransactions.size
+
+    val hasCachedData: Boolean
+        get() = wallets.isNotEmpty() || allTransactions.isNotEmpty()
+
     val totalBalance: Double
         get() = walletSummaries.filter { it.wallet.includeInTotal }.sumOf { it.currentBalance }
 
@@ -162,30 +189,138 @@ private fun defaultMonthFilters(ym: YearMonth): TransactionFilters {
 }
 
 class WalletViewModel(application: Application) : AndroidViewModel(application) {
-    private val store = SessionStore(application.applicationContext)
-    private val appearanceStore = AppearanceStore(application.applicationContext)
+    private val appContext = application.applicationContext
+    private val store = SessionStore(appContext)
+    private val appearanceStore = AppearanceStore(appContext)
+    private val autoFillStore = AutoFillStore(appContext)
+    private val pendingStore = PendingTransactionStore(appContext)
+    private val cacheStore = OfflineCacheStore(appContext)
+    private val networkMonitor = NetworkMonitor(appContext)
 
     private val initialSession = store.loadSession()
-    private val _state = MutableStateFlow(
-        WalletUiState(
-            session = initialSession,
-            themePreference = store.loadThemePreference(),
-            appearance = appearanceStore.load(),
-            splitEvents = store.loadSplitEvents(),
-            seenNotificationKeys = initialSession
-                ?.let { store.loadSeenNotificationKeys(it.id) }
-                .orEmpty(),
-        )
-    )
+    private val _state = MutableStateFlow(buildInitialState())
     val state: StateFlow<WalletUiState> = _state.asStateFlow()
+
+    private val autoFillListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == null || key == AutoFillStore.KEY_PENDING || key == AutoFillStore.KEY_ENABLED) {
+            val pending = autoFillStore.loadPending()
+            val enabled = autoFillStore.isEnabled()
+            _state.update { it.copy(pendingAutoFills = pending, autoFillEnabled = enabled) }
+        }
+    }
 
     private val _toasts = MutableSharedFlow<ToastEvent>(extraBufferCapacity = 12)
     val toasts: SharedFlow<ToastEvent> = _toasts.asSharedFlow()
 
     init {
-        if (_state.value.session != null) {
-            refreshAll()
+        autoFillStore.registerListener(autoFillListener)
+        viewModelScope.launch {
+            networkMonitor.observe().collect { online ->
+                val wasOnline = _state.value.isOnline
+                if (wasOnline == online) return@collect
+                _state.update { it.copy(isOnline = online) }
+                if (online) handleBackOnline()
+            }
         }
+        if (_state.value.session != null) {
+            if (_state.value.isOnline && _state.value.pendingTransactions.isNotEmpty()) {
+                viewModelScope.launch {
+                    performPendingSync(showToast = true, refreshAfter = false)
+                    refreshAll()
+                }
+            } else {
+                refreshAll()
+            }
+        }
+    }
+
+    override fun onCleared() {
+        autoFillStore.unregisterListener(autoFillListener)
+        super.onCleared()
+    }
+
+    private fun buildInitialState(): WalletUiState {
+        val session = initialSession
+        val cache = session?.let { cacheStore.load(it.id) }
+        val pending = session?.let { pendingStore.load(it.id) }.orEmpty()
+        val allTx = combineTransactions(cache?.transactions.orEmpty(), pending)
+        val wallets = cache?.wallets.orEmpty()
+        val categories = cache?.categories.orEmpty()
+        val events = cache?.events.orEmpty()
+        val balances = cache?.walletBalances.orEmpty()
+        val dashboardMonth = currentYearMonth()
+        val filters = defaultMonthFilters(currentYearMonth())
+        val dashboardTx = transactionsForMonth(allTx, dashboardMonth)
+
+        return WalletUiState(
+            session = session,
+            themePreference = store.loadThemePreference(),
+            appearance = appearanceStore.load(),
+            splitEvents = store.loadSplitEvents(),
+            seenNotificationKeys = session
+                ?.let { store.loadSeenNotificationKeys(it.id) }
+                .orEmpty(),
+            wallets = wallets,
+            allTransactions = allTx,
+            walletSummaries = FinanceAnalytics.getWalletBalanceSummaries(wallets, allTx),
+            walletBalances = balances,
+            walletBalancesLoaded = cache != null,
+            categories = categories,
+            categoryTree = FinanceAnalytics.orderCategoriesAsTree(categories),
+            events = events,
+            dashboardMonth = dashboardMonth,
+            dashboardTransactions = dashboardTx,
+            dashboardAnalytics = FinanceAnalytics.buildDashboardAnalytics(dashboardTx, dashboardMonth.lengthOfMonth()),
+            transactionFilters = filters,
+            filteredTransactions = filteredFrom(allTx, wallets, filters),
+            isOnline = networkMonitor.isOnline,
+            pendingTransactions = pending,
+            pendingAutoFills = autoFillStore.loadPending(),
+            autoFillEnabled = autoFillStore.isEnabled(),
+            cacheSavedAt = cache?.savedAt,
+        )
+    }
+
+    private fun combineTransactions(
+        serverTransactions: List<Transaction>,
+        pending: List<PendingTransaction>,
+    ): List<Transaction> =
+        serverTransactions.filterNot { it.pendingSync } + pending.map { it.toTransaction() }
+
+    private fun transactionsForMonth(transactions: List<Transaction>, month: YearMonth): List<Transaction> {
+        val key = month.toMonthString()
+        return transactions.filter { it.date.take(7) == key }
+    }
+
+    private fun filteredFrom(
+        allTransactions: List<Transaction>,
+        wallets: List<Wallet>,
+        filters: TransactionFilters,
+    ): List<Transaction> {
+        val matched = sortTransactionsNewestFirst(allTransactions.filter { it.matchesFilters(filters) })
+        return if (wallets.isNotEmpty()) {
+            FinanceAnalytics.attachBalancesAfterTransactions(
+                displayedTransactions = matched,
+                wallets = wallets,
+                allTransactions = allTransactions,
+            )
+        } else {
+            matched
+        }
+    }
+
+    private fun applyPendingState(state: WalletUiState, pending: List<PendingTransaction>): WalletUiState {
+        val base = state.allTransactions.filterNot { it.pendingSync }
+        val combined = combineTransactions(base, pending)
+        val dashboardTx = transactionsForMonth(combined, state.dashboardMonth)
+        return state.copy(
+            pendingTransactions = pending,
+            allTransactions = combined,
+            walletSummaries = FinanceAnalytics.getWalletBalanceSummaries(state.wallets, combined),
+            filteredTransactions = filteredFrom(combined, state.wallets, state.transactionFilters),
+            dashboardTransactions = dashboardTx,
+            dashboardAnalytics = FinanceAnalytics.buildDashboardAnalytics(dashboardTx, state.dashboardMonth.lengthOfMonth()),
+        )
     }
 
     // ---- Auth ----
@@ -247,6 +382,8 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
 
     fun logout() {
         store.clearSession()
+        autoFillStore.clearPending()
+        appContext.scheduleOfflineSync()
         _state.update {
             WalletUiState(
                 session = null,
@@ -255,6 +392,9 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                 splitEvents = it.splitEvents,
                 salaryInput = it.salaryInput,
                 salaryResult = it.salaryResult,
+                isOnline = networkMonitor.isOnline,
+                pendingAutoFills = emptyList(),
+                autoFillEnabled = autoFillStore.isEnabled(),
             )
         }
     }
@@ -288,7 +428,12 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun refreshAll() {
-        val token = _state.value.session?.token ?: return
+        val session = _state.value.session ?: return
+        val token = session.token
+        if (!networkMonitor.isOnline) {
+            hydrateOfflineState()
+            return
+        }
         viewModelScope.launch {
             _state.update {
                 it.copy(
@@ -299,10 +444,13 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                 )
             }
             try {
-                loadCoreData(token)
+                loadCoreData(session)
                 loadDashboardData(token, _state.value.dashboardMonth)
                 loadFilteredTransactions(token, _state.value.transactionFilters)
                 loadBudgetData(token, _state.value.budgetMonth)
+            } catch (e: IOException) {
+                hydrateOfflineState()
+                return@launch
             } catch (e: Exception) {
                 handleApiError(e, "Không thể tải dữ liệu.") { msg ->
                     _state.update {
@@ -314,39 +462,96 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                         )
                     }
                 }
+                return@launch
+            }
+            val current = _state.value
+            if (current.isOnline && current.session?.id == session.id &&
+                pendingStore.load(session.id).isNotEmpty()) {
+                performPendingSync(showToast = true, refreshAfter = true)
             }
         }
     }
 
-    private suspend fun loadCoreData(token: String) = coroutineScope {
-        val walletsDef = async { ApiClient.getAllWallets(token) }
-        val allTxDef = async { ApiClient.getTransactionReport(token).transactions }
-        val categoriesDef = async { ApiClient.getAllCategories(token) }
-        val eventsDef = async { ApiClient.getAllEvents(token) }
-        val notifDef = async { runCatching { ApiClient.getNotifications(token) }.getOrDefault(emptyList()) }
-        val balancesDef = async { runCatching { ApiClient.getWalletBalances(token) }.getOrNull() }
+    private suspend fun loadCoreData(session: UserSession) {
+        val token = session.token
+        coroutineScope {
+            val walletsDef = async { ApiClient.getAllWallets(token) }
+            val allTxDef = async { ApiClient.getTransactionReport(token).transactions }
+            val categoriesDef = async { ApiClient.getAllCategories(token) }
+            val eventsDef = async { ApiClient.getAllEvents(token) }
+            val notifDef = async { runCatching { ApiClient.getNotifications(token) }.getOrDefault(emptyList()) }
+            val balancesDef = async { runCatching { ApiClient.getWalletBalances(token) }.getOrNull() }
 
-        val wallets = walletsDef.await()
-        val allTx = allTxDef.await()
-        val categories = categoriesDef.await()
-        val events = eventsDef.await()
-        val notifs = notifDef.await()
-        val balances = balancesDef.await()
+            val wallets = walletsDef.await()
+            val serverTransactions = allTxDef.await()
+            val categories = categoriesDef.await()
+            val events = eventsDef.await()
+            val notifs = notifDef.await()
+            val balances = balancesDef.await()
 
-        val walletSummaries = FinanceAnalytics.getWalletBalanceSummaries(wallets, allTx)
-        val tree = FinanceAnalytics.orderCategoriesAsTree(categories)
-
-        _state.update {
-            it.copy(
+            val pending = pendingStore.load(session.id)
+            val combinedTransactions = combineTransactions(serverTransactions, pending)
+            val walletSummaries = FinanceAnalytics.getWalletBalanceSummaries(wallets, combinedTransactions)
+            val tree = FinanceAnalytics.orderCategoriesAsTree(categories)
+            cacheStore.save(
+                userId = session.id,
                 wallets = wallets,
-                allTransactions = allTx,
-                walletSummaries = walletSummaries,
-                walletBalances = balances.orEmpty(),
-                walletBalancesLoaded = balances != null,
                 categories = categories,
-                categoryTree = tree,
                 events = events,
-                notifications = notifs,
+                transactions = serverTransactions,
+                walletBalances = balances.orEmpty(),
+            )
+            val savedAt = cacheStore.load(session.id)?.savedAt ?: System.currentTimeMillis()
+
+            _state.update {
+                it.copy(
+                    wallets = wallets,
+                    allTransactions = combinedTransactions,
+                    pendingTransactions = pending,
+                    walletSummaries = walletSummaries,
+                    walletBalances = balances.orEmpty(),
+                    walletBalancesLoaded = balances != null,
+                    categories = categories,
+                    categoryTree = tree,
+                    events = events,
+                    notifications = notifs,
+                    cacheSavedAt = savedAt,
+                )
+            }
+        }
+    }
+
+    private fun hydrateOfflineState() {
+        val session = _state.value.session ?: return
+        val cache: OfflineCacheData? = cacheStore.load(session.id)
+        val pending = pendingStore.load(session.id)
+        _state.update { state ->
+            val wallets = cache?.wallets ?: state.wallets
+            val categories = cache?.categories ?: state.categories
+            val events = cache?.events ?: state.events
+            val serverTx = cache?.transactions ?: state.allTransactions.filterNot { it.pendingSync }
+            val combined = combineTransactions(serverTx, pending)
+            val dashboardMonth = state.dashboardMonth
+            val dashboardTx = transactionsForMonth(combined, dashboardMonth)
+            state.copy(
+                wallets = wallets,
+                allTransactions = combined,
+                pendingTransactions = pending,
+                walletSummaries = FinanceAnalytics.getWalletBalanceSummaries(wallets, combined),
+                walletBalances = cache?.walletBalances ?: state.walletBalances,
+                walletBalancesLoaded = cache != null || state.walletBalancesLoaded,
+                categories = categories,
+                categoryTree = FinanceAnalytics.orderCategoriesAsTree(categories),
+                events = events,
+                cacheSavedAt = cache?.savedAt ?: state.cacheSavedAt,
+                filteredTransactions = filteredFrom(combined, wallets, state.transactionFilters),
+                transactionsLoading = false,
+                transactionsError = null,
+                dashboardTransactions = dashboardTx,
+                dashboardAnalytics = FinanceAnalytics.buildDashboardAnalytics(dashboardTx, dashboardMonth.lengthOfMonth()),
+                dashboardLoading = false,
+                dashboardError = null,
+                budgetLoading = false,
             )
         }
     }
@@ -355,11 +560,19 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setDashboardMonth(month: YearMonth) {
         if (month.isAfter(currentYearMonth())) return
-        val token = _state.value.session?.token ?: return
+        val session = _state.value.session ?: return
+        val token = session.token
+        if (!networkMonitor.isOnline) {
+            _state.update { it.copy(dashboardMonth = month) }
+            deriveOfflineDashboard(month)
+            return
+        }
         viewModelScope.launch {
             _state.update { it.copy(dashboardMonth = month, dashboardLoading = true, dashboardError = null) }
             try {
                 loadDashboardData(token, month)
+            } catch (e: IOException) {
+                deriveOfflineDashboard(month)
             } catch (e: Exception) {
                 handleApiError(e, "Không thể tải báo cáo tháng.") { msg ->
                     _state.update { it.copy(dashboardLoading = false, dashboardError = msg) }
@@ -369,12 +582,19 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun refreshDashboard() {
-        val token = _state.value.session?.token ?: return
+        val session = _state.value.session ?: return
+        val token = session.token
+        if (!networkMonitor.isOnline) {
+            deriveOfflineDashboard(_state.value.dashboardMonth)
+            return
+        }
         viewModelScope.launch {
             _state.update { it.copy(dashboardLoading = true, dashboardError = null) }
             try {
-                loadCoreData(token)
+                loadCoreData(session)
                 loadDashboardData(token, _state.value.dashboardMonth)
+            } catch (e: IOException) {
+                hydrateOfflineState()
             } catch (e: Exception) {
                 handleApiError(e, "Không thể tải lại tổng quan.") { msg ->
                     _state.update { it.copy(dashboardLoading = false, dashboardError = msg) }
@@ -383,35 +603,64 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private suspend fun loadDashboardData(token: String, month: YearMonth) = coroutineScope {
-        val monthStr = month.toMonthString()
-        val (from, to) = monthDateRange(monthStr)
-        val reportDef = async { ApiClient.getTransactionReport(token, TransactionFilters(fromDate = from, toDate = to)) }
-        val budgetDef = async { runCatching { ApiClient.getBudget(token, monthStr) }.getOrNull() }
-
-        val txs = reportDef.await().transactions
-        val budget = budgetDef.await()
-        val analytics = FinanceAnalytics.buildDashboardAnalytics(txs, month.lengthOfMonth())
-
-        _state.update {
-            it.copy(
+    private fun deriveOfflineDashboard(month: YearMonth) {
+        _state.update { state ->
+            val txs = transactionsForMonth(state.allTransactions, month)
+            state.copy(
                 dashboardTransactions = txs,
-                dashboardAnalytics = analytics,
-                dashboardBudget = budget,
+                dashboardAnalytics = FinanceAnalytics.buildDashboardAnalytics(txs, month.lengthOfMonth()),
                 dashboardLoading = false,
                 dashboardError = null,
             )
         }
     }
 
+    private suspend fun loadDashboardData(token: String, month: YearMonth) {
+        if (!networkMonitor.isOnline) {
+            deriveOfflineDashboard(month)
+            return
+        }
+        val monthStr = month.toMonthString()
+        val (from, to) = monthDateRange(monthStr)
+        try {
+            coroutineScope {
+                val reportDef = async { ApiClient.getTransactionReport(token, TransactionFilters(fromDate = from, toDate = to)) }
+                val budgetDef = async { runCatching { ApiClient.getBudget(token, monthStr) }.getOrNull() }
+
+                val txs = reportDef.await().transactions
+                val budget = budgetDef.await()
+                val analytics = FinanceAnalytics.buildDashboardAnalytics(txs, month.lengthOfMonth())
+
+                _state.update {
+                    it.copy(
+                        dashboardTransactions = txs,
+                        dashboardAnalytics = analytics,
+                        dashboardBudget = budget,
+                        dashboardLoading = false,
+                        dashboardError = null,
+                    )
+                }
+            }
+        } catch (e: IOException) {
+            deriveOfflineDashboard(month)
+        }
+    }
+
     // ---- Transactions ----
 
     fun applyTransactionFilters(filters: TransactionFilters) {
-        val token = _state.value.session?.token ?: return
+        val session = _state.value.session ?: return
+        val token = session.token
+        _state.update { it.copy(transactionFilters = filters, transactionsLoading = true, transactionsError = null) }
+        if (!networkMonitor.isOnline) {
+            deriveOfflineFiltered(filters)
+            return
+        }
         viewModelScope.launch {
-            _state.update { it.copy(transactionFilters = filters, transactionsLoading = true, transactionsError = null) }
             try {
                 loadFilteredTransactions(token, filters)
+            } catch (e: IOException) {
+                deriveOfflineFiltered(filters)
             } catch (e: Exception) {
                 handleApiError(e, "Không thể tải danh sách giao dịch.") { msg ->
                     _state.update { it.copy(transactionsLoading = false, transactionsError = msg) }
@@ -421,12 +670,19 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun refreshTransactions() {
-        val token = _state.value.session?.token ?: return
+        val session = _state.value.session ?: return
+        val token = session.token
+        if (!networkMonitor.isOnline) {
+            hydrateOfflineState()
+            return
+        }
         viewModelScope.launch {
             _state.update { it.copy(transactionsLoading = true, transactionsError = null) }
             try {
-                loadCoreData(token)
+                loadCoreData(session)
                 loadFilteredTransactions(token, _state.value.transactionFilters)
+            } catch (e: IOException) {
+                hydrateOfflineState()
             } catch (e: Exception) {
                 handleApiError(e, "Không thể tải lại giao dịch.") { msg ->
                     _state.update { it.copy(transactionsLoading = false, transactionsError = msg) }
@@ -435,11 +691,34 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    private fun deriveOfflineFiltered(filters: TransactionFilters) {
+        _state.update { state ->
+            state.copy(
+                filteredTransactions = filteredFrom(state.allTransactions, state.wallets, filters),
+                transactionsLoading = false,
+                transactionsError = null,
+            )
+        }
+    }
+
     private suspend fun loadFilteredTransactions(token: String, filters: TransactionFilters) {
-        val report = ApiClient.getTransactionReport(token, filters)
+        if (!networkMonitor.isOnline) {
+            deriveOfflineFiltered(filters)
+            return
+        }
+        val report = try {
+            ApiClient.getTransactionReport(token, filters)
+        } catch (e: IOException) {
+            deriveOfflineFiltered(filters)
+            return
+        }
         val stateSnap = _state.value
+        val pendingInFilter = stateSnap.pendingTransactions
+            .map { it.toTransaction() }
+            .filter { it.matchesFilters(filters) }
+        val displayed = sortTransactionsNewestFirst(report.transactions + pendingInFilter)
         val withBalances = FinanceAnalytics.attachBalancesAfterTransactions(
-            displayedTransactions = report.transactions,
+            displayedTransactions = displayed,
             wallets = stateSnap.wallets,
             allTransactions = stateSnap.allTransactions,
         )
@@ -458,6 +737,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         date: String,
         editingTransaction: Transaction?,
     ): String? {
+        if (!networkMonitor.isOnline) return null
         val token = _state.value.session?.token ?: return null
         val category = _state.value.categories.firstOrNull { it.id == categoryId } ?: return null
         if (category.type != "expense") return null
@@ -490,7 +770,31 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         note: String,
         onComplete: () -> Unit,
     ) {
-        val token = _state.value.session?.token ?: return
+        val session = _state.value.session ?: return
+        val token = session.token
+
+        // Editing a queued offline transaction stays local until it can be synced.
+        if (editingId != null && editingId < 0L) {
+            if (updatePendingTransaction(editingId, walletId, categoryId, eventId, amount, date, note)) {
+                emitToast(ToastEvent.Success("Đã cập nhật giao dịch chờ đồng bộ."))
+                onComplete()
+            } else {
+                emitToast(ToastEvent.Error("Không tìm thấy giao dịch chờ đồng bộ."))
+            }
+            return
+        }
+
+        if (editingId == null && !networkMonitor.isOnline) {
+            saveTransactionOffline(session, walletId, categoryId, eventId, amount, date, note)
+            onComplete()
+            return
+        }
+
+        if (editingId != null && !networkMonitor.isOnline) {
+            emitToast(ToastEvent.Error("Cần kết nối mạng để sửa giao dịch đã đồng bộ."))
+            return
+        }
+
         viewModelScope.launch {
             _state.update { it.copy(mutating = true) }
             try {
@@ -503,12 +807,101 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 refreshAfterMutation(token)
                 onComplete()
+            } catch (e: IOException) {
+                if (editingId == null) {
+                    saveTransactionOffline(session, walletId, categoryId, eventId, amount, date, note)
+                    onComplete()
+                } else {
+                    emitToast(ToastEvent.Error("Không có kết nối mạng. Không thể cập nhật giao dịch đã đồng bộ."))
+                }
             } catch (e: Exception) {
                 handleApiError(e, "Không thể lưu giao dịch.") { emitToast(ToastEvent.Error(it)) }
             } finally {
                 _state.update { it.copy(mutating = false) }
             }
         }
+    }
+
+    private fun saveTransactionOffline(
+        session: UserSession,
+        walletId: Long,
+        categoryId: Long,
+        eventId: Long?,
+        amount: Long,
+        date: String,
+        note: String,
+    ) {
+        val wallet = _state.value.wallets.firstOrNull { it.id == walletId }
+            ?: _state.value.walletSummaries.firstOrNull { it.wallet.id == walletId }?.wallet
+        val category = _state.value.categories.firstOrNull { it.id == categoryId }
+        if (wallet == null || category == null) {
+            emitToast(ToastEvent.Error("Không tìm thấy ví hoặc danh mục để lưu ngoại tuyến."))
+            return
+        }
+        val event = eventId?.let { id -> _state.value.events.firstOrNull { it.id == id } }
+        val pending = PendingTransaction(
+            localId = UUID.randomUUID().toString(),
+            userId = session.id,
+            walletId = wallet.id,
+            walletName = wallet.name,
+            walletIcon = wallet.icon,
+            walletType = wallet.walletType,
+            categoryId = category.id,
+            categoryName = category.name,
+            categoryType = category.type,
+            categoryIcon = category.icon,
+            eventId = eventId,
+            eventName = event?.name,
+            amount = amount,
+            date = date,
+            note = note,
+            createdAt = System.currentTimeMillis(),
+        )
+        pendingStore.add(session.id, pending)
+        val nextPending = pendingStore.load(session.id)
+        _state.update { state -> applyPendingState(state, nextPending) }
+        appContext.scheduleOfflineSync()
+        emitToast(ToastEvent.Info("Đã lưu giao dịch ngoại tuyến. Giao dịch sẽ được đồng bộ khi có kết nối trở lại."))
+    }
+
+    private fun updatePendingTransaction(
+        editingId: Long,
+        walletId: Long,
+        categoryId: Long,
+        eventId: Long?,
+        amount: Long,
+        date: String,
+        note: String,
+    ): Boolean {
+        val session = _state.value.session ?: return false
+        val localId = _state.value.pendingTransactions
+            .firstOrNull { it.localTransactionId == editingId }
+            ?.localId ?: return false
+        val existing = pendingStore.load(session.id).firstOrNull { it.localId == localId } ?: return false
+        val wallet = _state.value.wallets.firstOrNull { it.id == walletId }
+            ?: _state.value.walletSummaries.firstOrNull { it.wallet.id == walletId }?.wallet
+        val category = _state.value.categories.firstOrNull { it.id == categoryId }
+        val event = eventId?.let { id -> _state.value.events.firstOrNull { it.id == id } }
+        val updated = existing.copy(
+            walletId = walletId,
+            walletName = wallet?.name ?: existing.walletName,
+            walletIcon = wallet?.icon ?: existing.walletIcon,
+            walletType = wallet?.walletType ?: existing.walletType,
+            categoryId = categoryId,
+            categoryName = category?.name ?: existing.categoryName,
+            categoryType = category?.type ?: existing.categoryType,
+            categoryIcon = category?.icon ?: existing.categoryIcon,
+            eventId = eventId,
+            eventName = event?.name,
+            amount = amount,
+            date = date,
+            note = note,
+        )
+        pendingStore.update(session.id, updated)
+        val nextPending = pendingStore.load(session.id)
+        _state.update { state -> applyPendingState(state, nextPending) }
+        appContext.scheduleOfflineSync()
+        return true
     }
 
     fun saveTransfer(
@@ -521,6 +914,10 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         onComplete: () -> Unit,
     ) {
         val token = _state.value.session?.token ?: return
+        if (!networkMonitor.isOnline) {
+            emitToast(ToastEvent.Error("Cần kết nối mạng để chuyển tiền."))
+            return
+        }
         viewModelScope.launch {
             _state.update { it.copy(mutating = true) }
             try {
@@ -543,12 +940,36 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
 
     fun deleteTransactions(ids: List<Long>) {
         if (ids.isEmpty()) return
-        val token = _state.value.session?.token ?: return
+        val session = _state.value.session ?: return
+
+        val pendingLocalIds = ids.filter { it < 0L }
+        val serverIds = ids.filter { it > 0L }
+        if (pendingLocalIds.isNotEmpty()) {
+            val targets = _state.value.pendingTransactions
+                .filter { it.localTransactionId in pendingLocalIds }
+                .map { it.localId }
+                .toSet()
+            if (targets.isNotEmpty()) {
+                val nextPending = pendingStore.removeAll(session.id, targets)
+                _state.update { state -> applyPendingState(state, nextPending) }
+                appContext.scheduleOfflineSync()
+            }
+            if (serverIds.isEmpty()) {
+                emitToast(ToastEvent.Success("Đã xóa giao dịch chờ đồng bộ."))
+                return
+            }
+        }
+        if (serverIds.isEmpty()) return
+        if (!networkMonitor.isOnline) {
+            emitToast(ToastEvent.Error("Cần kết nối mạng để xóa giao dịch đã đồng bộ."))
+            return
+        }
+        val token = session.token
         viewModelScope.launch {
             _state.update { it.copy(mutating = true) }
             try {
-                ApiClient.bulkDeleteTransactions(token, ids)
-                emitToast(ToastEvent.Success("Đã xóa ${ids.size} giao dịch."))
+                ApiClient.bulkDeleteTransactions(token, serverIds)
+                emitToast(ToastEvent.Success("Đã xóa ${serverIds.size} giao dịch."))
                 refreshAfterMutation(token)
             } catch (e: Exception) {
                 handleApiError(e, "Không thể xóa giao dịch.") { emitToast(ToastEvent.Error(it)) }
@@ -556,6 +977,88 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                 _state.update { it.copy(mutating = false) }
             }
         }
+    }
+
+    // ---- Offline sync ----
+
+    private fun handleBackOnline() {
+        val session = _state.value.session ?: return
+        viewModelScope.launch {
+            if (_state.value.pendingTransactions.isNotEmpty()) {
+                performPendingSync(showToast = true, refreshAfter = false)
+            }
+            if (_state.value.session?.id == session.id) {
+                refreshAll()
+            }
+        }
+    }
+
+    fun syncPendingTransactions() {
+        if (!networkMonitor.isOnline) return
+        viewModelScope.launch {
+            performPendingSync(showToast = true, refreshAfter = true)
+        }
+    }
+
+    private suspend fun performPendingSync(showToast: Boolean, refreshAfter: Boolean): Boolean {
+        val session = _state.value.session ?: return false
+        if (!networkMonitor.isOnline) return false
+        if (pendingStore.load(session.id).isEmpty()) return false
+
+        val result = PendingTransactionSyncer.sync(
+            token = session.token,
+            userId = session.id,
+            store = pendingStore,
+        )
+        _state.update { it.copy(pendingTransactions = result.remaining) }
+        appContext.scheduleOfflineSync()
+
+        if (result.authExpired) {
+            if (showToast) emitToast(ToastEvent.Error("Phiên đăng nhập đã hết hạn."))
+            logout()
+            return true
+        }
+        if (showToast && result.syncedCount > 0) {
+            emitToast(ToastEvent.Success("Đã đồng bộ ${result.syncedCount} giao dịch."))
+        }
+        if (showToast && result.droppedCount > 0) {
+            emitToast(ToastEvent.Error("${result.droppedCount} giao dịch không thể đồng bộ."))
+        }
+        val changed = result.syncedCount > 0 || result.droppedCount > 0
+        if (changed) {
+            val pendingNow = result.remaining
+            _state.update { applyPendingState(it, pendingNow) }
+            if (refreshAfter) {
+                refreshAfterMutation(session.token)
+            }
+        }
+        return changed
+    }
+
+    // ---- Auto-fill from banking notifications ----
+
+    fun setAutoFillEnabled(enabled: Boolean) {
+        autoFillStore.setEnabled(enabled)
+        if (!enabled) {
+            autoFillStore.clearPending()
+            _state.update { it.copy(autoFillEnabled = false, pendingAutoFills = emptyList()) }
+        } else {
+            _state.update { it.copy(autoFillEnabled = true) }
+        }
+    }
+
+    fun refreshAutoFillState() {
+        _state.update {
+            it.copy(
+                pendingAutoFills = autoFillStore.loadPending(),
+                autoFillEnabled = autoFillStore.isEnabled(),
+            )
+        }
+    }
+
+    fun removeAutoFillDraft(id: String) {
+        val remaining = autoFillStore.removePending(id)
+        _state.update { it.copy(pendingAutoFills = remaining) }
     }
 
     // ---- Wallets & Credit Cards ----
@@ -711,27 +1214,33 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private suspend fun loadBudgetData(token: String, month: YearMonth) = coroutineScope {
-        val budgetDef = async { ApiClient.getBudget(token, month.toMonthString()) }
-        val catsDef = async { ApiClient.getBudgetCategories(token) }
-
-        val budget = budgetDef.await()
-        val cats = catsDef.await()
-        val drafts = budget.budgets.map {
-            BudgetDraftItem(
-                category = it.category,
-                amountInput = it.amount.toLong().toString(),
-                spent = it.spent,
-            )
+    private suspend fun loadBudgetData(token: String, month: YearMonth) {
+        if (!networkMonitor.isOnline) {
+            _state.update { it.copy(budgetLoading = false, budgetError = "Cần kết nối mạng để tải ngân sách.") }
+            return
         }
-        _state.update {
-            it.copy(
-                budgetDrafts = drafts,
-                budgetExpenseCategories = cats,
-                budgetDirty = false,
-                budgetLoading = false,
-                budgetError = null,
-            )
+        coroutineScope {
+            val budgetDef = async { ApiClient.getBudget(token, month.toMonthString()) }
+            val catsDef = async { ApiClient.getBudgetCategories(token) }
+
+            val budget = budgetDef.await()
+            val cats = catsDef.await()
+            val drafts = budget.budgets.map {
+                BudgetDraftItem(
+                    category = it.category,
+                    amountInput = it.amount.toLong().toString(),
+                    spent = it.spent,
+                )
+            }
+            _state.update {
+                it.copy(
+                    budgetDrafts = drafts,
+                    budgetExpenseCategories = cats,
+                    budgetDirty = false,
+                    budgetLoading = false,
+                    budgetError = null,
+                )
+            }
         }
     }
 
@@ -960,6 +1469,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun refreshTelegramSettings(polling: Boolean) {
+        if (!networkMonitor.isOnline) return
         val token = _state.value.session?.token ?: return
         viewModelScope.launch {
             if (!polling) _state.update { it.copy(telegramMessage = null) }
@@ -1064,11 +1574,17 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun resetAllFinancialData(onComplete: () -> Unit) {
-        val token = _state.value.session?.token ?: return
+        val session = _state.value.session ?: return
+        val token = session.token
         viewModelScope.launch {
             _state.update { it.copy(mutating = true) }
             try {
                 val msg = ApiClient.resetUserData(token)
+                val pendingIds = pendingStore.load(session.id).map { it.localId }.toSet()
+                if (pendingIds.isNotEmpty()) pendingStore.removeAll(session.id, pendingIds)
+                cacheStore.clear(session.id)
+                appContext.scheduleOfflineSync()
+                _state.update { it.copy(pendingTransactions = emptyList()) }
                 emitToast(ToastEvent.Success(msg))
                 refreshAfterMutation(token)
                 onComplete()
@@ -1245,12 +1761,23 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     // ---- Helpers ----
 
     private suspend fun refreshAfterMutation(token: String) {
-        loadCoreData(token)
-        loadDashboardData(token, _state.value.dashboardMonth)
-        loadFilteredTransactions(token, _state.value.transactionFilters)
-        loadBudgetData(token, _state.value.budgetMonth)
-        _state.value.activeEvent?.id?.let { eventId ->
-            runCatching { loadEventDetail(eventId) }
+        val session = _state.value.session ?: return
+        if (!networkMonitor.isOnline) {
+            hydrateOfflineState()
+            return
+        }
+        try {
+            loadCoreData(session)
+            loadDashboardData(token, _state.value.dashboardMonth)
+            loadFilteredTransactions(token, _state.value.transactionFilters)
+            runCatching { loadBudgetData(token, _state.value.budgetMonth) }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            _state.value.activeEvent?.id?.let { eventId ->
+                runCatching { loadEventDetail(eventId) }
+                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            }
+        } catch (e: IOException) {
+            hydrateOfflineState()
         }
     }
 
@@ -1258,6 +1785,10 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         if (e is ApiException && e.code == 401) {
             emitToast(ToastEvent.Error("Phiên đăng nhập đã hết hạn."))
             logout()
+            return
+        }
+        if (e is IOException) {
+            onMessage("Không có kết nối mạng. Vui lòng kiểm tra lại kết nối.")
             return
         }
         onMessage(e.message?.takeIf { it.isNotBlank() } ?: fallback)

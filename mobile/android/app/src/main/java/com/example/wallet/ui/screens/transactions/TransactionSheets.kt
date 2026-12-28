@@ -77,6 +77,8 @@ import com.example.wallet.core.evaluateMoneyExpression
 import com.example.wallet.core.formatDisplayDate
 import com.example.wallet.core.formatMoney
 import com.example.wallet.core.normalizeVietnamese
+import com.example.wallet.data.model.AutoFillDraft
+import com.example.wallet.data.model.Category
 import com.example.wallet.data.model.CategoryNode
 import com.example.wallet.data.model.Event
 import com.example.wallet.data.model.Transaction
@@ -133,7 +135,11 @@ fun TransactionRowCard(
     MinimalCard(
         modifier = modifier.fillMaxWidth(),
         onClick = onClick,
-        borderColor = if (selected) MaterialTheme.colorScheme.primary else semantic.border,
+        borderColor = when {
+            selected -> MaterialTheme.colorScheme.primary
+            transaction.pendingSync -> MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+            else -> semantic.border
+        },
         containerColor = if (selected) semantic.primarySoft.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surface,
         cornerRadius = 16.dp,
         contentPadding = 14.dp,
@@ -192,6 +198,19 @@ fun TransactionRowCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (transaction.pendingSync) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = semantic.primarySoft,
+                        ) {
+                            Text(
+                                text = "Chờ đồng bộ",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
                     transaction.transactionCode?.let { code ->
                         Text(
                             text = code,
@@ -267,6 +286,7 @@ fun TransactionRowCard(
 fun TransactionFormSheet(
     editing: Transaction?,
     presetEventId: Long? = null,
+    autoFill: AutoFillDraft? = null,
     wallets: List<Wallet>,
     categoryTree: List<CategoryNode>,
     events: List<Event>,
@@ -289,15 +309,38 @@ fun TransactionFormSheet(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    var date by remember { mutableStateOf(editing?.date?.take(10) ?: LocalDate.now().toString()) }
-    var amountText by remember { mutableStateOf(editing?.amount?.toLong()?.toString() ?: "") }
-    var note by remember { mutableStateOf(editing?.note ?: "") }
-    var selectedWalletId by remember { mutableStateOf(editing?.walletId ?: wallets.firstOrNull()?.id) }
-    var selectedCategoryId by remember { mutableStateOf(editing?.categoryId) }
-    var selectedEventId by remember { mutableStateOf(editing?.eventId ?: presetEventId) }
-    var categoryTypeFilter by remember {
+    val suggestedWallet = remember(autoFill?.id, wallets) {
+        autoFill?.let { suggestWalletForDraft(it, wallets) }
+    }
+    val suggestedCategory = remember(autoFill?.id, categoryTree) {
+        autoFill?.let { suggestCategoryForDraft(it, categoryTree) }
+    }
+    val formKey = autoFill?.id ?: editing?.id
+
+    var date by remember(formKey) {
         mutableStateOf(
-            categoryTree.firstOrNull { it.category.id == editing?.categoryId }?.category?.type ?: "expense"
+            editing?.date?.take(10)
+                ?: autoFill?.date?.take(10)?.takeIf { it.length == 10 }
+                ?: LocalDate.now().toString()
+        )
+    }
+    var amountText by remember(formKey) {
+        mutableStateOf(editing?.amount?.toLong()?.toString() ?: autoFill?.amount?.toString() ?: "")
+    }
+    var note by remember(formKey) { mutableStateOf(editing?.note ?: autoFill?.note ?: "") }
+    var selectedWalletId by remember(formKey) {
+        mutableStateOf(editing?.walletId ?: suggestedWallet?.id ?: wallets.firstOrNull()?.id)
+    }
+    var selectedCategoryId by remember(formKey) {
+        mutableStateOf(editing?.categoryId ?: suggestedCategory?.id)
+    }
+    var selectedEventId by remember(formKey) { mutableStateOf(editing?.eventId ?: presetEventId) }
+    var categoryTypeFilter by remember(formKey) {
+        mutableStateOf(
+            categoryTree.firstOrNull { it.category.id == editing?.categoryId }?.category?.type
+                ?: suggestedCategory?.type
+                ?: autoFill?.type
+                ?: "expense"
         )
     }
 
@@ -401,6 +444,30 @@ fun TransactionFormSheet(
                 if (editing == null) "Thêm giao dịch" else "Sửa giao dịch",
                 style = MaterialTheme.typography.headlineSmall,
             )
+
+            if (autoFill != null && editing == null) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = WalletThemeTokens.colors.primarySoft,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = "Điền sẵn từ thông báo ${autoFill.appName}",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = "${formatMoney(autoFill.amount)} · ${if (autoFill.type == "income") "Khoản thu" else "Khoản chi"} · Kiểm tra lại ví và danh mục trước khi lưu.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
 
             if (!formError.isNullOrBlank()) {
                 Text(formError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -1044,4 +1111,135 @@ private fun CategoryPickerDialog(
         },
         shape = RoundedCornerShape(22.dp),
     )
+}
+
+private val genericWalletTokens = setOf(
+    "vi", "the", "tai", "khoan", "ngan", "hang", "bank", "wallet", "tien", "mat",
+)
+
+private val financeAliasGroups: List<List<String>> = listOf(
+    listOf("momo"),
+    listOf("vietcombank", "vcb"),
+    listOf("bidv"),
+    listOf("techcombank", "tcb"),
+    listOf("vietinbank", "icb"),
+    listOf("agribank"),
+    listOf("mbbank", "mb bank", "mb"),
+    listOf("acb"),
+    listOf("vpbank"),
+    listOf("tpbank"),
+    listOf("sacombank"),
+    listOf("vib"),
+    listOf("shb"),
+    listOf("hdbank"),
+    listOf("msb"),
+    listOf("ocb"),
+    listOf("seabank"),
+    listOf("eximbank"),
+    listOf("lpbank"),
+    listOf("zalopay", "zalo pay"),
+    listOf("vnpay"),
+)
+
+private val categoryHintGroups: List<Pair<List<String>, List<String>>> = listOf(
+    listOf("an uong", "food", "do an", "nha hang") to listOf(
+        "an", "an uong", "cafe", "coffee", "nha hang", "quan", "tra sua", "do an",
+        "food", "highlands", "starbucks", "phuc long", "kfc", "mcdonald", "grab food",
+        "shopeefood", "baemin", "banh", "com", "bun", "pho", "mi", "lau", "nuoc", "uong",
+    ),
+    listOf("mua sam", "shopping", "mua hang") to listOf(
+        "mua sam", "shopee", "lazada", "tiki", "sendo", "sieu thi", "winmart",
+        "coopmart", "big c", "mua hang", "quan ao", "giay", "my pham", "dien may",
+    ),
+    listOf("di lai", "di chuyen", "transport", "xang", "xe") to listOf(
+        "di lai", "di chuyen", "xang", "grab", "be", "taxi", "ve xe", "gui xe",
+        "parking", "gojek", "hoa don xe", "cau duong", "phi",
+    ),
+    listOf("hoa don", "tien ich", "dien nuoc", "bill", "utility") to listOf(
+        "hoa don", "tien dien", "tien nuoc", "internet", "wifi", "dien thoai",
+        "cuoc", "evn", "vnpt", "fpt", "viettel", "hoadon", "truyen hinh", "rac",
+    ),
+    listOf("suc khoe", "y te", "health") to listOf(
+        "suc khoe", "benh vien", "nha thuoc", "thuoc", "kham benh", "y te", "gym", "bao hiem",
+    ),
+    listOf("giai tri", "entertainment") to listOf(
+        "giai tri", "phim", "cgv", "galaxy", "game", "spotify", "netflix", "youtube", "nhac",
+    ),
+    listOf("luong", "thu nhap", "salary", "income") to listOf(
+        "luong", "salary", "tra luong", "thuong", "thu nhap", "hoa hong",
+    ),
+    listOf("hoan tien", "hoan lai", "refund", "cashback") to listOf(
+        "hoan tien", "hoan lai", "cashback", "refund", "tien hoan",
+    ),
+    listOf("dau tu", "tiet kiem", "investment") to listOf(
+        "dau tu", "tiet kiem", "chung khoan", "co phieu", "lai", "gui tiet kiem",
+    ),
+)
+
+private fun normalizeMatchKey(value: String): String =
+    normalizeVietnamese(value).replace(Regex("[^a-z0-9]+"), " ").trim()
+
+private fun textContainsPhrase(text: String, phrase: String): Boolean {
+    val p = normalizeMatchKey(phrase)
+    if (p.isEmpty() || text.isEmpty()) return false
+    return if (' ' in p) text.contains(p) else " $text ".contains(" $p ")
+}
+
+private fun walletMatchScore(draft: AutoFillDraft, wallet: Wallet): Int {
+    val appText = normalizeMatchKey("${draft.appName} ${draft.packageName}")
+    val walletText = normalizeMatchKey(wallet.name)
+    if (appText.isEmpty() || walletText.isEmpty()) return 0
+    var score = 0
+    if (walletText.length >= 3 && textContainsPhrase(appText, walletText)) score += 8
+    val appTokens = appText.split(" ").filter { it.length >= 3 }.toSet()
+    val walletTokens = walletText.split(" ").filter { it.length >= 3 && it !in genericWalletTokens }
+    walletTokens.forEach { token ->
+        if (token in appTokens || textContainsPhrase(appText, token)) score += 4
+    }
+    financeAliasGroups.forEach { group ->
+        val appHit = group.any { alias ->
+            val normalized = normalizeMatchKey(alias)
+            normalized.isNotEmpty() && textContainsPhrase(appText, normalized)
+        }
+        val walletHit = group.any { alias ->
+            val normalized = normalizeMatchKey(alias)
+            normalized.isNotEmpty() && textContainsPhrase(walletText, normalized)
+        }
+        if (appHit && walletHit) score += 12
+    }
+    return score
+}
+
+private fun suggestWalletForDraft(draft: AutoFillDraft, wallets: List<Wallet>): Wallet? {
+    if (wallets.isEmpty()) return null
+    val best = wallets
+        .map { it to walletMatchScore(draft, it) }
+        .maxByOrNull { it.second }
+    if (best != null && best.second > 0) return best.first
+    return wallets.firstOrNull { it.walletType == "bank" } ?: wallets.firstOrNull()
+}
+
+private fun suggestCategoryForDraft(draft: AutoFillDraft, categoryTree: List<CategoryNode>): Category? {
+    val typed = categoryTree.map { it.category }.filter { it.type == draft.type }
+    if (typed.isEmpty()) return null
+    val haystackText = normalizeMatchKey("${draft.note} ${draft.appName} ${draft.packageName}")
+    val scored = typed.map { category ->
+        val categoryName = normalizeMatchKey(category.name)
+        var score = 0
+        if (categoryName.length >= 3 && textContainsPhrase(haystackText, categoryName)) score += 10
+        categoryName.split(" ")
+            .filter { it.length >= 3 && it !in genericWalletTokens }
+            .forEach { token -> if (textContainsPhrase(haystackText, token)) score += 3 }
+        categoryHintGroups.forEach { (names, words) ->
+            val categoryMatches = names.any { name -> textContainsPhrase(categoryName, name) }
+            if (categoryMatches) {
+                words.forEach { word ->
+                    if (textContainsPhrase(haystackText, word)) score += 5
+                }
+            }
+        }
+        category to score
+    }
+    val best = scored.maxByOrNull { it.second }
+    return best?.takeIf { it.second > 0 }?.first ?: typed.firstOrNull()
 }

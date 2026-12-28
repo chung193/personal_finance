@@ -2,7 +2,7 @@
 
 Android là ứng dụng native Jetpack Compose và gọi Laravel API trực tiếp. Bản hiện tại có đăng nhập, tổng quan số dư ví, thu/chi trong tháng và danh sách giao dịch gần đây. Địa chỉ API mặc định nằm trong `mobile/android/app/build.gradle.kts`; mặc định là `https://api-wallet.chung193.xyz/public/api/v1/`.
 
-Token đăng nhập được lưu trong vùng lưu trữ riêng của ứng dụng Android. App cần kết nối mạng; dữ liệu được tải lại từ API sau khi đăng nhập.
+Token đăng nhập được lưu trong vùng lưu trữ riêng của ứng dụng Android. Dữ liệu chính (ví, danh mục, sự kiện, giao dịch và số dư ví) được lưu đệm trên máy để xem khi ngoại tuyến và tự làm mới từ API khi có mạng trở lại.
 
 ## Android
 
@@ -25,7 +25,7 @@ iOS app hỗ trợ từ iOS 17 trở lên.
 
 ## Giới hạn hiện tại
 
-Android hiện hỗ trợ đăng nhập và xem tổng quan tài chính; các thao tác tạo/sửa giao dịch, ví, ngân sách và thông báo sẽ được triển khai tiếp. Android cần internet và chưa hỗ trợ offline mode hoặc push notification của hệ điều hành. iOS vẫn dùng WebView frontend.
+Android hỗ trợ đăng nhập, xem tổng quan tài chính, quản lý ví/giao dịch/ngân sách và thông báo. Khi ngoại tuyến, ứng dụng vẫn xem được dữ liệu đã lưu đệm và tạo giao dịch mới (sẽ tự đồng bộ khi có mạng); một số thao tác cần mạng như chuyển tiền, sửa/xóa giao dịch đã đồng bộ và tải ngân sách. iOS vẫn dùng WebView frontend.
 
 ## Android · Gia đình, nhập nhanh, báo cáo và lịch thanh toán
 
@@ -44,3 +44,9 @@ Triển khai API Laravel cùng phiên bản trước khi dùng APK. Trong thư m
 ### Bật Firebase Cloud Messaging
 
 Xem [hướng dẫn cấu hình Android, Laravel và lịch gửi](FIREBASE.md). Mặc định `FCM_ENABLED=false`. Chạy `php artisan finance:push-reminders --check` trong thư mục `be` để kiểm tra cấu hình mà không gửi thông báo.
+
+## Android · Ngoại tuyến và tự động điền từ thông báo
+
+- **Ngoại tuyến:** khi không có kết nối mạng hợp lệ, đầu màn hình hiển thị thanh đỏ cho biết trạng thái ngoại tuyến và số giao dịch đang chờ đồng bộ. Ứng dụng đọc dữ liệu từ bộ nhớ đệm và vẫn cho phép tạo giao dịch mới. Giao dịch tạo khi ngoại tuyến (hoặc khi gọi API gặp lỗi mạng) được xếp hàng trên thiết bị, hiển thị trong danh sách với nhãn **Chờ đồng bộ**, có thể sửa hoặc xóa cục bộ trước khi đồng bộ. Khi có mạng trở lại, ứng dụng tự gửi hàng đợi lên API (kèm tác vụ nền ràng buộc mạng của hệ thống) và làm mới dữ liệu; giao dịch bị từ chối do dữ liệu không còn hợp lệ sẽ bị loại khỏi hàng đợi và có thông báo. Chuyển tiền và thao tác trên giao dịch đã đồng bộ vẫn cần mạng.
+- **Tự động điền từ thông báo:** vào **Mở rộng → Cài đặt → Tự động điền từ thông báo**, bật công tắc và cấp quyền đọc thông báo cho ứng dụng trong cài đặt hệ thống. Khi nhận thông báo biến động số dư từ MoMo hoặc ứng dụng ngân hàng được nhận diện, ứng dụng chỉ xử lý trên thiết bị để tách số tiền, chiều thu/chi, nội dung và ngày, sau đó mở sẵn biểu mẫu giao dịch với ví/danh mục gợi ý. Người dùng nên kiểm tra lại trước khi lưu. Tắt công tắc sẽ ngừng đọc thông báo và xóa các bản nháp đang chờ. Ứng dụng bỏ qua thông báo khuyến mãi, thông báo chỉ có số dư và tự chống trùng lặp các thông báo lặp lại.
+- **Quyền và dịch vụ:** Android khai báo `ACCESS_NETWORK_STATE`, dịch vụ `NotificationListenerService` (`BIND_NOTIFICATION_LISTENER_SERVICE`) và `JobService` đồng bộ nền; các thành phần này đã được giữ lại khi rút gọn mã trong bản release.
