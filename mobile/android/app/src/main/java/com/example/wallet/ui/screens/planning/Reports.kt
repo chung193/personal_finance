@@ -43,9 +43,13 @@ internal fun Reports(
     val report = remember(source, year, quarter, expense) {
         periodReport(source, year, quarter, if (expense) "expense" else "income")
     }
+    val assistant = remember(source, year, quarter) {
+        financeAssistantReport(source, year, quarter)
+    }
     val rows = report.months
     val income = rows.sumOf { it.income }
     val spent = rows.sumOf { it.expense }
+    FinanceAssistantCard(assistant)
     Panel {
         Text("Còn lại " + formatMoney(income - spent), style = MaterialTheme.typography.titleLarge)
         Text("Thu " + formatMoney(income), color = green)

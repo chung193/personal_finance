@@ -1,8 +1,10 @@
 import { useSearchParams } from "react-router-dom"
 import { MonthlyTrend, Breakdown } from "./ReportCharts"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { chartItems, reportPeriod, summarize } from "./report"
+import { financeAssistantReport } from "./assistantReport"
 import { field, input, money, panel, useData } from "./common"
+import FinanceAssistant from "./FinanceAssistant"
 import Summary from "./Summary"
 
 export default function Reports() {
@@ -16,7 +18,12 @@ export default function Reports() {
     const { months, from, to } = reportPeriod(year, quarter)
     const { data, error } = useData(family ? "families/" + encodeURIComponent(family) + "?year=" + year
         : "transaction/report?from_date=" + from + "&to_date=" + to)
-    const { rows, totals, groups, byMember } = summarize(months, data?.transactions ?? [])
+    const transactions = useMemo(() => data?.transactions ?? [], [data])
+    const { rows, totals, groups, byMember } = summarize(months, transactions)
+    const assistant = useMemo(
+        () => financeAssistantReport(transactions, year, quarter),
+        [transactions, year, quarter],
+    )
 
     const items = chartItems(groups[flow])
 
@@ -42,6 +49,7 @@ export default function Reports() {
             </label>
         </div>
         {!data ? <p>{error || "Đang tải…"}</p> : <>
+            <FinanceAssistant report={assistant} />
             <Summary {...totals} />
             <MonthlyTrend rows={rows} />
             <div className="flex flex-wrap items-center justify-between gap-3">
