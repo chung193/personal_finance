@@ -2,6 +2,7 @@ package com.example.wallet.ui.screens.planning
 
 import android.graphics.Movie
 import android.graphics.Paint
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,13 +14,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
@@ -90,6 +97,22 @@ private fun AssistantAvatar(modifier: Modifier = Modifier, size: Dp = 46.dp) {
 
 @Composable
 internal fun FinanceAssistantCard(report: FinanceAssistantReport) {
+    var expanded by remember { mutableStateOf(false) }
+    if (!expanded) {
+        Surface(
+            modifier = Modifier.size(56.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            onClick = { expanded = true },
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text("🤖", style = MaterialTheme.typography.headlineMedium)
+            }
+        }
+        return
+    }
+
     Panel {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -125,6 +148,13 @@ internal fun FinanceAssistantCard(report: FinanceAssistantReport) {
                         Text("/100", style = MaterialTheme.typography.labelSmall, color = color)
                     }
                 }
+            }
+            IconButton(onClick = { expanded = false }, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = "Thu gọn trợ lý tài chính cá nhân",
+                    modifier = Modifier.size(18.dp),
+                )
             }
         }
 

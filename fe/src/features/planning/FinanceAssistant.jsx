@@ -1,3 +1,4 @@
+import { useState } from "react"
 import assistantAvatar from "../../assets/assistant-avatar.gif"
 import { money, panel } from "./common"
 
@@ -22,9 +23,18 @@ const toneBadge = {
 const percent = value => `${Math.round(value)}%`
 
 export default function FinanceAssistant({ report }) {
+    const [open, setOpen] = useState(false)
     const scoreTone = report.score >= 65 ? "POSITIVE" : report.score >= 50 ? "NEUTRAL" : "WARNING"
 
-    return <section className={panel} aria-label="Trợ lý tài chính cá nhân">
+    if (!open) {
+        return <button type="button" onClick={() => setOpen(true)}
+            aria-label="Mở trợ lý tài chính cá nhân" title="Trợ lý tài chính cá nhân"
+            className="grid size-12 cursor-pointer place-items-center rounded-full border bg-card text-2xl shadow-sm transition-transform hover:scale-105 active:scale-95">
+            <span aria-hidden="true">🤖</span>
+        </button>
+    }
+
+    return <section className={panel + " animate-in fade-in duration-300"} aria-label="Trợ lý tài chính cá nhân">
         <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
                 <img src={assistantAvatar} alt="" aria-hidden="true"
@@ -34,12 +44,19 @@ export default function FinanceAssistant({ report }) {
                     <p className="text-sm text-muted-foreground">Đánh giá thu chi · {report.periodLabel}</p>
                 </div>
             </div>
-            {report.hasData && <div className={"grid size-14 shrink-0 place-items-center rounded-full text-center " + toneBadge[scoreTone]}>
-                <div>
-                    <strong className="block text-lg leading-none tabular-nums">{report.score}</strong>
-                    <span className="text-[10px]">/100</span>
-                </div>
-            </div>}
+            <div className="flex items-center gap-2">
+                {report.hasData && <div className={"grid size-14 shrink-0 place-items-center rounded-full text-center " + toneBadge[scoreTone]}>
+                    <div>
+                        <strong className="block text-lg leading-none tabular-nums">{report.score}</strong>
+                        <span className="text-[10px]">/100</span>
+                    </div>
+                </div>}
+                <button type="button" onClick={() => setOpen(false)}
+                    aria-label="Thu gọn trợ lý tài chính cá nhân" title="Thu gọn"
+                    className="grid size-8 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-muted">
+                    <span aria-hidden="true">✕</span>
+                </button>
+            </div>
         </div>
 
         {!report.hasData ? <p className="text-sm">{report.summary}</p> : <>
