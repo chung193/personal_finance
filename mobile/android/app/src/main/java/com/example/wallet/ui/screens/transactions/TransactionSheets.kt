@@ -53,7 +53,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -188,7 +189,7 @@ fun TransactionRowCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (transaction.note.isNotBlank()) {
-                    Text(
+                    androidx.compose.material3.Text(
                         text = transaction.note,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -273,7 +274,7 @@ fun TransactionRowCard(
                 IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {
                     Icon(
                         Icons.Rounded.DeleteOutline,
-                        contentDescription = "Xóa",
+                        contentDescription = tr("Xóa"),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
                     )
@@ -539,8 +540,9 @@ fun TransactionFormSheet(
                     ) else null
                 }
                 val suggestions = parsed?.alternatives ?: hints?.matches.orEmpty()
-                if (suggestions.isNotEmpty()) Text("Gợi ý: " + suggestions.take(4).joinToString(" · ") { it.name })
+                if (suggestions.isNotEmpty()) Text("Gợi ý: ${suggestions.take(4).joinToString(" · ") { it.name }}")
                 (parsed?.event ?: hints?.event)?.let { Text("Sự kiện: ${it.name}") }
+                val voicePrompt = tr("Nói giao dịch, ví dụ: ăn trưa ba mươi nghìn")
                 IconButton(
                     enabled = !creating,
                     onClick = {
@@ -548,14 +550,14 @@ fun TransactionFormSheet(
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN")
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "vi-VN")
-                            putExtra(RecognizerIntent.EXTRA_PROMPT, "Nói giao dịch, ví dụ: ăn trưa ba mươi nghìn")
+                            putExtra(RecognizerIntent.EXTRA_PROMPT, voicePrompt)
                             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
                         }
                         runCatching { voiceInputLauncher.launch(intent) }
                             .onFailure { voiceError = "Thiết bị chưa có dịch vụ nhận diện giọng nói." }
                     },
                 ) {
-                    Icon(Icons.Rounded.Mic, contentDescription = "Nhập giao dịch bằng giọng nói")
+                    Icon(Icons.Rounded.Mic, contentDescription = tr("Nhập giao dịch bằng giọng nói"))
                 }
                 voiceError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 Text("Bấm micro, nói “Ăn trưa năm mươi nghìn” hoặc “Thu hai triệu lương”. Có thể đọc thêm tên sự kiện rồi tên ví ở cuối câu.", style = MaterialTheme.typography.bodySmall)
@@ -570,12 +572,14 @@ fun TransactionFormSheet(
                         parsed.wallet?.let { selectedWalletId = it.id }
                         quick = ""
                         quickIsVoice = false
-                        formError = if (id == null) "Hãy chọn danh mục ${if (parsed.type == "income") "thu" else "chi"}." else null
+                        formError = if (id == null) {
+                            if (parsed.type == "income") "Hãy chọn danh mục thu." else "Hãy chọn danh mục chi."
+                        } else null
                     }
                     Text(buildList {
-                        add((if (parsed.type == "income") "Thu " else "Chi ") + formatMoney(parsed.amount))
-                        add(parsed.category?.name ?: "Chưa chọn danh mục")
-                        parsed.wallet?.let { add("Ví: ${it.name}") }
+                        add(tr(if (parsed.type == "income") "Thu" else "Chi") + " " + formatMoney(parsed.amount))
+                        add(tr(parsed.category?.name ?: "Chưa chọn danh mục"))
+                        parsed.wallet?.let { add(tr("Ví: ${it.name}")) }
                     }.joinToString(" · "))
                     OutlinedButton(enabled = !creating, onClick = { applyExpense(parsed.category?.id) }) { Text("Điền vào mẫu") }
                     val suggestion = parsed.suggestion

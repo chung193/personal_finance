@@ -6,6 +6,8 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -127,7 +129,7 @@ private fun Field(label: String, value: String, numeric: Boolean = false, change
 @Composable
 private fun DateField(label: String, date: String, change: (String) -> Unit) {
     var show by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { show = true }) { Text("$label · " + formatDisplayDate(date)) }
+    OutlinedButton(onClick = { show = true }) { Text(tr(label) + " · " + formatDisplayDate(date)) }
     if (show) IsoDatePickerDialog(date, { change(it); show = false }, { show = false })
 }
 
@@ -193,21 +195,21 @@ private fun Payments(api: Requests, wallets: List<Wallet>, refresh: () -> Unit) 
     if (cards.isEmpty()) Text("Thêm ví loại thẻ tín dụng để đặt lịch trả thẻ.")
     cards.filter { card -> rows.none { it.optLong("wallet_id") == card.id } }.forEach { card ->
         OutlinedButton(onClick = { edit = JSONObject().put("name", card.name).put("wallet_id", card.id) }) {
-            Text("+ Nhắc trả thẻ " + card.name)
+            Text("+ Nhắc trả thẻ ${card.name}")
         }
     }
     rows.forEach { row -> key(row.getLong("id")) {
         val path = "subscriptions/" + row.getLong("id")
         val due = row.getString("due")
         val days = ChronoUnit.DAYS.between(today, LocalDate.parse(due))
-        val name = (if (row.optLong("wallet_id") > 0) "Trả thẻ · " else "") + row.getString("name")
+        val name = if (row.optLong("wallet_id") > 0) "Trả thẻ · ${row.getString("name")}" else row.getString("name")
         Panel {
             Text(name, style = MaterialTheme.typography.titleMedium)
             if (row.getLong("amount") > 0) Text(formatMoney(row.getLong("amount")))
-            Text("Hạn " + formatDisplayDate(due) + " · Mỗi " + row.getInt("months") + " tháng")
-            Text("Nhắc trước " + row.getInt("lead") + " ngày")
+            Text("Hạn ${formatDisplayDate(due)} · Mỗi ${row.getInt("months")} tháng")
+            Text("Nhắc trước ${row.getInt("lead")} ngày")
             if (days <= row.getInt("lead")) Text(when {
-                days < 0 -> "Quá hạn " + -days + " ngày"
+                days < 0 -> "Quá hạn ${-days} ngày"
                 days == 0L -> "Đến hạn hôm nay"
                 else -> "Còn $days ngày"
             }, color = MaterialTheme.colorScheme.error)
@@ -305,7 +307,7 @@ private fun Ledger(api: Requests, group: JSONObject, id: Long, personal: List<Wa
             val name = wallet.getString("name")
             val owner = wallet.optLong("user_id")
             Text(name + " · " + formatMoney(wallet.getDouble("amount")))
-            Text("Chủ ví · " + members[owner].orEmpty(), style = MaterialTheme.typography.bodySmall)
+            Text("Chủ ví · ${members[owner].orEmpty()}", style = MaterialTheme.typography.bodySmall)
             if (owner == api.session.id) {
                 Confirm("Ngừng chia sẻ", "Đưa $name về ví cá nhân với số dư hiện tại? Thành viên khác sẽ không thể dùng ví này. Các giao dịch cũ vẫn có trong báo cáo nhóm.") {
                     api.send("$path/wallets/" + wallet.getLong("id"), method = "DELETE") { refresh() }
@@ -319,8 +321,7 @@ private fun Ledger(api: Requests, group: JSONObject, id: Long, personal: List<Wa
         if (choosing) {
             if (personal.isEmpty()) Text("Bạn chưa có ví cá nhân để chia sẻ.")
             personal.forEach { wallet -> key(wallet.id) {
-                Confirm(wallet.name, "Chia sẻ " + wallet.name + " với " + familyName +
-                    "? Cả nhóm sẽ thấy số dư và được ghi thu chi. Ví chuyển khỏi danh sách cá nhân đến khi ngừng chia sẻ.") {
+                Confirm(wallet.name, "Chia sẻ ${wallet.name} với $familyName? Cả nhóm sẽ thấy số dư và được ghi thu chi. Ví chuyển khỏi danh sách cá nhân đến khi ngừng chia sẻ.") {
                     api.send("$path/wallets/" + wallet.id, method = "PUT") {
                         choosing = false
                         refresh()
@@ -350,11 +351,11 @@ private fun Ledger(api: Requests, group: JSONObject, id: Long, personal: List<Wa
     val income = total(rows, "income")
     val expense = total(rows, "expense")
     Panel {
-        Text("Thu " + formatMoney(income) + " · Chi " + formatMoney(expense))
-        Text("Còn lại " + formatMoney(income - expense), style = MaterialTheme.typography.titleMedium)
+        Text("Thu ${formatMoney(income)} · Chi ${formatMoney(expense)}")
+        Text("Còn lại ${formatMoney(income - expense)}", style = MaterialTheme.typography.titleMedium)
         members.forEach { (user, name) ->
             val own = rows.filter { it.getLong("user_id") == user }
-            Text(name + " · Thu " + formatMoney(total(own,"income")) + " · Chi " + formatMoney(total(own,"expense")))
+            Text("$name · Thu ${formatMoney(total(own, "income"))} · Chi ${formatMoney(total(own, "expense"))}")
         }
     }
     if (rows.isEmpty()) Text("Tháng này chưa có giao dịch.")
@@ -365,7 +366,7 @@ private fun Ledger(api: Requests, group: JSONObject, id: Long, personal: List<Wa
             Text(members[row.getLong("user_id")].orEmpty() + " · " + formatDisplayDate(row.getString("date")))
             Text(category.getString("name") + " · " + (if (category.getString("type") == "expense") "−" else "+") +
                 formatMoney(row.getDouble("amount")), style = MaterialTheme.typography.titleMedium)
-            Text((if (wallet.optBoolean("shared")) "Ví chung · " else "") + wallet.getString("name"))
+            Text(if (wallet.optBoolean("shared")) "Ví chung · ${wallet.getString("name")}" else wallet.getString("name"))
             if (row.optString("note").isNotBlank()) Text(row.getString("note"))
         }
     }

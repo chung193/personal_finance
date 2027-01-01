@@ -32,7 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.HelpOutline
 import com.example.wallet.ui.WalletUiState
 import com.example.wallet.ui.components.MinimalCard
+import com.example.wallet.ui.i18n.tr
 import com.example.wallet.ui.theme.WalletThemeTokens
 
 enum class SecondaryRoute {
@@ -210,7 +211,7 @@ fun MoreHubScreen(
                 )
             }
             IconButton(onClick = { onOpenRoute(SecondaryRoute.SETTINGS) }) {
-                Icon(Icons.Rounded.Settings, contentDescription = "Cài đặt")
+                Icon(Icons.Rounded.Settings, contentDescription = tr("Cài đặt"))
             }
         }
 

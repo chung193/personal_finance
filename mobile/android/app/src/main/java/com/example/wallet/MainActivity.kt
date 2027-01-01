@@ -51,8 +51,8 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -68,10 +68,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.wallet.data.model.AppLanguage
 import com.example.wallet.data.model.AutoFillDraft
 import com.example.wallet.data.model.Transaction
 import com.example.wallet.data.model.NotificationItem
 import com.example.wallet.ui.ToastEvent
+import com.example.wallet.ui.i18n.AppStrings
+import com.example.wallet.ui.i18n.LocalAppLanguage
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import com.example.wallet.data.remote.ApiClient
 import com.example.wallet.data.model.Wallet
 import com.example.wallet.ui.WalletViewModel
@@ -150,7 +155,7 @@ private fun WalletAppRoot(
         notificationsAllowed = granted
         if (granted) context.paymentSync()
         if (granted && pending != null) {
-            showSystemNotification(context, pending)
+            showSystemNotification(context, pending, viewModel.state.value.language)
         }
     }
 
@@ -171,7 +176,7 @@ private fun WalletAppRoot(
         state.notifications.filter { it.type == "budget" }.forEach { item ->
             val key = "${userId}_${item.readKey}"
             if (!preferences.getBoolean(key, false)) {
-                showBudgetAlertNotification(context, item)
+                showBudgetAlertNotification(context, item, viewModel.state.value.language)
                 preferences.edit().putBoolean(key, true).apply()
             }
         }
@@ -188,18 +193,19 @@ private fun WalletAppRoot(
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             } else {
-                showSystemNotification(context, toast)
+                showSystemNotification(context, toast, viewModel.state.value.language)
             }
 
             lastToast = toast
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(
-                message = toast.message,
+                message = AppStrings.translate(toast.message, viewModel.state.value.language),
                 duration = SnackbarDuration.Short,
             )
         }
     }
 
+    CompositionLocalProvider(LocalAppLanguage provides state.language) {
     WalletTheme(
         themePreference = state.themePreference,
         appearance = state.appearance,
@@ -230,6 +236,7 @@ private fun WalletAppRoot(
                         onRegister = viewModel::register,
                         onForgotPassword = viewModel::forgotPassword,
                         onClearFeedback = viewModel::clearAuthFeedback,
+                        onLanguageChange = viewModel::setLanguage,
                     )
                 }
             }
@@ -337,7 +344,7 @@ private fun WalletAppRoot(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                         ) {
-                            Icon(Icons.Rounded.Add, contentDescription = "Thêm giao dịch nhanh")
+                            Icon(Icons.Rounded.Add, contentDescription = tr("Thêm giao dịch nhanh"))
                         }
                     }
                 },
@@ -364,7 +371,7 @@ private fun WalletAppRoot(
                                         icon = {
                                             Icon(
                                                 tab.icon,
-                                                contentDescription = tab.label,
+                                                contentDescription = tr(tab.label),
                                             )
                                         },
                                         label = {
@@ -541,6 +548,7 @@ private fun WalletAppRoot(
                                 SecondaryRoute.SETTINGS -> SettingsScreen(
                                     state = state,
                                     onBack = popOverlay,
+                                    onLanguageChange = viewModel::setLanguage,
                                     onThemeChange = viewModel::setThemePreference,
                                     onUpdateAppearance = viewModel::updateAppearance,
                                     onResetAppearance = viewModel::resetAppearance,
@@ -586,7 +594,9 @@ private fun WalletAppRoot(
                         throw e
                     } catch (_: Exception) {
                         shared = emptyList()
-                        snackbarHostState.showSnackbar("Không tải được ví chung. Thử mở lại mẫu giao dịch.")
+                        snackbarHostState.showSnackbar(
+                            AppStrings.translate("Không tải được ví chung. Thử mở lại mẫu giao dịch.", viewModel.state.value.language)
+                        )
                     }
                 }
                 TransactionFormSheet(
@@ -656,6 +666,7 @@ private fun WalletAppRoot(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -702,23 +713,24 @@ private fun OfflineStatusBanner(pendingCount: Int) {
 private const val WALLET_NOTIFICATION_CHANNEL_ID = "wallet_messages"
 private val walletNotificationIds = AtomicInteger(1)
 
-private fun showSystemNotification(context: Context, event: ToastEvent) {
+private fun showSystemNotification(context: Context, event: ToastEvent, language: AppLanguage) {
     val notificationManager = context.getSystemService(NotificationManager::class.java)
     notificationManager.createNotificationChannel(
         NotificationChannel(
             WALLET_NOTIFICATION_CHANNEL_ID,
-            "Thông báo ứng dụng",
+            AppStrings.translate("Thông báo ứng dụng", language),
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
-            description = "Thông báo kết quả thao tác trong ứng dụng"
+            description = AppStrings.translate("Thông báo kết quả thao tác trong ứng dụng", language)
         },
     )
 
     val title = when (event) {
-        is ToastEvent.Success -> "Thành công"
-        is ToastEvent.Error -> "Có lỗi"
-        is ToastEvent.Info -> "Thông báo"
+        is ToastEvent.Success -> AppStrings.translate("Thành công", language)
+        is ToastEvent.Error -> AppStrings.translate("Có lỗi", language)
+        is ToastEvent.Info -> AppStrings.translate("Thông báo", language)
     }
+    val message = AppStrings.translate(event.message, language)
     val openAppIntent = PendingIntent.getActivity(
         context,
         0,
@@ -728,8 +740,8 @@ private fun showSystemNotification(context: Context, event: ToastEvent) {
     val notification = Notification.Builder(context, WALLET_NOTIFICATION_CHANNEL_ID)
         .setSmallIcon(android.R.drawable.ic_dialog_info)
         .setContentTitle(title)
-        .setContentText(event.message)
-        .setStyle(Notification.BigTextStyle().bigText(event.message))
+        .setContentText(message)
+        .setStyle(Notification.BigTextStyle().bigText(message))
         .setContentIntent(openAppIntent)
         .setAutoCancel(true)
         .build()
@@ -737,12 +749,12 @@ private fun showSystemNotification(context: Context, event: ToastEvent) {
     notificationManager.notify(walletNotificationIds.getAndIncrement(), notification)
 }
 
-private fun showBudgetAlertNotification(context: Context, item: NotificationItem) {
+private fun showBudgetAlertNotification(context: Context, item: NotificationItem, language: AppLanguage) {
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(
         NotificationChannel(
             WALLET_NOTIFICATION_CHANNEL_ID,
-            "Thông báo ứng dụng",
+            AppStrings.translate("Thông báo ứng dụng", language),
             NotificationManager.IMPORTANCE_DEFAULT,
         ),
     )
@@ -756,11 +768,13 @@ private fun showBudgetAlertNotification(context: Context, item: NotificationItem
         openBudgets,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
+    val title = AppStrings.translate(item.title, language)
+    val message = AppStrings.translate(item.message, language)
     val notification = Notification.Builder(context, WALLET_NOTIFICATION_CHANNEL_ID)
         .setSmallIcon(android.R.drawable.ic_dialog_alert)
-        .setContentTitle(item.title)
-        .setContentText(item.message)
-        .setStyle(Notification.BigTextStyle().bigText(item.message))
+        .setContentTitle(title)
+        .setContentText(message)
+        .setStyle(Notification.BigTextStyle().bigText(message))
         .setContentIntent(pendingIntent)
         .setAutoCancel(true)
         .build()

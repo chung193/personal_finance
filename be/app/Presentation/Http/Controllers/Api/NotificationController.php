@@ -2,6 +2,7 @@
 
 namespace App\Presentation\Http\Controllers\Api;
 
+use App\Enums\CategoryType;
 use App\Infrastructure\Persistence\Models\Budget;
 use App\Infrastructure\Persistence\Models\Subscription;
 use App\Infrastructure\Persistence\Models\Transaction;
@@ -30,7 +31,7 @@ class NotificationController extends BaseController
             ->where('user_id', $userId)
             ->where('month', $month)
             ->get()
-            ->filter(fn (Budget $budget) => $budget->category?->type === 'expense')
+            ->filter(fn (Budget $budget) => $budget->category?->type === CategoryType::EXPENSE)
             ->map(function (Budget $budget) use ($spentByCategory) {
                 $spent = (float) $spentByCategory->get($budget->category_id, 0);
                 $limit = (float) $budget->amount;
@@ -38,7 +39,7 @@ class NotificationController extends BaseController
                 return $spent > $limit ? [
                     'id' => 'budget-'.$budget->id,
                     'type' => 'budget',
-                    'month' => $month,
+                    'month' => $budget->month,
                     'title' => 'Vượt ngân sách',
                     'message' => sprintf('%s đã vượt ngân sách %s đ.', $budget->category?->name ?? 'Danh mục', number_format($spent - $limit, 0, ',', '.')),
                 ] : null;

@@ -40,7 +40,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -101,7 +102,7 @@ fun SplitExpensesScreen(
             onBack = onBack,
             actions = {
                 IconButton(onClick = { showCreateGroupSheet = true }) {
-                    Icon(Icons.Rounded.GroupAdd, contentDescription = "Tạo nhóm mới")
+                    Icon(Icons.Rounded.GroupAdd, contentDescription = tr("Tạo nhóm mới"))
                 }
             },
         )
@@ -154,7 +155,7 @@ fun SplitExpensesScreen(
                             IconButton(onClick = { confirmDeleteGroupId = activeEvent.id }) {
                                 Icon(
                                     Icons.Rounded.DeleteOutline,
-                                    contentDescription = "Xóa nhóm",
+                                    contentDescription = tr("Xóa nhóm"),
                                     tint = semantic.expense,
                                 )
                             }
@@ -309,7 +310,7 @@ fun SplitExpensesScreen(
                                             onClick = { onRemoveMember(activeEvent.id, member.id) },
                                             modifier = Modifier.size(32.dp),
                                         ) {
-                                            Icon(Icons.Rounded.Close, contentDescription = "Xóa thành viên", modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Rounded.Close, contentDescription = tr("Xóa thành viên"), modifier = Modifier.size(16.dp))
                                         }
                                     }
                                     if (idx < activeEvent.members.lastIndex) {
@@ -377,7 +378,7 @@ fun SplitExpensesScreen(
                                     onClick = { onRemoveExpense(activeEvent.id, ex.id) },
                                     modifier = Modifier.size(32.dp),
                                 ) {
-                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Xóa", modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = tr("Xóa"), modifier = Modifier.size(18.dp))
                                 }
                             }
                         }

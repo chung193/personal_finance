@@ -154,6 +154,32 @@ class BudgetManagementTest extends TestCase
         ]);
     }
 
+    public function test_budget_alert_includes_the_month_and_excess_only_after_crossing_the_limit(): void
+    {
+        $this->freezeTime();
+        $user = $this->createUser('alert@example.com');
+        $category = $this->createCategory($user, 'Food');
+        $wallet = $this->createWallet($user);
+        $month = now()->format('Y-m');
+        Budget::query()->create([
+            'user_id' => $user->id,
+            'category_id' => $category->id,
+            'month' => $month,
+            'amount' => 10000,
+        ]);
+        $this->createTransaction($user, $wallet, $category, now()->toDateString(), 10000);
+        $this->actingAs($user, 'sanctum')->getJson('/api/v1/notifications/summary')
+            ->assertOk()->assertJsonMissing(['type' => 'budget']);
+
+        $this->createTransaction($user, $wallet, $category, now()->toDateString(), 2500);
+        $this->getJson('/api/v1/notifications/summary')->assertOk()
+            ->assertJsonFragment([
+                'type' => 'budget',
+                'month' => $month,
+                'message' => 'Food đã vượt ngân sách 2.500 đ.',
+            ]);
+    }
+
     public function test_budget_endpoints_require_authentication(): void
     {
         $this->getJson('/api/v1/budget?month=2026-12')->assertUnauthorized();

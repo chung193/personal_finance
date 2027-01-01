@@ -3,6 +3,7 @@ package com.example.wallet.data.local
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.example.wallet.data.model.AppLanguage
 import com.example.wallet.data.model.SplitEvent
 import com.example.wallet.data.model.SplitExpense
 import com.example.wallet.data.model.SplitMember
@@ -52,6 +53,13 @@ class SessionStore(context: Context) {
 
     fun saveThemePreference(theme: ThemePreference) {
         prefs.edit { putString("theme_preference", theme.key) }
+    }
+
+    fun loadLanguage(): AppLanguage =
+        AppLanguage.fromKey(prefs.getString("language", AppLanguage.VI.key))
+
+    fun saveLanguage(language: AppLanguage) {
+        prefs.edit { putString("language", language.key) }
     }
 
     fun loadSeenNotificationKeys(userId: Long): Set<String> =

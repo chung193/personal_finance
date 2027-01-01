@@ -22,6 +22,16 @@ enum class ThemePreference(val key: String, val label: String) {
     }
 }
 
+enum class AppLanguage(val key: String, val nativeLabel: String) {
+    VI("vi", "Tiếng Việt"),
+    EN("en", "English");
+
+    companion object {
+        fun fromKey(key: String?): AppLanguage =
+            entries.firstOrNull { it.key == key } ?: VI
+    }
+}
+
 data class CardReminder(val due: String, val lead: Int, val amount: Long)
 
 data class Wallet(

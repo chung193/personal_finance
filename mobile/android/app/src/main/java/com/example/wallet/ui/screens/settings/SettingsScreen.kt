@@ -48,7 +48,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,18 +63,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.wallet.R
 import com.example.wallet.data.local.AppearanceSettings
 import com.example.wallet.data.local.AppearanceStore
 import com.example.wallet.data.local.parseHexColor
+import com.example.wallet.data.model.AppLanguage
 import com.example.wallet.data.model.TelegramSettings
 import com.example.wallet.data.model.ThemePreference
 import com.example.wallet.ui.WalletUiState
 import com.example.wallet.ui.components.ConfirmActionDialog
+import com.example.wallet.ui.components.FinanceLogo
 import com.example.wallet.ui.components.MinimalCard
 import com.example.wallet.ui.components.MinimalTopBar
+import com.example.wallet.ui.i18n.LanguageSelector
 import com.example.wallet.ui.theme.WalletThemeTokens
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -131,10 +137,10 @@ private fun AppearanceImage(
             modifier = modifier,
         )
     } else {
-        Text(
-            "Ảnh mặc định",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Image(
+            painter = painterResource(R.drawable.only_logo),
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Fit,
             modifier = modifier,
         )
     }
@@ -191,6 +197,7 @@ private fun IdSelector(
 fun SettingsScreen(
     state: WalletUiState,
     onBack: () -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
     onThemeChange: (ThemePreference) -> Unit,
     onUpdateAppearance: (transform: (AppearanceSettings) -> AppearanceSettings) -> Unit,
     onResetAppearance: () -> Unit,
@@ -283,7 +290,7 @@ fun SettingsScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         MinimalTopBar(
             title = "Cài đặt",
-            subtitle = "Giao diện, tài khoản & dữ liệu",
+            subtitle = "Giao diện, ngôn ngữ & dữ liệu",
             onBack = onBack,
         )
 
@@ -323,6 +330,17 @@ fun SettingsScreen(
                             }
                         }
                     }
+                }
+            }
+
+            item {
+                MinimalCard {
+                    Text("Ngôn ngữ", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(10.dp))
+                    LanguageSelector(
+                        current = state.language,
+                        onSelect = onLanguageChange,
+                    )
                 }
             }
 
@@ -449,21 +467,22 @@ fun SettingsScreen(
                     Spacer(Modifier.height(12.dp))
                     Text("Logo ứng dụng", style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        AppearanceImage(
-                            path = state.appearance.logoPath,
-                            contentDescription = "Logo xem trước",
-                            modifier = Modifier.size(height = 44.dp, width = 84.dp),
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FinanceLogo(
+                            logoPath = state.appearance.logoPath,
+                            contentDescription = tr("Logo xem trước"),
+                            modifier = Modifier.width(150.dp),
                         )
-                        OutlinedButton(onClick = { imageTarget = "logo"; imagePicker.launch("image/*") }) {
-                            Text("Tải logo")
-                        }
-                        if (state.appearance.logoPath.isNotBlank()) {
-                            OutlinedButton(onClick = { removeImage("logo") }) { Text("Xóa") }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedButton(onClick = { imageTarget = "logo"; imagePicker.launch("image/*") }) {
+                                Text("Tải logo")
+                            }
+                            if (state.appearance.logoPath.isNotBlank()) {
+                                OutlinedButton(onClick = { removeImage("logo") }) { Text("Xóa") }
+                            }
                         }
                     }
 
@@ -477,7 +496,7 @@ fun SettingsScreen(
                     ) {
                         AppearanceImage(
                             path = state.appearance.faviconPath,
-                            contentDescription = "Favicon xem trước",
+                            contentDescription = tr("Favicon xem trước"),
                             modifier = Modifier.size(40.dp),
                         )
                         OutlinedButton(onClick = { imageTarget = "favicon"; imagePicker.launch("image/*") }) {

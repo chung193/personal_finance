@@ -25,7 +25,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -93,7 +94,7 @@ fun EventDetailScreen(
             actions = {
                 if (event != null) {
                     IconButton(onClick = { showEditEventSheet = true }) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "Sửa sự kiện")
+                        Icon(Icons.Rounded.Edit, contentDescription = tr("Sửa sự kiện"))
                     }
                 }
             },

@@ -52,7 +52,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -140,7 +141,7 @@ fun CategoriesScreen(
                     ) {
                         Icon(
                             if (allCollapsed) Icons.Rounded.UnfoldMore else Icons.Rounded.UnfoldLess,
-                            contentDescription = if (allCollapsed) "Mở rộng tất cả" else "Thu gọn tất cả",
+                            contentDescription = tr(if (allCollapsed) "Mở rộng tất cả" else "Thu gọn tất cả"),
                         )
                     }
                 }
@@ -152,7 +153,7 @@ fun CategoriesScreen(
                 ) {
                     Icon(
                         if (selectionMode) Icons.Rounded.Close else Icons.Rounded.SelectAll,
-                        contentDescription = "Chọn nhiều",
+                        contentDescription = tr("Chọn nhiều"),
                     )
                 }
                 IconButton(
@@ -161,7 +162,7 @@ fun CategoriesScreen(
                         showFormSheet = true
                     },
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Thêm danh mục")
+                    Icon(Icons.Rounded.Add, contentDescription = tr("Thêm danh mục"))
                 }
             },
         )
@@ -238,7 +239,7 @@ fun CategoriesScreen(
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Xóa tìm kiếm")
+                            Icon(Icons.Rounded.Close, contentDescription = tr("Xóa tìm kiếm"))
                         }
                     }
                 },
@@ -429,7 +430,7 @@ private fun CategoryTreeRow(
                 IconButton(onClick = onToggleExpand, modifier = Modifier.size(34.dp)) {
                     Icon(
                         if (isCollapsed) Icons.Rounded.ChevronRight else Icons.Rounded.ExpandMore,
-                        contentDescription = if (isCollapsed) "Mở rộng" else "Thu gọn",
+                        contentDescription = tr(if (isCollapsed) "Mở rộng" else "Thu gọn"),
                     )
                 }
             }
@@ -438,7 +439,7 @@ private fun CategoryTreeRow(
                 IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
                     Icon(
                         Icons.Rounded.DeleteOutline,
-                        contentDescription = "Xóa",
+                        contentDescription = tr("Xóa"),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(19.dp),
                     )
@@ -617,7 +618,7 @@ private fun CategoryFormSheet(
                             ) {
                                 CategoryGlyph(
                                     opt.name,
-                                    contentDescription = opt.label,
+                                    contentDescription = tr(opt.label),
                                     tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(22.dp),
                                 )

@@ -43,7 +43,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -61,9 +62,11 @@ import com.example.wallet.core.formatGroupDate
 import com.example.wallet.core.formatMoney
 import com.example.wallet.core.monthDateRange
 import com.example.wallet.core.toMonthString
+import com.example.wallet.data.model.AppLanguage
 import com.example.wallet.data.model.Transaction
 import com.example.wallet.data.model.TransactionFilters
 import com.example.wallet.ui.WalletUiState
+import com.example.wallet.ui.i18n.LocalAppLanguage
 import com.example.wallet.ui.components.ConfirmActionDialog
 import com.example.wallet.ui.components.EmptyStateView
 import com.example.wallet.ui.components.ErrorStateView
@@ -71,6 +74,7 @@ import com.example.wallet.ui.components.MinimalCard
 import com.example.wallet.ui.components.MonthSwitcherBar
 import com.example.wallet.ui.theme.WalletThemeTokens
 import java.time.YearMonth
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -131,7 +135,7 @@ fun TransactionsScreen(
                 }) {
                     Icon(
                         Icons.Rounded.SelectAll,
-                        contentDescription = "Chọn nhiều",
+                        contentDescription = tr("Chọn nhiều"),
                         tint = if (selectionMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
                 }
@@ -145,7 +149,7 @@ fun TransactionsScreen(
                     ) {
                         Icon(
                             Icons.Rounded.FilterList,
-                            contentDescription = "Bộ lọc",
+                            contentDescription = tr("Bộ lọc"),
                             tint = if (filtersExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         )
                     }
@@ -215,7 +219,7 @@ fun TransactionsScreen(
                                 searchNote = ""
                                 onApplyFilters(state.transactionFilters.copy(note = ""))
                             }) {
-                                Icon(Icons.Rounded.Close, contentDescription = "Xóa tìm kiếm")
+                                Icon(Icons.Rounded.Close, contentDescription = tr("Xóa tìm kiếm"))
                             }
                         }
                         TextButton(onClick = {
@@ -479,6 +483,8 @@ private fun TransactionDayHeader(
     date: String,
     count: Int,
 ) {
+    val language = LocalAppLanguage.current
+    val dateLocale = if (language == AppLanguage.EN) Locale.ENGLISH else Locale.forLanguageTag("vi-VN")
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -490,7 +496,7 @@ private fun TransactionDayHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = formatGroupDate(date),
+                text = formatGroupDate(date, dateLocale),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )

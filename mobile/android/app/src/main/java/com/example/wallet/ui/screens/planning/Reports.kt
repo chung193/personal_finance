@@ -4,6 +4,8 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,9 +53,9 @@ internal fun Reports(
     val spent = rows.sumOf { it.expense }
     FinanceAssistantCard(assistant)
     Panel {
-        Text("Còn lại " + formatMoney(income - spent), style = MaterialTheme.typography.titleLarge)
-        Text("Thu " + formatMoney(income), color = green)
-        Text("Chi " + formatMoney(spent), color = rose)
+        Text("Còn lại ${formatMoney(income - spent)}", style = MaterialTheme.typography.titleLarge)
+        Text("${tr("Thu")} ${formatMoney(income)}", color = green)
+        Text("${tr("Chi")} ${formatMoney(spent)}", color = rose)
     }
     Panel {
         Text("Thu chi theo tháng", style = MaterialTheme.typography.titleMedium)
@@ -85,14 +87,14 @@ internal fun Reports(
             Row(Modifier.width(width)) {
                 rows.forEachIndexed { i, row ->
                     Box(Modifier.weight(1f).clickable { index = i }.padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-                        Text("T" + row.month.monthValue, style = MaterialTheme.typography.labelMedium)
+                        Text("${tr("Tháng").first()}${row.month.monthValue}", style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
         }
-        Text("Tháng " + rows[index].month.monthValue + " · Chạm để xem chi tiết")
-        Text("Thu " + formatMoney(rows[index].income), color = green)
-        Text("Chi " + formatMoney(rows[index].expense), color = rose)
+        Text("Tháng ${rows[index].month.monthValue} · Chạm để xem chi tiết")
+        Text("${tr("Thu")} ${formatMoney(rows[index].income)}", color = green)
+        Text("${tr("Chi")} ${formatMoney(rows[index].expense)}", color = rose)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(expense, { expense = true }, { Text("Chi tiêu") })
@@ -104,8 +106,8 @@ internal fun Reports(
     Panel {
         Text("Chi tiết từng tháng", style = MaterialTheme.typography.titleMedium)
         rows.forEach {
-            Text("T" + it.month.monthValue + " · Còn lại " + formatMoney(it.income - it.expense))
-            Text("Thu " + formatMoney(it.income) + " · Chi " + formatMoney(it.expense), style = MaterialTheme.typography.bodySmall)
+            Text("T${it.month.monthValue} · Còn lại ${formatMoney(it.income - it.expense)}")
+            Text("Thu ${formatMoney(it.income)} · Chi ${formatMoney(it.expense)}", style = MaterialTheme.typography.bodySmall)
         }
     }
 }

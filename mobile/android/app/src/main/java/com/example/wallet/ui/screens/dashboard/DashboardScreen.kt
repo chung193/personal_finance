@@ -39,7 +39,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -137,7 +138,7 @@ fun DashboardScreen(
                 ) {
                     Icon(
                         if (state.unreadNotificationCount > 0) Icons.Rounded.Notifications else Icons.Rounded.NotificationsNone,
-                        contentDescription = "Thông báo",
+                        contentDescription = tr("Thông báo"),
                     )
                 }
             }
@@ -747,7 +748,7 @@ private fun WalletBreakdownSection(
         }
         if (entries.isEmpty()) {
             Text(
-                "Chưa có khoản ${label.lowercase()}.",
+                if (label == "Chi tiêu") "Chưa có khoản chi." else "Chưa có khoản thu.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

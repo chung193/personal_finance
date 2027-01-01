@@ -20,12 +20,12 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
@@ -36,7 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,8 +50,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.wallet.data.model.AppLanguage
 import com.example.wallet.ui.WalletUiState
+import com.example.wallet.ui.components.FinanceLogo
 import com.example.wallet.ui.components.MinimalCard
+import com.example.wallet.ui.i18n.LanguageSelector
 import com.example.wallet.ui.theme.WalletThemeTokens
 
 private enum class AuthMode { LOGIN, REGISTER, FORGOT_PASSWORD }
@@ -64,6 +67,7 @@ fun AuthFlowScreen(
     onRegister: (String, String, String, String, () -> Unit) -> Unit,
     onForgotPassword: (String) -> Unit,
     onClearFeedback: () -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
 ) {
     var mode by rememberSaveable { mutableStateOf(AuthMode.LOGIN) }
 
@@ -82,21 +86,21 @@ fun AuthFlowScreen(
                 .padding(horizontal = 24.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = WalletThemeTokens.colors.primarySoft,
-                modifier = Modifier.size(60.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.AccountBalanceWallet,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(30.dp),
-                    )
-                }
+                LanguageSelector(
+                    current = state.language,
+                    onSelect = onLanguageChange,
+                )
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(8.dp))
+            FinanceLogo(
+                contentDescription = "Personal Finance",
+                modifier = Modifier.width(184.dp),
+            )
+            Spacer(Modifier.height(10.dp))
             Text("Personal Finance", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(4.dp))
             Text(

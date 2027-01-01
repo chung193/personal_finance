@@ -21,7 +21,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -152,7 +153,7 @@ internal fun FinanceAssistantCard(report: FinanceAssistantReport) {
             IconButton(onClick = { expanded = false }, modifier = Modifier.size(32.dp)) {
                 Icon(
                     Icons.Rounded.Close,
-                    contentDescription = "Thu gọn trợ lý tài chính cá nhân",
+                    contentDescription = tr("Thu gọn trợ lý tài chính cá nhân"),
                     modifier = Modifier.size(18.dp),
                 )
             }

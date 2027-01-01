@@ -12,7 +12,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -64,7 +65,7 @@ fun NotificationsScreen(
                     ) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(
-                                item.title + if (unread) "  •" else "",
+                                tr(item.title) + if (unread) "  •" else "",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = if (isBudget) semantic.expense else MaterialTheme.colorScheme.onSurface,
                             )

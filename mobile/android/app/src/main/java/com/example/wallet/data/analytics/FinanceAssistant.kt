@@ -202,8 +202,7 @@ private fun buildSummary(
     income <= 0 && expense > 0 ->
         "Kỳ này chưa ghi nhận thu nhập nhưng đã chi ${formatMoney(expense)}. Hãy kiểm tra lại giao dịch thu hoặc cân nhắc giảm chi."
     net < 0 ->
-        "Chi đang vượt thu ${formatMoney(-net)} (${percentText(kotlin.math.abs(savingsRate ?: 0.0))} thu nhập). Nên rà soát các khoản chi lớn" +
-            (topCategory?.let { ", đặc biệt là ${it.name}" } ?: "") + "."
+        "Chi đang vượt thu ${formatMoney(-net)} (${percentText(kotlin.math.abs(savingsRate ?: 0.0))} thu nhập). Nên rà soát các khoản chi lớn${topCategory?.let { ", đặc biệt là ${it.name}" } ?: ""}."
     savingsRate != null && savingsRate >= 30 ->
         "Bạn đang tiết kiệm tốt ${percentText(savingsRate)} thu nhập. Tiếp tục duy trì nhịp chi tiêu hiện tại."
     savingsRate != null && savingsRate >= 15 ->
@@ -259,14 +258,11 @@ private fun buildInsights(
         )
     }
 
-    val monthSummary = buildString {
-        append("${evaluations.size} tháng có dữ liệu")
-        val peak = evaluations.maxByOrNull { it.expense }
-        if (peak != null && peak.expense > 0) {
-            append(", chi nhiều nhất tháng ${peak.month.monthValue} (${formatMoney(peak.expense)})")
-        }
-        append(".")
-    }
+    val peak = evaluations.maxByOrNull { it.expense }
+    val peakText = if (peak != null && peak.expense > 0) {
+        ", chi nhiều nhất tháng ${peak.month.monthValue} (${formatMoney(peak.expense)})"
+    } else ""
+    val monthSummary = "${evaluations.size} tháng có dữ liệu$peakText."
     list += if (deficitMonths.isNotEmpty()) {
         val names = deficitMonths.joinToString(", ") { "T${it.month.monthValue}" }
         AssistantInsight(
@@ -285,8 +281,7 @@ private fun buildInsights(
     if (topCategory != null && topCategoryShare != null) {
         list += AssistantInsight(
             title = "Danh mục chi lớn nhất",
-            detail = "${topCategory.name} chiếm ${percentText(topCategoryShare)} tổng chi (${formatMoney(topCategory.amount)})." +
-                if (topCategoryShare > 40) " Nên đặt hạn mức riêng cho danh mục này." else "",
+            detail = "${topCategory.name} chiếm ${percentText(topCategoryShare)} tổng chi (${formatMoney(topCategory.amount)}).${if (topCategoryShare > 40) " Nên đặt hạn mức riêng cho danh mục này." else ""}",
             tone = if (topCategoryShare > 40) AssistantTone.WARNING else AssistantTone.NEUTRAL,
         )
     }

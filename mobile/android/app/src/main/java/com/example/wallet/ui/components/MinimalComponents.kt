@@ -53,7 +53,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -194,7 +195,7 @@ fun MinimalTopBar(
         navigationIcon = {
             if (onBack != null) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Quay lại")
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = tr("Quay lại"))
                 }
             }
         },
@@ -232,7 +233,7 @@ fun MonthSwitcherBar(
             ) {
                 Icon(
                     Icons.Rounded.ChevronLeft,
-                    contentDescription = "Tháng trước",
+                    contentDescription = tr("Tháng trước"),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
@@ -256,7 +257,7 @@ fun MonthSwitcherBar(
             ) {
                 Icon(
                     Icons.Rounded.ChevronRight,
-                    contentDescription = "Tháng sau",
+                    contentDescription = tr("Tháng sau"),
                     tint = if (canGoForward) {
                         MaterialTheme.colorScheme.onSurface
                     } else {
@@ -373,7 +374,7 @@ fun WeeklyCashFlowChart(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column {
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
                 Text("Nhịp thu chi theo tuần", style = MaterialTheme.typography.titleMedium)
                 Text(
                     "Chạm vào từng tuần để xem chi tiết",
@@ -487,7 +488,7 @@ fun WeeklyCashFlowChart(
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "T${week.index}",
+                            "${tr("Tuần").first()}${week.index}",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         )

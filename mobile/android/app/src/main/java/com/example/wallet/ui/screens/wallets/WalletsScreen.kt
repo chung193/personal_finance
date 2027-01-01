@@ -50,7 +50,8 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -303,8 +304,7 @@ private fun WalletListTab(
                                 }
                             }
                             Text(
-                                "Ban đầu: ${formatMoney(summary.initialAmount)}" +
-                                    if (!wallet.includeInTotal) " · Không tính tổng" else "",
+                                "Ban đầu: ${formatMoney(summary.initialAmount)}${if (!wallet.includeInTotal) " · Không tính tổng" else ""}",
                                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -317,12 +317,12 @@ private fun WalletListTab(
                             )
                             Row {
                                 IconButton(onClick = { onEditWallet(summary) }, modifier = Modifier.size(30.dp)) {
-                                    Icon(Icons.Rounded.Edit, contentDescription = "Sửa", modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Rounded.Edit, contentDescription = tr("Sửa"), modifier = Modifier.size(16.dp))
                                 }
                                 IconButton(onClick = { onDeleteWallet(summary) }, modifier = Modifier.size(30.dp)) {
                                     Icon(
                                         Icons.Rounded.DeleteOutline,
-                                        contentDescription = "Xóa",
+                                        contentDescription = tr("Xóa"),
                                         tint = semantic.expense,
                                         modifier = Modifier.size(16.dp),
                                     )
@@ -709,7 +709,7 @@ private fun WalletFormSheet(
                 }
                 if (enabled) {
                     OutlinedButton(onClick = { showDate = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (due.isEmpty()) "Chọn hạn trả tiếp theo" else "Hạn trả · " + formatDisplayDate(due))
+                        Text(if (due.isEmpty()) "Chọn hạn trả tiếp theo" else "Hạn trả · ${formatDisplayDate(due)}")
                     }
                     if (showDate) IsoDatePickerDialog(
                         due.ifEmpty { java.time.LocalDate.now().toString() },

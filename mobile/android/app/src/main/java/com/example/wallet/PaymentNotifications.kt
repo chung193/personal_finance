@@ -9,6 +9,7 @@ import android.os.Build
 import com.example.wallet.data.local.SessionStore
 import com.example.wallet.data.remote.ApiClient
 import com.example.wallet.data.remote.ApiException
+import com.example.wallet.ui.i18n.AppStrings
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
@@ -76,8 +77,15 @@ class PaymentJob : JobService() {
     private suspend fun sync() {
         val session = SessionStore(this).loadSession() ?: return
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val language = SessionStore(this).loadLanguage()
         val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Hạn trả thẻ và gia hạn", NotificationManager.IMPORTANCE_HIGH))
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL,
+                AppStrings.translate("Hạn trả thẻ và gia hạn", language),
+                NotificationManager.IMPORTANCE_HIGH,
+            )
+        )
         if (!manager.areNotificationsEnabled() || manager.getNotificationChannel(CHANNEL).importance == NotificationManager.IMPORTANCE_NONE) return
         val due = ApiClient.getNotifications(session.token).filter { it.type in setOf("subscription", "credit_card") }
         if (SessionStore(this).loadSession()?.token != session.token) return
@@ -91,9 +99,11 @@ class PaymentJob : JobService() {
         due.forEach { item ->
             val tag = TAG + session.id + ":" + item.id
             if (prefs.getString(tag, null) != today) {
+                val title = AppStrings.translate(item.title, language)
+                val message = AppStrings.translate(item.message, language)
                 manager.notify(tag, 7, Notification.Builder(this, CHANNEL)
-                    .setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(item.title)
-                    .setContentText(item.message).setStyle(Notification.BigTextStyle().bigText(item.message))
+                    .setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title)
+                    .setContentText(message).setStyle(Notification.BigTextStyle().bigText(message))
                     .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open).setAutoCancel(true).build())
                 prefs.edit().putString(tag, today).apply()
             }

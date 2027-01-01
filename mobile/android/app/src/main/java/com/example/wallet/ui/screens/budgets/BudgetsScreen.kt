@@ -41,7 +41,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -114,7 +115,7 @@ fun BudgetsScreen(
                     onClick = { confirmCopy = true },
                     enabled = !state.mutating,
                 ) {
-                    Icon(Icons.Rounded.ContentCopy, contentDescription = "Sao chép tháng trước")
+                    Icon(Icons.Rounded.ContentCopy, contentDescription = tr("Sao chép tháng trước"))
                 }
                 if (state.budgetDrafts.isNotEmpty()) {
                     IconButton(
@@ -123,7 +124,7 @@ fun BudgetsScreen(
                     ) {
                         Icon(
                             Icons.Rounded.DeleteSweep,
-                            contentDescription = "Xóa ngân sách tháng",
+                            contentDescription = tr("Xóa ngân sách tháng"),
                             tint = semantic.expense,
                         )
                     }
@@ -436,7 +437,7 @@ private fun BudgetDraftCard(
             IconButton(onClick = onRemove) {
                 Icon(
                     Icons.Rounded.DeleteOutline,
-                    contentDescription = "Gỡ danh mục",
+                    contentDescription = tr("Gỡ danh mục"),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

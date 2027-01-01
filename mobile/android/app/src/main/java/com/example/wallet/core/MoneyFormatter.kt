@@ -11,6 +11,7 @@ import kotlin.math.roundToLong
 private val viLocale: Locale = Locale.forLanguageTag("vi-VN")
 private val displayDateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 private val groupDateFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", viLocale)
+private val groupDateFormatterEn = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.ENGLISH)
 
 fun formatMoney(amount: Double, withCurrency: Boolean = true): String {
     val rounded = if (abs(amount - amount.roundToLong()) < 0.005) amount.roundToLong() else amount
@@ -37,10 +38,11 @@ fun formatDisplayDate(isoDate: String?): String {
     }.getOrDefault(isoDate)
 }
 
-fun formatGroupDate(isoDate: String?): String {
+fun formatGroupDate(isoDate: String?, locale: Locale = viLocale): String {
     if (isoDate.isNullOrBlank()) return "Không xác định ngày"
+    val formatter = if (locale.language == "en") groupDateFormatterEn else groupDateFormatter
     return runCatching {
-        LocalDate.parse(isoDate.take(10)).format(groupDateFormatter)
+        LocalDate.parse(isoDate.take(10)).format(formatter)
     }.getOrDefault(isoDate)
 }
 

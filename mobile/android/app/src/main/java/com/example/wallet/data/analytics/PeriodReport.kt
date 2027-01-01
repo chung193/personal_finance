@@ -29,7 +29,7 @@ fun periodReport(all: List<Transaction>, year: Int, quarter: Int, type: String):
         }.sortedByDescending { it.amount }
     }
     return PeriodReport(rows,
-        slices({ it.walletId }, { it.wallet?.name ?: "Ví " + it.walletId }),
+        slices({ it.walletId }, { it.wallet?.name ?: "Ví ${it.walletId}" }),
         selected.groupBy { it.category?.name ?: "Khác" }.map { (name, items) ->
             Slice(name, items.sumOf { it.amount })
         }.sortedByDescending { it.amount },

@@ -29,7 +29,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -118,7 +119,7 @@ fun NetWorthScreen(userId: Long, walletBalance: Double, onBack: () -> Unit) {
             onBack = onBack,
             actions = {
                 IconButton(onClick = { refreshKey++ }, enabled = !loadingQuotes && !loadingHistory) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "Làm mới giá")
+                    Icon(Icons.Rounded.Refresh, contentDescription = tr("Làm mới giá"))
                 }
             },
         )

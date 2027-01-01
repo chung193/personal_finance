@@ -42,7 +42,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -228,7 +228,7 @@ private val featureGroups = listOf(
             FeatureItem(
                 icon = Icons.Rounded.Language,
                 title = "Song ngữ Việt/Anh",
-                description = "Chuyển đổi ngôn ngữ giao diện trên bản web.",
+                description = "Chuyển đổi ngôn ngữ giao diện ngay trong ứng dụng.",
             ),
             FeatureItem(
                 icon = Icons.Rounded.ManageAccounts,

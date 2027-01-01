@@ -27,6 +27,7 @@ import com.example.wallet.data.local.PendingTransactionStore
 import com.example.wallet.data.local.PendingTransactionSyncer
 import com.example.wallet.data.local.SessionStore
 import com.example.wallet.data.model.AdminUser
+import com.example.wallet.data.model.AppLanguage
 import com.example.wallet.data.model.AutoFillDraft
 import com.example.wallet.data.model.WalletBalance
 import com.example.wallet.data.model.Category
@@ -82,6 +83,7 @@ data class BudgetDraftItem(
 @Immutable
 data class WalletUiState(
     val session: UserSession? = null,
+    val language: AppLanguage = AppLanguage.VI,
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
     val appearance: AppearanceSettings = AppearanceSettings(),
     val authBusy: Boolean = false,
@@ -255,6 +257,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
 
         return WalletUiState(
             session = session,
+            language = store.loadLanguage(),
             themePreference = store.loadThemePreference(),
             appearance = appearanceStore.load(),
             splitEvents = store.loadSplitEvents(),
@@ -398,6 +401,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         _state.update {
             WalletUiState(
                 session = null,
+                language = it.language,
                 themePreference = it.themePreference,
                 appearance = it.appearance,
                 splitEvents = it.splitEvents,
@@ -413,6 +417,11 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     fun setThemePreference(preference: ThemePreference) {
         store.saveThemePreference(preference)
         _state.update { it.copy(themePreference = preference) }
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        store.saveLanguage(language)
+        _state.update { it.copy(language = language) }
     }
 
     fun updateAppearance(transform: (AppearanceSettings) -> AppearanceSettings) {

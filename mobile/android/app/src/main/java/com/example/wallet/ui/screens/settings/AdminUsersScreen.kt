@@ -34,7 +34,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -87,7 +88,7 @@ fun AdminUsersScreen(
                         showFormSheet = true
                     },
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Thêm tài khoản")
+                    Icon(Icons.Rounded.Add, contentDescription = tr("Thêm tài khoản"))
                 }
             },
         )
@@ -108,7 +109,7 @@ fun AdminUsersScreen(
                             onLoadUsers("")
                         },
                     ) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Xóa tìm kiếm")
+                        Icon(Icons.Rounded.Close, contentDescription = tr("Xóa tìm kiếm"))
                     }
                 }
             },
@@ -203,7 +204,7 @@ fun AdminUsersScreen(
                                             },
                                             modifier = Modifier.size(36.dp),
                                         ) {
-                                            Icon(Icons.Rounded.Edit, contentDescription = "Sửa", modifier = Modifier.size(19.dp))
+                                            Icon(Icons.Rounded.Edit, contentDescription = tr("Sửa"), modifier = Modifier.size(19.dp))
                                         }
                                         if (!isSelf) {
                                             IconButton(
@@ -212,7 +213,7 @@ fun AdminUsersScreen(
                                             ) {
                                                 Icon(
                                                     Icons.Rounded.DeleteOutline,
-                                                    contentDescription = "Xóa",
+                                                    contentDescription = tr("Xóa"),
                                                     tint = semantic.expense,
                                                     modifier = Modifier.size(19.dp),
                                                 )

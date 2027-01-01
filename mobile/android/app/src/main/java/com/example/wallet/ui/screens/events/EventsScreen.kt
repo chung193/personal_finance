@@ -39,7 +39,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import com.example.wallet.ui.i18n.Text
+import com.example.wallet.ui.i18n.tr
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -103,7 +104,7 @@ fun EventsScreen(
                         showFormSheet = true
                     },
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Tạo sự kiện")
+                    Icon(Icons.Rounded.Add, contentDescription = tr("Tạo sự kiện"))
                 }
             },
         )
@@ -269,7 +270,7 @@ private fun EventRowCard(
                 IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
                     Icon(
                         Icons.Rounded.Edit,
-                        contentDescription = "Sửa",
+                        contentDescription = tr("Sửa"),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(19.dp),
                     )
@@ -277,7 +278,7 @@ private fun EventRowCard(
                 IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
                     Icon(
                         Icons.Rounded.DeleteOutline,
-                        contentDescription = "Xóa",
+                        contentDescription = tr("Xóa"),
                         tint = semantic.expense,
                         modifier = Modifier.size(19.dp),
                     )
@@ -399,7 +400,7 @@ fun EventFormSheet(
                             onClick = { endDate = "" },
                             modifier = Modifier.size(20.dp),
                         ) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Xóa ngày kết thúc", modifier = Modifier.size(14.dp))
+                            Icon(Icons.Rounded.Close, contentDescription = tr("Xóa ngày kết thúc"), modifier = Modifier.size(14.dp))
                         }
                     }
                 }
