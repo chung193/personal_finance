@@ -42,6 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.wallet.BuildConfig
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.HelpOutline
 import com.example.wallet.ui.WalletUiState
 import com.example.wallet.ui.components.MinimalCard
 import com.example.wallet.ui.theme.WalletThemeTokens
@@ -57,11 +59,12 @@ enum class SecondaryRoute {
     SALARY,
     WHATS_NEW,
     ALL_FEATURES,
+    DONATE, TOUR,
     ADMIN_USERS,
     SETTINGS,
 }
 
-private data class HubTile(
+internal data class HubTile(
     val route: SecondaryRoute,
     val title: String,
     val subtitle: String,
@@ -71,18 +74,17 @@ private data class HubTile(
 )
 
 @Composable
-fun MoreHubScreen(
-    state: WalletUiState,
-    onOpenRoute: (SecondaryRoute) -> Unit,
-) {
+internal fun moreTiles(state: WalletUiState): List<HubTile> {
     val semantic = WalletThemeTokens.colors
     val pendingLoans = state.loanTransactions.count {
         (it.loanType == "borrowing" || it.loanType == "lending") && it.status == "pending"
     }
 
-    val tiles = buildList {
+    return buildList {
         add(HubTile(SecondaryRoute.WHATS_NEW, "Có gì mới", "Cải tiến phiên bản ${BuildConfig.VERSION_NAME}", Icons.Rounded.AutoAwesome, semantic.warning, semantic.warningSoft))
         add(HubTile(SecondaryRoute.ALL_FEATURES, "Tất cả tính năng", "Khám phá mọi công cụ", Icons.Rounded.Apps, MaterialTheme.colorScheme.primary, semantic.primarySoft))
+        add(HubTile(SecondaryRoute.TOUR, "Hướng dẫn sử dụng", "Tra cứu từng menu", Icons.Rounded.HelpOutline, semantic.transfer, semantic.transferSoft))
+        add(HubTile(SecondaryRoute.DONATE, "Donate", "Ủng hộ qua MoMo", Icons.Rounded.Favorite, semantic.expense, semantic.expenseSoft))
         add(HubTile(SecondaryRoute.NET_WORTH, "Tài sản ròng", "Vàng, bạc và ngoại tệ", Icons.Rounded.AccountBalanceWallet, semantic.income, semantic.incomeSoft))
         add(HubTile(SecondaryRoute.NOTIFICATIONS, "Thông báo", "${state.unreadNotificationCount} chưa đọc", Icons.Rounded.Notifications, semantic.warning, semantic.warningSoft))
         add(HubTile(SecondaryRoute.PAYMENTS, "Lịch thanh toán", "Thẻ tín dụng và đăng ký", Icons.Rounded.Event, semantic.warning, semantic.warningSoft))
@@ -182,6 +184,15 @@ fun MoreHubScreen(
         )
     }
 
+}
+
+@Composable
+fun MoreHubScreen(
+    state: WalletUiState,
+    onOpenRoute: (SecondaryRoute) -> Unit,
+) {
+    val tiles = moreTiles(state)
+    val semantic = WalletThemeTokens.colors
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier

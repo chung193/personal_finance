@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState } from "react"
+import { useCallback, useLayoutEffect, useMemo, useState } from "react"
+import { AppearanceContext } from "./appearanceContext"
 import { useTheme } from "@/components/theme-provider"
 
 const STORAGE_KEY = "finance-appearance"
@@ -19,7 +20,6 @@ const COLOR_VARS = {
     income: "--money-income", expense: "--money-expense",
     chart1: "--chart-1", chart2: "--chart-2", chart3: "--chart-3", chart4: "--chart-4", chart5: "--chart-5",
 }
-const AppearanceContext = createContext(null)
 
 function readSettings() {
     try {
@@ -45,10 +45,7 @@ function contrastText(hex) {
 
 export function AppearanceProvider({ children }) {
     const [settings, setSettings] = useState(readSettings)
-    const { theme } = useTheme()
-    const mode = theme === "system"
-        ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
-        : theme
+    const { mode } = useTheme()
 
     useLayoutEffect(() => {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
@@ -119,10 +116,4 @@ export function AppearanceProvider({ children }) {
     }), [settings, mode, setColor, update, resetAppearance])
 
     return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>
-}
-
-export function useAppearance() {
-    const value = useContext(AppearanceContext)
-    if (!value) throw new Error("useAppearance must be used inside AppearanceProvider")
-    return value
 }

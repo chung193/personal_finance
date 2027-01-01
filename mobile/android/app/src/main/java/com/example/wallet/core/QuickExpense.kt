@@ -1,6 +1,7 @@
 package com.example.wallet.core
 
 import com.example.wallet.data.model.Category
+import com.example.wallet.data.model.Event
 import com.example.wallet.data.model.Wallet
 import java.text.Normalizer
 
@@ -11,19 +12,46 @@ data class QuickExpense(
     val suggestion: String?,
     val type: String = "expense",
     val wallet: Wallet? = null,
+    val event: Event? = null,
+    val alternatives: List<Category> = emptyList(),
 )
 
 private val quickRules = listOf(
     "Cà phê & trà sữa" to listOf("cafe", "tra sua", "bac xiu", "latte"),
-    "Ăn uống" to listOf("an sang", "an trua", "an toi", "com", "pho", "bun", "an uong"),
+    "Đồ uống" to listOf("tra da", "nuoc ngot", "nuoc ep", "do uong"),
+    "Ăn uống" to listOf("an sang", "an trua", "an toi", "com", "pho", "bun", "an uong", "canh", "rau", "thuc an"),
     "Di chuyển" to listOf("grab", "taxi", "xe buyt", "di chuyen"),
     "Xăng xe" to listOf("xang", "do xang"),
     "Mua sắm" to listOf("mua sam", "shopee")
 )
 
-private fun normalize(text: String) = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
+private fun fold(text: String) = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
     .replace(Regex("""\p{M}+"""), "").replace('đ','d').replace(Regex("[^a-z0-9]+"), " ").trim()
+private fun normalize(text: String) = fold(text)
     .replace(Regex("""\b(ca phe|ca fe|coffee|caphe)\b"""), "cafe")
+
+data class QuickHints(val matches: List<Category>, val event: Event?, val suggestion: String?)
+
+fun quickHints(input: String, categories: List<Category>, events: List<Event>, type: String = "expense"): QuickHints {
+    fun has(text: String, word: String) = word.isNotBlank() && " $word " in " $text "
+    val phrase = fold(input)
+    val event = events.filter { !it.isCompleted && has(phrase, fold(it.name)) }
+        .maxByOrNull { fold(it.name).length }
+    val query = if (event == null) phrase else " $phrase ".replaceFirst(" ${fold(event.name)} ", " ").trim()
+    val description = normalize(query)
+    val candidates = categories.filter { it.type == type }
+    val rule = if (type == "expense") quickRules.find { (_, words) -> words.any { has(description, it) } } else null
+    val direct = candidates.filter { has(description, normalize(it.name)) }.maxByOrNull { normalize(it.name).length }
+        ?: candidates.find { c -> rule != null && (normalize(c.name) == normalize(rule.first) ||
+            rule.second.any { has(normalize(c.name), it) }) }
+        ?: candidates.find { rule?.first == "Đồ uống" && normalize(it.name) == "an uong" }
+    val matches = when {
+        direct != null -> listOf(direct)
+        query.isBlank() -> emptyList()
+        else -> candidates.filter { query in fold(it.name) || description in normalize(it.name) }
+    }
+    return QuickHints(matches, event, rule?.first)
+}
 
 /**
  * Detects a wallet name at the end of the description, preferring the longest match
@@ -56,10 +84,14 @@ fun quickExpense(
     input: String,
     categories: List<Category>,
     wallets: List<Wallet> = emptyList(),
+    events: List<Event> = emptyList(),
 ): QuickExpense? {
     val note = input.trim()
-    val (digits, unit, description) = Regex("""(\d+(?:[.,]\d+)?)\s*(k|nghìn|ngàn|tr|triệu|đ)?\s+(.+)""",
-        RegexOption.IGNORE_CASE).matchEntire(note)?.destructured ?: return null
+    val money = """(\d+(?:[.,]\d+)?)\s*(k|nghìn|ngàn|tr|triệu|đ)?"""
+    val leading = Regex("""$money\s+(.+)""", RegexOption.IGNORE_CASE).matchEntire(note)
+    val match = leading ?: Regex("""\s$money$""", RegexOption.IGNORE_CASE).find(note) ?: return null
+    val (digits, unit) = match.destructured
+    val description = leading?.groupValues?.get(3) ?: note.substring(0, match.range.first).trim()
     val power = when (unit.lowercase()) {
         "", "đ" -> 0
         "tr", "triệu" -> 6
@@ -70,27 +102,19 @@ fun quickExpense(
     val amount = runCatching { number.toBigDecimal().movePointRight(power).longValueExact() }.getOrNull() ?: return null
     if (amount <= 0) return null
     val (wallet, cleanDescription) = detectWallet(description, wallets)
-    val noteText = if (wallet == null) {
-        note
-    } else {
-        val wordsToRemove = wallet.name.trim().split(Regex("\\s+")).size
-        dropLastWords(note, wordsToRemove).ifBlank { note }
-    }
-    val text = normalize(cleanDescription)
-    fun has(phrase: String, word: String) = word.isNotBlank() && " $word " in " $phrase "
-    val rule = quickRules.find { (_, words) -> words.any { has(text, it) } }
-    val expenses = categories.filter { it.type == "expense" }
-    val category = expenses.find { normalize(it.name) == text }
-        ?: expenses.find { has(text, normalize(it.name)) }
-        ?: expenses.find { c -> rule != null && (normalize(c.name) == normalize(rule.first) ||
-            rule.second.any { has(normalize(c.name), it) }) }
-    return QuickExpense(amount, noteText, category, rule?.first, wallet = wallet)
+    val noteText = note.replaceFirst(description, cleanDescription).trim()
+    val hints = quickHints(cleanDescription, categories, events)
+    return QuickExpense(amount, noteText, hints.matches.singleOrNull(), hints.suggestion,
+        wallet = wallet, event = hints.event, alternatives = hints.matches.filterIfMultiple())
 }
+
+private fun List<Category>.filterIfMultiple() = if (size > 1) this else emptyList()
 
 fun spokenExpense(
     input: String,
     categories: List<Category>,
     wallets: List<Wallet> = emptyList(),
+    events: List<Event> = emptyList(),
 ): QuickExpense? {
     val original = input.trim()
     if (original.isEmpty()) return null
@@ -105,7 +129,7 @@ fun spokenExpense(
     var removeStart = -1
     var removeEnd = -1
 
-    val numericPattern = Regex("(?<!\\d)(\\d{1,3}(?:[., ]\\d{3})+|\\d+)\\s*(k|nghìn|ngàn|triệu|tr|tỷ|đồng|đ)?(?!\\d)", RegexOption.IGNORE_CASE)
+    val numericPattern = Regex("""(?<!\d)(\d{1,3}(?:[., ]\d{3})+|\d+(?:[.,]\d+)?)(?:\s*(k|nghìn|ngàn|triệu|tr|tỷ|đồng|đ)(?!\p{L}))?(?!\d)""", RegexOption.IGNORE_CASE)
     for (match in numericPattern.findAll(original)) {
         val digits = match.groupValues[1].filter(Char::isDigit).toLongOrNull() ?: continue
         val unit = normalize(match.groupValues[2])
@@ -117,7 +141,8 @@ fun spokenExpense(
             "ty" -> 1_000_000_000L
             else -> 1L
         }
-        amount = runCatching { Math.multiplyExact(digits, multiplier) }.getOrNull()
+        val number = if (multiplier > 1) match.groupValues[1].replace(',', '.') else digits.toString()
+        amount = runCatching { number.toBigDecimal().multiply(multiplier.toBigDecimal()).longValueExact() }.getOrNull()
         if (amount != null) {
             removeStart = match.range.first
             removeEnd = match.range.last + 1
@@ -126,15 +151,17 @@ fun spokenExpense(
     }
 
     if (amount == null) {
-        val unitIndex = normalizedTokens.indexOfLast { it in currencyUnits }
+        val unitIndex = normalizedTokens.indexOfLast { it in currencyUnits && it != "ngan" }
+            .takeIf { it >= 0 } ?: wordTokens.indexOfFirst { it.value.equals("ngàn", true) }
         if (unitIndex >= 0) {
             var start = unitIndex
             while (start > 0 && normalizedTokens[start - 1] in numberWords) start--
-            val phrase = normalizedTokens.subList(start, unitIndex + 1)
+            val end = if (normalizedTokens.getOrNull(unitIndex + 1) == "ruoi") unitIndex + 2 else unitIndex + 1
+            val phrase = normalizedTokens.subList(start, end)
             amount = parseVietnameseNumber(phrase)
             if (amount != null) {
                 removeStart = wordTokens[start].range.first
-                removeEnd = wordTokens[unitIndex].range.last + 1
+                removeEnd = wordTokens[end - 1].range.last + 1
             }
         }
     }
@@ -147,19 +174,19 @@ fun spokenExpense(
             .trim(' ', ',', '.', ';', ':', '-')
             .ifBlank { original }
     } else original
-    val (wallet, cleanNote) = detectWallet(note, wallets)
+    val (wallet, cleanNote) = detectWallet(note.replace(Regex("(?i)^(thu|chi)\\s+"), ""), wallets)
     val finalNote = cleanNote.ifBlank { note }
     val description = normalize(finalNote)
-    val type = if (listOf("luong", "nhan duoc", "thu nhap", "tien thuong", "ban duoc", "hoan tien")
-            .any { " $it " in " $description " }) "income" else "expense"
-    fun hasPhrase(text: String, phrase: String) = phrase.isNotBlank() && " $phrase " in " $text "
-    val rule = if (type == "expense") quickRules.find { (_, words) -> words.any { hasPhrase(description, it) } } else null
-    val matchingCategories = categories.filter { it.type == type }
-    val category = matchingCategories.find { normalize(it.name) == description }
-        ?: matchingCategories.find { hasPhrase(description, normalize(it.name)) }
-        ?: matchingCategories.find { candidate -> type == "expense" && rule != null &&
-            (normalize(candidate.name) == normalize(rule.first) || rule.second.any { hasPhrase(normalize(candidate.name), it) }) }
-    return QuickExpense(parsedAmount, finalNote, category, rule?.first, type, wallet)
+    val type = when {
+        original.startsWith("thu ", true) -> "income"
+        original.startsWith("chi ", true) -> "expense"
+        listOf("luong", "nhan duoc", "thu nhap", "tien thuong", "ban duoc", "hoan tien")
+            .any { " $it " in " $description " } -> "income"
+        else -> "expense"
+    }
+    val hints = quickHints(finalNote, categories, events, type)
+    return QuickExpense(parsedAmount, finalNote, hints.matches.singleOrNull(), hints.suggestion,
+        type, wallet, hints.event, hints.matches.filterIfMultiple())
 }
 
 private fun parseVietnameseNumber(tokens: List<String>): Long? {
@@ -169,7 +196,7 @@ private fun parseVietnameseNumber(tokens: List<String>): Long? {
     )
     var total = 0L
     var current = 0L
-    for (token in tokens) {
+    for ((index, token) in tokens.withIndex()) {
         val digit = digits[token]
         if (digit != null) {
             current += digit
@@ -180,7 +207,12 @@ private fun parseVietnameseNumber(tokens: List<String>): Long? {
                 (current / 100L) * 100L + (current % 100L) * 10L
             } else (if (current == 0L) 1L else current) * 10L
             "tram" -> current = (if (current == 0L) 1L else current) * 100L
-            "linh", "le", "ruoi", "dong", "d" -> Unit
+            "linh", "le", "dong", "d" -> Unit
+            "ruoi" -> total += when (tokens.getOrNull(index - 1)) {
+                "trieu" -> 500_000L
+                "nghin", "ngan" -> 500L
+                else -> return null
+            }
             "nghin", "ngan" -> { total += (if (current == 0L) 1L else current) * 1_000L; current = 0L }
             "trieu" -> { total += (if (current == 0L) 1L else current) * 1_000_000L; current = 0L }
             "ty" -> { total += (if (current == 0L) 1L else current) * 1_000_000_000L; current = 0L }

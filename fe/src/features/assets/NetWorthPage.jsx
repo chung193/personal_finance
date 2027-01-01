@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { RefreshCw, TrendingUp, Coins, CircleDollarSign } from "lucide-react"
 import apiService from "@/services/common"
 import { getTotalWalletBalance } from "@/features/analytics/financeAnalytics"
@@ -62,13 +62,16 @@ function AssetChart({ points, language }) {
 export default function NetWorthPage() {
   const [language, setLanguage] = useState(localStorage.getItem("finance-language") || "vi")
   const [holdings, setHoldings] = useState(loadHoldings)
-  const [quotes, setQuotes] = useState({})
+  const [quotes, setQuotes] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("net-worth-quotes")) ?? {} }
+    catch { return {} }
+  })
   const [walletTotal, setWalletTotal] = useState(0)
   const [walletLoaded, setWalletLoaded] = useState(false)
   const [period, setPeriod] = useState(7)
   const [selected, setSelected] = useState("gold")
   const [history, setHistory] = useState([])
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(true)
   const [error, setError] = useState("")
   const en = language === "en"
 
@@ -76,37 +79,73 @@ export default function NetWorthPage() {
     const onLanguage = () => setLanguage(localStorage.getItem("finance-language") || "vi")
     window.addEventListener("storage", onLanguage)
     const timer = window.setInterval(onLanguage, 1000)
-    return () => { window.removeEventListener("storage", onLanguage); window.clearInterval(timer) }
+    return () => {
+      window.removeEventListener("storage", onLanguage)
+      window.clearInterval(timer)
+    }
   }, [])
-  useEffect(() => { localStorage.setItem(storeKey(), JSON.stringify(holdings)) }, [holdings])
   useEffect(() => {
-    apiService.get("wallet/balances").then(({ data }) => {
-      setWalletTotal(getTotalWalletBalance(data.data ?? []))
-    }).catch(() => {}).finally(() => setWalletLoaded(true))
+    localStorage.setItem(storeKey(), JSON.stringify(holdings))
+  }, [holdings])
+  useEffect(() => {
+    apiService
+      .get("wallet/balances")
+      .then(({ data }) => {
+        setWalletTotal(getTotalWalletBalance(data.data ?? []))
+      })
+      .catch(() => {})
+      .finally(() => setWalletLoaded(true))
   }, [])
 
-  const refresh = useCallback(async () => {
-    setBusy(true); setError("")
-    try {
-      const fxRows = await getJson("https://api.frankfurter.dev/v2/rates?base=USD&quotes=VND,EUR,JPY,CNY,AUD,SGD")
-      const rate = (code) => fxRows.find((row) => row.quote === code)?.rate
-      const usdVnd = rate("VND")
-      if (!usdVnd) throw new Error(en ? "USD/VND reference rate is unavailable." : "Chưa có tỷ giá tham chiếu USD/VND.")
-      const next = { usd: { price: usdVnd, asOf: fxRows[0]?.date } }
-      for (const code of ["EUR", "JPY", "CNY", "AUD", "SGD"]) if (rate(code)) next[code.toLowerCase()] = { price: usdVnd / rate(code), asOf: fxRows[0]?.date }
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    let active = true
+    async function loadQuotes() {
       try {
-        const metalData = await getJson("https://alyawmgold.com/api/v1/spot/latest?country=USD")
-        for (const id of ["gold", "silver"]) {
-          const usdGram = metalData.metals?.[id]?.units?.gram
-          if (usdGram) next[id] = { price: usdGram * usdVnd, asOf: metalData.metals?.[id]?.quoteRecordedAtUtc || fxRows[0]?.date }
+        const fxRows = await getJson(
+          "https://api.frankfurter.dev/v2/rates?base=USD&quotes=VND,EUR,JPY,CNY,AUD,SGD",
+        )
+        const rate = (code) => fxRows.find((row) => row.quote === code)?.rate
+        const usdVnd = rate("VND")
+        if (!usdVnd)
+          throw new Error(
+            en ? "USD/VND reference rate is unavailable." : "Chưa có tỷ giá tham chiếu USD/VND.",
+          )
+        const next = { usd: { price: usdVnd, asOf: fxRows[0]?.date } }
+        for (const code of ["EUR", "JPY", "CNY", "AUD", "SGD"])
+          if (rate(code)) next[code.toLowerCase()] = { price: usdVnd / rate(code), asOf: fxRows[0]?.date }
+        try {
+          const metalData = await getJson("https://alyawmgold.com/api/v1/spot/latest?country=USD")
+          for (const id of ["gold", "silver"]) {
+            const usdGram = metalData.metals?.[id]?.units?.gram
+            if (usdGram)
+              next[id] = {
+                price: usdGram * usdVnd,
+                asOf: metalData.metals?.[id]?.quoteRecordedAtUtc || fxRows[0]?.date,
+              }
+          }
+        } catch {
+          /* FX quotes remain available if the metals provider is temporarily down. */
         }
-      } catch { /* FX quotes remain available if the metals provider is temporarily down. */ }
-      setQuotes(next)
-      localStorage.setItem("net-worth-quotes", JSON.stringify(next))
-    } catch (e) { setError(e.message || (en ? "Price data could not be loaded." : "Không tải được dữ liệu giá.")) }
-    finally { setBusy(false) }
-  }, [en])
-  useEffect(() => { try { setQuotes(JSON.parse(localStorage.getItem("net-worth-quotes") || "{}")) } catch {} void refresh() }, [refresh])
+        if (!active) return
+        setQuotes(next)
+        setError("")
+        localStorage.setItem("net-worth-quotes", JSON.stringify(next))
+      } catch (e) {
+        if (active)
+          setError(e.message || (en ? "Price data could not be loaded." : "Không tải được dữ liệu giá."))
+      } finally {
+        if (active) setBusy(false)
+      }
+    }
+    void loadQuotes()
+    return () => { active = false }
+  }, [en, revision])
+  const refresh = () => {
+    setBusy(true)
+    setError("")
+    setRevision(value => value + 1)
+  }
 
   useEffect(() => {
     const asset = assets.find((item) => item.id === selected)

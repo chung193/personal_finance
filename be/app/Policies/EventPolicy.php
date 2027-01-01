@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\event;
-use App\Models\User;
+use App\Infrastructure\Persistence\Models\Event;
+use App\Infrastructure\Persistence\Models\User;
 
 class EventPolicy
 {
@@ -18,7 +18,7 @@ class EventPolicy
     /**
      * Determine whether the user can view the model.
      */
-    public function view(User $user, event $event): bool
+    public function view(User $user, Event $event): bool
     {
         return false;
     }
@@ -34,7 +34,7 @@ class EventPolicy
     /**
      * Determine whether the user can update the model.
      */
-    public function update(User $user, event $event): bool
+    public function update(User $user, Event $event): bool
     {
         return false;
     }
@@ -42,7 +42,7 @@ class EventPolicy
     /**
      * Determine whether the user can delete the model.
      */
-    public function delete(User $user, event $event): bool
+    public function delete(User $user, Event $event): bool
     {
         return false;
     }
@@ -50,7 +50,7 @@ class EventPolicy
     /**
      * Determine whether the user can restore the model.
      */
-    public function restore(User $user, event $event): bool
+    public function restore(User $user, Event $event): bool
     {
         return false;
     }
@@ -58,7 +58,7 @@ class EventPolicy
     /**
      * Determine whether the user can permanently delete the model.
      */
-    public function forceDelete(User $user, event $event): bool
+    public function forceDelete(User $user, Event $event): bool
     {
         return false;
     }

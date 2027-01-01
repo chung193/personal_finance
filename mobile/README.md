@@ -39,7 +39,8 @@ Triển khai API Laravel cùng phiên bản trước khi dùng APK. Trong thư m
 - Chỉ chủ nhóm có thể chọn **Giải tán nhóm** và xác nhận. Nhóm ngừng hoạt động, mã mời bị vô hiệu hóa và ví trở về chủ sở hữu. Số dư của ví được điều chỉnh theo phần thu chi các thành viên khác đã ghi. Mỗi người giữ lịch sử giao dịch của mình. Giao dịch đã ghi trên ví chung không xuất hiện trong báo cáo nhóm khác khi chuyển ví.
 - Mỗi thành viên xem được thu chi hoàn tất của người khác từ ngày cả hai cùng ở trong nhóm, gồm ghi chú, danh mục và tên ví. Mốc tính theo ngày giao dịch và ngày tham gia ở Việt Nam. Giao dịch riêng hiển thị ở tất cả nhóm mà người ghi tham gia. Giao dịch ví chung chỉ hiện trong nhóm sở hữu ví đó. Chỉ ví chung hiển thị số dư hiện tại, bao gồm cả số dư tích lũy trước khi người xem tham gia.
 - Trong **Báo cáo**, chọn cá nhân hoặc tên nhóm để xem quý, năm và cơ cấu thu chi. Không cộng chuyển ví, số dư ban đầu hay sổ nhập tay cũ. Thành viên cũ có thể xem lại sổ cũ theo tháng. Với nhóm đã có trước migration chia sẻ ví, mốc tham gia được đặt bằng ngày chạy migration do chưa có ngày tham gia thực tế.
-- **Thêm → Báo cáo** có biểu đồ đường theo tháng và biểu đồ cột, tròn theo ví và danh mục. Chọn quý hoặc cả năm, chuyển giữa thu và chi. Trong mẫu giao dịch mới, nhập `50k cafe` và chọn **Điền vào mẫu**.
+- **Thêm → Báo cáo** có biểu đồ đường theo tháng và biểu đồ cột, tròn theo ví và danh mục. Chọn quý hoặc cả năm, chuyển giữa thu và chi.
+- Trong mẫu giao dịch mới, gõ một phần tên danh mục chi để xem gợi ý. Nhập `50k cafe` hoặc `cafe 50000`. Nếu có sự kiện **Đà Lạt**, nhập `50000 an u da lat` để tìm danh mục **Ăn uống** và gắn sự kiện. Kiểm tra kết quả rồi chọn **Điền vào mẫu**.
 
 ### Bật Firebase Cloud Messaging
 

@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Activity, Wallet } from "lucide-react"
-import { DynamicIcon, iconNames } from "lucide-react/dynamic"
+import { DynamicIcon } from "@/components/CategoryGlyph"
+import { iconNames } from "@/utils/categoryIcons"
 import { formatMoney } from "@/utils/common"
 import { getWalletIconUrl } from "@/utils/walletIcons"
 import { typePresentation } from "./dashboardAnalytics"

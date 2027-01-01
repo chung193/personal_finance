@@ -7,12 +7,11 @@ import {
 } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
 import { useLanguage } from "@/providers/languageContext";
-import { useAppearance } from "@/providers/AppearanceProvider";
+import FinanceLogo from "@/components/FinanceLogo";
 import { Button } from "@/components/ui/button";
 import { Languages } from "lucide-react";
 
 export default function AuthLayout() {
-    const { settings } = useAppearance();
     const { pathname } = useLocation();
     const { language, setLanguage, t } = useLanguage();
     return (
@@ -27,7 +26,7 @@ export default function AuthLayout() {
 
                 {/* Brand */}
                 <div className="relative flex items-center">
-                    <img src={settings.logo || "/logo.png"} alt="Finance" className="h-11 w-auto max-w-[190px] rounded bg-white p-1" />
+                    <FinanceLogo className="w-48" />
                 </div>
 
                 {/* Main content */}
@@ -108,7 +107,7 @@ export default function AuthLayout() {
 
                     {/* Mobile brand */}
                     <div className="mb-12 flex items-center lg:hidden">
-                        <img src={settings.logo || "/logo.png"} alt="Finance" className="h-10 w-auto max-w-[190px] rounded bg-white p-1" />
+                        <FinanceLogo className="w-44" />
                     </div>
 
                     <div className="mb-9 space-y-2">

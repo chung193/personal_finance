@@ -1,7 +1,31 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { quickExpense } from "../src/features/transaction/quickExpense.js"
+import { quickExpense, quickHints } from "../src/features/transaction/quickExpense.js"
 import { chartItems, reportPeriod, summarize } from "../src/features/planning/report.js"
+
+test("quick hints work before the amount and keep ambiguous choices open", () => {
+    const categories = ["Ăn uống", "Ăn sáng"].map(name => ({ name, type: "expense" }))
+    assert.deepEqual(quickHints("an", categories).matches, categories)
+    assert.deepEqual(quickExpense("50000 an", categories).alternatives, categories)
+    assert.equal(quickExpense("50000 an", categories).category, undefined)
+    assert.equal(quickExpense("uong 50000", categories).category, categories[0])
+})
+
+test("quick expenses recognize active events and amounts at either end", () => {
+    const category = { name: "Ăn uống", type: "expense" }
+    const event = { id: 1, name: "Đà Lạt" }
+    const wallet = { name: "Tiền mặt" }
+    for (const input of ["50000 an u da lat tien mat", "an u da lat tien mat 50000", "50k an u da lat tien mat"]) {
+        const parsed = quickExpense(input, [category], [wallet], [event])
+        assert.equal(parsed.amount, 50000)
+        assert.equal(parsed.category, category)
+        assert.equal(parsed.event, event)
+        assert.equal(parsed.wallet, wallet)
+        assert.equal(parsed.note, input.replace(" tien mat", ""))
+    }
+    assert.equal(quickExpense("50000 cafe", []).event, undefined)
+    assert.equal(quickExpense("50000 da lat", [], [], [{ ...event, is_completed: true }]).event, undefined)
+})
 
 test("Vietnamese quick expenses preserve the note and only match expense categories", () => {
     const category = { name: "Cà phê / Trà sữa", type: "expense" }

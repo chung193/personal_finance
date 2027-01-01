@@ -13,14 +13,15 @@ import BudgetItemsView from "./BudgetItemsView"
 import { budgetItemsFromResponse, currentMonth, getErrorMessage } from "./budgetHelpers"
 
 export default function BudgetPage() {
-    const [searchParams] = useSearchParams()
+    const [searchParams, setSearchParams] = useSearchParams()
     const { hideLoading, showConfirm, showLoading, showNotification } = useGlobalContext()
-    const [month, setMonth] = useState(() => /^\d{4}-\d{2}$/.test(searchParams.get("month") || "") ? searchParams.get("month") : currentMonth())
-
-    useEffect(() => {
-        const target = searchParams.get("month")
-        if (/^\d{4}-\d{2}$/.test(target || "")) setMonth(target)
-    }, [searchParams])
+    const target = searchParams.get("month")
+    const month = /^\d{4}-\d{2}$/.test(target || "") ? target : currentMonth()
+    const setMonth = (value) => {
+        const params = new URLSearchParams(searchParams)
+        params.set("month", value)
+        setSearchParams(params, { replace: true })
+    }
     const [budgets, setBudgets] = useState([])
     const [categories, setCategories] = useState([])
     const [selectedCategoryId, setSelectedCategoryId] = useState("")

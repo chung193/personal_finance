@@ -38,15 +38,29 @@ object ApiClient {
 
     suspend fun login(email: String, password: String): UserSession {
         val body = JSONObject().put("email", email).put("password", password)
-        val json = request("POST", "login", body = body)
+        return authenticate("login", body)
+    }
+
+    suspend fun googleClientId(): String {
+        val data = request("GET", "login/google").getJSONObject("data")
+        return if (data.isNull("client_id")) "" else data.optString("client_id")
+    }
+
+    suspend fun googleLogin(credential: String, password: String?): UserSession {
+        return authenticate("login/google", JSONObject().put("credential", credential).put("password", password))
+    }
+
+    private suspend fun authenticate(path: String, body: JSONObject): UserSession {
+        val json = request("POST", path, body = body.put("platform", "android"))
         val data = json.getJSONObject("data")
         val user = data.optJSONObject("user") ?: JSONObject()
         return UserSession(
             token = data.getString("token"),
             id = user.optLong("id", 0L),
             name = user.optString("name", ""),
-            email = user.optString("email", email),
+            email = user.optString("email", ""),
             type = user.optString("type", "user"),
+            showTour = data.optBoolean("show_tour", false),
         )
     }
 
@@ -370,12 +384,15 @@ object ApiClient {
     suspend fun getTelegramSettings(token: String): TelegramSettings {
         val data = request("GET", "integrations/telegram", token = token).getJSONObject("data")
         return TelegramSettings(
+            httpsReady = data.optBoolean("https_ready", false),
+            personal = data.optBoolean("personal", false),
+            sharedConfigured = data.optBoolean("shared_configured", false),
             connected = data.optBoolean("connected", false),
             configured = data.optBoolean("configured", false),
             walletId = data.optLongOrNull("wallet_id"),
             expenseCategoryId = data.optLongOrNull("expense_category_id"),
             incomeCategoryId = data.optLongOrNull("income_category_id"),
-            botUsername = data.optString("bot_username", ""),
+            botUsername = if (data.isNull("bot_username")) "" else data.optString("bot_username", ""),
         )
     }
 
@@ -392,8 +409,10 @@ object ApiClient {
         request("POST", "integrations/telegram", token = token, body = body)
     }
 
-    suspend fun createTelegramLink(token: String): TelegramLink {
-        val data = request("POST", "integrations/telegram/link", token = token, body = JSONObject()).getJSONObject("data")
+    suspend fun createTelegramLink(token: String, botToken: String): TelegramLink {
+        val body = JSONObject()
+        if (botToken.isNotBlank()) body.put("bot_token", botToken.trim())
+        val data = request("POST", "integrations/telegram/link", token = token, body = body).getJSONObject("data")
         return TelegramLink(data.optString("code", ""), data.optString("start_url", ""))
     }
 

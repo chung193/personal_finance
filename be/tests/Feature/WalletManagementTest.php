@@ -6,11 +6,26 @@ use App\Infrastructure\Persistence\Models\Transaction;
 use App\Infrastructure\Persistence\Models\User;
 use App\Infrastructure\Persistence\Models\Wallet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class WalletManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_wallet_thumbnail_is_validated_and_saved(): void
+    {
+        $user = User::create(['name' => 'Owner', 'email' => 'thumbnail@example.com', 'password' => 'password']);
+        $this->actingAs($user, 'sanctum');
+        $payload = ['name' => 'Personal', 'wallet_type' => 'cash', 'amount' => 0, 'include_in_total' => true];
+        foreach (['data:image/jpeg;base64,YWJj', 'data:image/svg+xml;base64,YWJj', str_repeat('a', 256)] as $icon) {
+            $this->postJson('/api/v1/wallet', $payload + ['icon' => $icon])->assertUnprocessable()->assertJsonValidationErrors('icon');
+        }
+        $image = UploadedFile::fake()->image('wallet.jpg', 96, 96);
+        $icon = 'data:image/jpeg;base64,'.base64_encode($image->get());
+        $this->postJson('/api/v1/wallet', $payload + ['icon' => $icon])->assertSuccessful()->assertJsonPath('data.icon', $icon);
+        $this->assertDatabaseHas('wallets', ['icon' => $icon, 'user_id' => $user->id]);
+    }
 
     public function test_wallet_can_be_updated(): void
     {

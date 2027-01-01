@@ -72,7 +72,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import com.example.wallet.core.CategoryIcons
+import com.example.wallet.ui.components.CategoryGlyph
 import com.example.wallet.core.evaluateMoneyExpression
 import com.example.wallet.core.formatDisplayDate
 import com.example.wallet.core.formatMoney
@@ -96,6 +96,8 @@ import java.time.ZoneOffset
 import java.io.File
 import com.example.wallet.core.parseReceiptText
 import com.example.wallet.core.ReceiptLineItem
+import com.example.wallet.core.ReceiptFields
+import com.example.wallet.core.quickHints
 import com.example.wallet.core.spokenExpense
 
 @Composable
@@ -356,6 +358,15 @@ fun TransactionFormSheet(
     var showReceiptItemPrompt by remember { mutableStateOf(false) }
     var receiptItemAwaitingSave by remember { mutableStateOf(false) }
     var receiptItemTotal by remember { mutableStateOf(0) }
+    var pendingReceipt by remember { mutableStateOf<ReceiptFields?>(null) }
+    fun receiptCategory(text: String) = quickHints(text, categoryTree.map { it.category }, emptyList()).matches.singleOrNull()
+    fun fillItem(item: ReceiptLineItem) {
+        amountText = item.amount.toString()
+        note = item.description
+        selectedCategoryId = receiptCategory(note)?.id
+        categoryTypeFilter = "expense"
+        formError = null
+    }
     var quick by remember { mutableStateOf("") }
     var quickIsVoice by remember { mutableStateOf(false) }
     var voiceError by remember { mutableStateOf<String?>(null) }
@@ -368,17 +379,23 @@ fun TransactionFormSheet(
         try {
             recognizer.process(InputImage.fromFilePath(context, uri))
                 .addOnSuccessListener { result ->
-                    val fields = parseReceiptText(result.text)
-                    fields.date?.let { date = it }
-                    if (fields.items.size > 1) {
-                        fields.merchant?.let { note = it }
-                        receiptItems = fields.items
-                        receiptItemTotal = fields.items.size
-                        showReceiptItemPrompt = true
-                    } else if (fields.amount != null) {
-                        amountText = fields.amount.toString()
-                        fields.merchant?.let { note = it }
-                        formError = null
+                    // ML Kit can return the description and price columns in separate blocks.
+                    val boxes = result.textBlocks.flatMap { it.lines }.mapNotNull { line ->
+                        line.boundingBox?.let { it to line.text }
+                    }.sortedBy { it.first.centerY() }
+                    val rows = mutableListOf<MutableList<Pair<android.graphics.Rect, String>>>()
+                    for (box in boxes) {
+                        val previous = rows.lastOrNull()?.first()?.first
+                        if (previous == null || box.first.centerY() - previous.centerY() > previous.height() / 2) {
+                            rows.add(mutableListOf())
+                        }
+                        rows.last().add(box)
+                    }
+                    val fields = parseReceiptText(rows.joinToString("\n") { row ->
+                        row.sortedBy { it.first.left }.joinToString(" ") { it.second }
+                    }.ifBlank { result.text })
+                    if (fields.amount != null || fields.items.isNotEmpty()) {
+                        pendingReceipt = fields
                     } else {
                         receiptError = "Chưa nhận ra số tiền. Em kiểm tra ảnh rồi nhập số tiền giúp nhé."
                     }
@@ -473,7 +490,9 @@ fun TransactionFormSheet(
                 Text(formError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
 
-            if (editing == null) {
+            if (receiptItemAwaitingSave) {
+                Text("Khoản ${receiptItemTotal - receiptItems.size + 1}/$receiptItemTotal · Kiểm tra danh mục và ví trước khi lưu.")
+            } else if (editing == null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
                         onClick = {
@@ -507,13 +526,21 @@ fun TransactionFormSheet(
                 }
                 receiptError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 var creating by remember { mutableStateOf(false) }
-                val parsed = remember(quick, quickIsVoice, categoryTree, wallets) {
+                val parsed = remember(quick, quickIsVoice, categoryTree, wallets, availableEvents) {
                     val items = categoryTree.map { it.category }
-                    if (quickIsVoice) spokenExpense(quick, items, wallets)
-                    else com.example.wallet.core.quickExpense(quick, items, wallets)
+                    if (quickIsVoice) spokenExpense(quick, items, wallets, availableEvents)
+                    else com.example.wallet.core.quickExpense(quick, items, wallets, availableEvents)
                 }
                 OutlinedTextField(quick, { if (it.length <= 255) { quick = it; quickIsVoice = false } }, Modifier.fillMaxWidth(),
-                    enabled = !creating, singleLine = true, label = { Text("Nhập nhanh · 50k cafe") })
+                    enabled = !creating, singleLine = true, label = { Text("Nhập nhanh · 50k cafe hoặc cafe 50000") })
+                val hints = remember(quick, parsed, categoryTree, availableEvents) {
+                    if (parsed == null && quick.isNotBlank()) com.example.wallet.core.quickHints(
+                        quick, categoryTree.map { it.category }, availableEvents
+                    ) else null
+                }
+                val suggestions = parsed?.alternatives ?: hints?.matches.orEmpty()
+                if (suggestions.isNotEmpty()) Text("Gợi ý: " + suggestions.take(4).joinToString(" · ") { it.name })
+                (parsed?.event ?: hints?.event)?.let { Text("Sự kiện: ${it.name}") }
                 IconButton(
                     enabled = !creating,
                     onClick = {
@@ -531,6 +558,7 @@ fun TransactionFormSheet(
                     Icon(Icons.Rounded.Mic, contentDescription = "Nhập giao dịch bằng giọng nói")
                 }
                 voiceError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                Text("Bấm micro, nói “Ăn trưa năm mươi nghìn” hoặc “Thu hai triệu lương”. Có thể đọc thêm tên sự kiện rồi tên ví ở cuối câu.", style = MaterialTheme.typography.bodySmall)
                 if (parsed != null) {
                     fun applyExpense(id: Long?) {
                         date = LocalDate.now().toString()
@@ -538,13 +566,14 @@ fun TransactionFormSheet(
                         note = parsed.note
                         categoryTypeFilter = parsed.type
                         selectedCategoryId = id
+                        parsed.event?.let { selectedEventId = it.id }
                         parsed.wallet?.let { selectedWalletId = it.id }
                         quick = ""
                         quickIsVoice = false
                         formError = if (id == null) "Hãy chọn danh mục ${if (parsed.type == "income") "thu" else "chi"}." else null
                     }
                     Text(buildList {
-                        add(formatMoney(parsed.amount))
+                        add((if (parsed.type == "income") "Thu " else "Chi ") + formatMoney(parsed.amount))
                         add(parsed.category?.name ?: "Chưa chọn danh mục")
                         parsed.wallet?.let { add("Ví: ${it.name}") }
                     }.joinToString(" · "))
@@ -564,7 +593,7 @@ fun TransactionFormSheet(
                             }
                         }) { Text("Tạo “$suggestion” và điền") }
                     }
-                } else if (quick.isNotBlank()) Text("Nhập số tiền rồi đến nội dung, ví dụ 50k cafe.")
+                } else if (quick.isNotBlank()) Text("Nhập số tiền và nội dung, ví dụ 50000 cafe.")
             }
 
             // Date selector
@@ -631,7 +660,7 @@ fun TransactionFormSheet(
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                 ) {
                     if (selectedCategory != null) {
-                        Icon(CategoryIcons.resolve(selectedCategory.icon), contentDescription = null, modifier = Modifier.size(18.dp))
+                        CategoryGlyph(selectedCategory.icon, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(10.dp))
                         Text(selectedCategory.name, modifier = Modifier.weight(1f))
                         Text(
@@ -730,21 +759,59 @@ fun TransactionFormSheet(
         }
     }
 
+    pendingReceipt?.let { fields ->
+        val sum = fields.items.sumOf { it.amount }
+        val total = fields.amount ?: sum
+        val cashWallet = wallets.singleOrNull { fields.cash && it.walletType == "cash" }
+        fun acceptReceipt() {
+            pendingReceipt = null
+            fields.date?.let { date = it }
+            cashWallet?.let { selectedWalletId = it.id }
+        }
+        AlertDialog(
+            onDismissRequest = { pendingReceipt = null },
+            title = { Text("${fields.merchant ?: "Hóa đơn"} · ${formatMoney(total)}") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    fields.items.forEach {
+                        Text("${it.description} · ${formatMoney(it.amount)} · ${receiptCategory(it.description)?.name ?: "Chọn danh mục"}")
+                    }
+                    cashWallet?.let { Text("Ví gợi ý: ${it.name}") }
+                    if (fields.amount == null) Text("Chưa đọc được tổng hóa đơn. Kiểm tra tổng các dòng.")
+                    else if (fields.items.isNotEmpty() && sum != total) Text("Tổng các dòng ${formatMoney(sum)} khác tổng hóa đơn. Kiểm tra trước khi lưu.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    acceptReceipt()
+                    fillItem(ReceiptLineItem(fields.merchant ?: "Hóa đơn", total))
+                    if (selectedCategoryId == null) selectedCategoryId = fields.items.map { receiptCategory(it.description)?.id }.distinct().singleOrNull()
+                }) { Text("Nhập chung") }
+            },
+            dismissButton = {
+                if (fields.items.size > 1) TextButton(onClick = {
+                    acceptReceipt()
+                    receiptItems = fields.items
+                    receiptItemTotal = fields.items.size
+                    fillItem(receiptItems.first())
+                    receiptItemAwaitingSave = true
+                }) { Text("Tách ${fields.items.size} khoản") }
+            },
+        )
+    }
+
     if (showReceiptItemPrompt && receiptItems.isNotEmpty()) {
         val item = receiptItems.first()
         val currentNumber = receiptItemTotal - receiptItems.size + 1
         AlertDialog(
             onDismissRequest = {
-                showReceiptItemPrompt = false
-                receiptItems = emptyList()
+                onDismiss()
             },
             title = { Text("Thêm khoản $currentNumber/$receiptItemTotal?") },
             text = { Text("${item.description}\n${formatMoney(item.amount)}") },
             confirmButton = {
                 TextButton(onClick = {
-                    amountText = item.amount.toString()
-                    note = item.description
-                    categoryTypeFilter = "expense"
+                    fillItem(item)
                     receiptItemAwaitingSave = true
                     showReceiptItemPrompt = false
                     receiptError = null
@@ -755,10 +822,10 @@ fun TransactionFormSheet(
                     TextButton(onClick = {
                         receiptItems = receiptItems.drop(1)
                         showReceiptItemPrompt = receiptItems.isNotEmpty()
+                        if (receiptItems.isEmpty()) onDismiss()
                     }) { Text("Bỏ qua") }
                     TextButton(onClick = {
-                        showReceiptItemPrompt = false
-                        receiptItems = emptyList()
+                        onDismiss()
                     }) { Text("Dừng") }
                 }
             },
@@ -1081,8 +1148,8 @@ private fun CategoryPickerDialog(
                                 )
                                 Spacer(Modifier.width(4.dp))
                             }
-                            Icon(
-                                CategoryIcons.resolve(node.category.icon),
+                            CategoryGlyph(
+                                node.category.icon,
                                 contentDescription = null,
                                 tint = if (node.category.type == "income") WalletThemeTokens.colors.income else WalletThemeTokens.colors.expense,
                                 modifier = Modifier.size(20.dp),

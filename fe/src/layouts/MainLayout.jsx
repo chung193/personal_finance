@@ -1,16 +1,7 @@
+import SidebarNavigation from "./SidebarNavigation"
+import FinanceLogo from "@/components/FinanceLogo"
 import { useEffect, useState } from "react";
 import {
-    ChevronDown,
-    LayoutDashboard,
-    ArrowLeftRight,
-    CalendarDays,
-    HandCoins,
-    Tags,
-    Wallet,
-    CreditCard,
-    PiggyBank,
-    ChartNoAxesCombined,
-    ReceiptText,
     Settings,
     Menu,
     X,
@@ -20,13 +11,8 @@ import {
     PanelLeftClose,
     PanelLeftOpen,
     LogOut,
-    Users,
-    Banknote,
     Languages,
-    Coins,
     Plus,
-    Sparkles,
-    LayoutGrid,
 } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Toaster } from "@/components/ui/toast"
@@ -36,121 +22,18 @@ import apiService from "@/services/common";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/providers/languageContext";
-import { useAppearance } from "@/providers/AppearanceProvider";
+import { useAppearance } from "@/providers/appearanceContext";
 import { useGlobalContext } from "@/providers/globalContext";
 import TransactionModal from "@/features/transaction/add-modal";
-
-const navigation = [
-    {
-        titleKey: "overview",
-        items: [
-            { labelKey: "dashboard", icon: LayoutDashboard, href: "/" },
-            { labelKey: "reports", icon: ChartNoAxesCombined, href: "/reports" },
-            { labelKey: "billTracking", icon: ReceiptText, href: "/bill-tracking" },
-        ],
-    },
-    {
-        titleKey: "finance",
-        items: [
-            { labelKey: "transactions", icon: ArrowLeftRight, href: "/transactions" },
-            { labelKey: "wallets", icon: Wallet, href: "/wallets" },
-            { labelKey: "categories", icon: Tags, href: "/categories" },
-            { labelKey: "budgets", icon: PiggyBank, href: "/budgets" },
-            { labelKey: "subscriptions", icon: CalendarDays, href: "/subscriptions" },
-            { labelKey: "families", icon: Users, href: "/families" },
-            { labelKey: "events", icon: CalendarDays, href: "/events" },
-            { labelKey: "cards", icon: CreditCard, href: "/credit-cards" },
-            { labelKey: "loans", icon: HandCoins, href: "/loans" },
-            { labelKey: "netWorth", icon: Coins, href: "/net-worth" },
-        ],
-    },
-    {
-        titleKey: "admin",
-        adminOnly: true,
-        items: [{ labelKey: "users", icon: Users, href: "/users", adminOnly: true }],
-    },
-    {
-        titleKey: "utilities",
-        items: [
-            { labelKey: "salary", icon: Banknote, href: "/salary" },
-            { labelKey: "split", icon: HandCoins, href: "/split-expenses" },
-        ],
-    },
-    {
-        titleKey: "about",
-        items: [
-            { labelKey: "whatsNew", icon: Sparkles, href: "/whats-new" },
-            { labelKey: "allFeatures", icon: LayoutGrid, href: "/features" },
-        ],
-    },
-];
-
-function matchesPath(path, href) {
-    if (href === "/") return path === "/" || path === "/dashboard";
-    return path === href || path.startsWith(href + "/");
-}
-
-function SidebarNavigation({ groups, path, compact, onNavigate }) {
-    const { t } = useLanguage();
-    const activeGroup = groups.find(group => group.items.some(item => matchesPath(path, item.href)));
-    const [expanded, setExpanded] = useState(activeGroup?.titleKey ?? "overview");
-
-    return (
-        <nav className={`min-h-0 flex-1 overflow-y-auto py-3 ${compact ? "space-y-3 px-3" : "space-y-1 px-4"}`}>
-            {groups.map(({ titleKey, items }) => {
-                const open = expanded === titleKey;
-                const id = "sidebar-" + titleKey;
-                return (
-                    <div key={titleKey}>
-                        {!compact && (
-                            <button
-                                type="button"
-                                aria-expanded={open}
-                                aria-controls={id}
-                                onClick={() => setExpanded(open ? null : titleKey)}
-                                className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-3 text-left text-sm font-bold tracking-wide hover:bg-sidebar-accent
-                                    ${activeGroup?.titleKey === titleKey ? "text-primary" : "text-sidebar-foreground/70"}`}
-                            >
-                                {t(titleKey)}
-                                <ChevronDown aria-hidden="true" size={16}
-                                    className={`shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} />
-                            </button>
-                        )}
-                        <div id={id} hidden={!compact && !open} className="space-y-1">
-                            {items.map(({ href, icon: Icon, labelKey }) => {
-                                const active = matchesPath(path, href);
-                                const label = t(labelKey);
-                                return (
-                                    <Link
-                                        key={href}
-                                        to={href}
-                                        onClick={onNavigate}
-                                        aria-current={active ? "page" : undefined}
-                                        aria-label={label}
-                                        title={compact ? label : undefined}
-                                        className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors
-                                            ${compact ? "justify-center" : ""}
-                                            ${active ? "bg-primary/10 text-primary" : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"}`}
-                                    >
-                                        <Icon size={19} className="shrink-0" />
-                                        {!compact && label}
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    </div>
-                );
-            })}
-        </nav>
-    );
-}
+import FeatureTour from "@/features/about/FeatureTour";
 
 export default function MainLayout() {
     const { settings } = useAppearance();
     const { openModal } = useGlobalContext();
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [desktopCollapsed, setDesktopCollapsed] = useState(false);
-    const sidebarCollapsed = desktopCollapsed && !sidebarOpen;
+    const [tourGroup, setTourGroup] = useState(null);
+    const sidebarCollapsed = desktopCollapsed && !sidebarOpen && !tourGroup;
     const [searchTerm, setSearchTerm] = useState("");
     const [notifications, setNotifications] = useState([]);
 
@@ -158,7 +41,6 @@ export default function MainLayout() {
     const navigate = useNavigate();
     const authUser = getStoredAuthUser();
     const { language, setLanguage, t } = useLanguage();
-    const visibleNavigation = navigation.filter((group) => !group.adminOnly || authUser?.type === "admin");
     const openQuickTransaction = () => {
         openModal("Thêm giao dịch", <TransactionModal onSaved={() => window.dispatchEvent(new Event("finance:transactions-refresh"))} />, { loading: true });
     };
@@ -208,9 +90,9 @@ export default function MainLayout() {
                 className={`
                     fixed inset-y-0 left-0 z-50 flex flex-col
                     border-r border-sidebar-border bg-sidebar text-sidebar-foreground
-                    transition-all duration-300 ease-in-out
+                    ${tourGroup ? "transition-none" : "transition-all duration-300 ease-in-out"}
                     ${sidebarCollapsed ? "w-20" : "w-64"}
-                    ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
+                    ${sidebarOpen || tourGroup ? "translate-x-0" : "-translate-x-full"}
                     lg:translate-x-0
                 `}
             >
@@ -220,9 +102,9 @@ export default function MainLayout() {
                 >
                     <Link to="/" onClick={closeMobileSidebar} className="flex items-center gap-3">
                         {sidebarCollapsed ? (
-                            <img src={settings.favicon || "/only-logo.png"} alt="Finance" className="h-9 w-9 rounded-lg bg-white object-contain p-0.5" />
+                            <img src={settings.favicon || "/only-logo.png"} alt="Finance" className="size-9 object-contain" />
                         ) : (
-                            <img src={settings.logo || "/logo.png"} alt="Finance" className="h-8 w-auto max-w-[150px] rounded bg-white object-contain p-0.5" />
+                            <FinanceLogo className="w-36" />
                         )}
                     </Link>
 
@@ -236,7 +118,8 @@ export default function MainLayout() {
 
                 <SidebarNavigation
                     key={currentPath}
-                    groups={visibleNavigation}
+                    isAdmin={authUser?.type === "admin"}
+                    tourGroup={tourGroup}
                     path={currentPath}
                     compact={sidebarCollapsed}
                     onNavigate={closeMobileSidebar}
@@ -244,7 +127,9 @@ export default function MainLayout() {
 
                 {/* Sidebar bottom */}
                 <div className="border-t border-sidebar-border p-4">
+                    <FeatureTour userId={authUser?.id} compact={sidebarCollapsed} onStart={closeMobileSidebar} setTourGroup={setTourGroup} />
                     <Link
+                        data-tour="settings"
                         to="/settings"
                         onClick={closeMobileSidebar}
                         aria-label={t("settings")}
@@ -267,12 +152,13 @@ export default function MainLayout() {
                 {/* Header */}
                 <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/95 px-4 text-foreground backdrop-blur-md sm:px-6 lg:px-8">
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-1 pr-1 sm:gap-3">
 
                         {/* Mobile open drawer */}
                         <button
                             className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
                             onClick={() => setSidebarOpen(true)}
+                            data-tour="menu"
                             aria-label={t("openMenu")}
                         >
                             <Menu size={21} />
@@ -280,6 +166,7 @@ export default function MainLayout() {
 
                         {/* Desktop collapse / expand */}
                         <button
+                            data-tour="collapse"
                             className="hidden rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground lg:inline-flex"
                             onClick={() => setDesktopCollapsed((prev) => !prev)}
                             aria-label={sidebarCollapsed ? "Mở rộng sidebar" : "Thu gọn sidebar"}
@@ -292,7 +179,7 @@ export default function MainLayout() {
                         </button>
 
                         {/* Search */}
-                        <form onSubmit={searchExpenses} className="flex items-center gap-2 rounded-lg bg-muted px-2.5 py-2 text-foreground sm:px-3">
+                        <form data-tour="search" onSubmit={searchExpenses} className="flex min-w-0 items-center gap-2 rounded-lg bg-muted px-2.5 py-2 text-foreground sm:px-3">
                             <button type="submit" aria-label="Tìm khoản chi theo ghi chú" title="Tìm khoản chi theo ghi chú" className="text-muted-foreground hover:text-foreground"><Search size={17} /></button>
                             <input
                                 type="text"
@@ -300,7 +187,7 @@ export default function MainLayout() {
                                 onChange={(event) => setSearchTerm(event.target.value)}
                                 placeholder={t("search")}
                                 aria-label={t("search")}
-                                className="w-32 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground sm:w-48"
+                                className="min-w-0 w-32 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground sm:w-48"
                             />
                             <kbd className="hidden rounded border border-border bg-card px-1.5 py-0.5 text-xs text-muted-foreground sm:inline">
                                 /
@@ -309,13 +196,13 @@ export default function MainLayout() {
                     </div>
 
                     {/* Header right */}
-                    <div className="flex items-center gap-3">
-                        <Button type="button" variant="outline" size="sm" onClick={() => setLanguage(language === "vi" ? "en" : "vi")} aria-label={`${t("language")}: ${language === "vi" ? "English" : "Tiếng Việt"}`}>
+                    <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+                        <Button data-tour="language" type="button" variant="outline" size="sm" onClick={() => setLanguage(language === "vi" ? "en" : "vi")} aria-label={`${t("language")}: ${language === "vi" ? "English" : "Tiếng Việt"}`}>
                             <Languages size={16} /> {language === "vi" ? "EN" : "VI"}
                         </Button>
                         <ModeToggle />
                         <Popover>
-                            <PopoverTrigger render={<Button type="button" variant="ghost" size="icon" aria-label="Thông báo" className="relative" />}>
+                            <PopoverTrigger render={<Button data-tour="notifications" type="button" variant="ghost" size="icon" aria-label="Thông báo" className="relative" />}>
                                 <Bell size={20} />
                                 {notifications.length > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] text-destructive-foreground">{notifications.length > 9 ? "9+" : notifications.length}</span>}
                             </PopoverTrigger>
@@ -329,9 +216,9 @@ export default function MainLayout() {
                         <div className="h-8 w-px bg-border" />
 
                         <Popover>
-                            <PopoverTrigger render={<Button type="button" variant="ghost" className="flex max-w-44 items-center gap-2 px-2 sm:max-w-56" aria-label={t("account")} />}>
+                            <PopoverTrigger render={<Button data-tour="account" type="button" variant="ghost" className="flex max-w-44 items-center gap-2 px-2 sm:max-w-56" aria-label={t("account")} />}>
                                 <CircleUserRound size={20} className="shrink-0" />
-                                <span className="truncate text-sm font-semibold">{authUser?.name || "Người dùng"}</span>
+                                <span className="hidden truncate text-sm font-semibold md:inline">{authUser?.name || "Người dùng"}</span>
                             </PopoverTrigger>
                             <PopoverContent align="end" className="w-64 rounded-lg p-0">
                                 <div className="space-y-1 border-b px-4 py-3">
@@ -358,7 +245,7 @@ export default function MainLayout() {
                     </div>
                 </main>
             </div>
-            {settings.quickTransactionButton && <Button type="button" onClick={openQuickTransaction} aria-label={t("quickAddTransaction")} title={t("quickAddTransaction")} className="fixed bottom-5 right-5 z-40 size-14 rounded-full p-0 shadow-lg sm:bottom-8 sm:right-8"><Plus className="size-6" /><span className="sr-only">{t("quickAddTransaction")}</span></Button>}
+            {settings.quickTransactionButton && <Button data-tour="add" type="button" onClick={openQuickTransaction} aria-label={t("quickAddTransaction")} title={t("quickAddTransaction")} className="fixed bottom-5 right-5 z-40 size-14 rounded-full p-0 shadow-lg sm:bottom-8 sm:right-8"><Plus className="size-6" /><span className="sr-only">{t("quickAddTransaction")}</span></Button>}
         </div>
     );
 }

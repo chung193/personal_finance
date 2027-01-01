@@ -31,5 +31,29 @@ export function getWalletIconFileName(iconName) {
 }
 
 export function getWalletIconUrl(iconName) {
+    if (isWalletPhoto(iconName)) return iconName
     return resolveWalletIcon(iconName)?.src
+}
+
+export function isWalletPhoto(icon) {
+    return typeof icon === "string" && icon.length <= 24000 && icon.startsWith("data:image/jpeg;base64,")
+}
+
+export async function walletPhoto(file) {
+    if (!/^image\/(png|webp|jpeg)$/.test(file.type) || file.size > 10 * 1024 * 1024) {
+        throw new Error("Chọn ảnh JPG, PNG hoặc WebP tối đa 10 MB.")
+    }
+    const bitmap = await createImageBitmap(file)
+    try {
+        const canvas = document.createElement("canvas")
+        canvas.width = canvas.height = 96
+        const context = canvas.getContext("2d")
+        context.fillStyle = "white"
+        context.fillRect(0, 0, 96, 96)
+        const side = Math.min(bitmap.width, bitmap.height)
+        context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 96, 96)
+        return canvas.toDataURL("image/jpeg", 0.82)
+    } finally {
+        bitmap.close()
+    }
 }

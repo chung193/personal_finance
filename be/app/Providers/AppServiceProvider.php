@@ -4,19 +4,33 @@ namespace App\Providers;
 
 use App\Application\Services\CategoryService;
 use App\Application\Services\EventService;
+use App\Application\Services\LoginService;
+use App\Application\Services\TelegramService;
+use App\Application\Services\TelegramWebhookService;
 use App\Application\Services\TransactionService;
 use App\Application\Services\WalletService;
 use App\Domain\Contracts\CategoryServiceInterface;
 use App\Domain\Contracts\EventServiceInterface;
+use App\Domain\Contracts\GoogleIdentityInterface;
+use App\Domain\Contracts\LoginServiceInterface;
+use App\Domain\Contracts\TelegramClientInterface;
+use App\Domain\Contracts\TelegramServiceInterface;
+use App\Domain\Contracts\TelegramWebhookServiceInterface;
 use App\Domain\Contracts\TransactionServiceInterface;
 use App\Domain\Contracts\WalletServiceInterface;
 use App\Domain\Repositories\CategoryRepositoryInterface;
 use App\Domain\Repositories\EventRepositoryInterface;
+use App\Domain\Repositories\LoginRepositoryInterface;
+use App\Domain\Repositories\TelegramRepositoryInterface;
 use App\Domain\Repositories\TransactionRepositoryInterface;
 use App\Domain\Repositories\UserRepositoryInterface;
 use App\Domain\Repositories\WalletRepositoryInterface;
+use App\Infrastructure\Integrations\GoogleIdentity;
+use App\Infrastructure\Integrations\TelegramClient;
 use App\Infrastructure\Persistence\Repositories\EloquentCategoryRepository;
 use App\Infrastructure\Persistence\Repositories\EloquentEventRepository;
+use App\Infrastructure\Persistence\Repositories\EloquentLoginRepository;
+use App\Infrastructure\Persistence\Repositories\EloquentTelegramRepository;
 use App\Infrastructure\Persistence\Repositories\EloquentTransactionRepository;
 use App\Infrastructure\Persistence\Repositories\EloquentUserRepository;
 use App\Infrastructure\Persistence\Repositories\EloquentWalletRepository;
@@ -30,6 +44,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(GoogleIdentityInterface::class, GoogleIdentity::class);
+        $this->app->bind(LoginRepositoryInterface::class, EloquentLoginRepository::class);
+        $this->app->bind(LoginServiceInterface::class, LoginService::class);
+        $this->app->bind(TelegramRepositoryInterface::class, EloquentTelegramRepository::class);
+        $this->app->bind(TelegramClientInterface::class, TelegramClient::class);
+        $this->app->bind(TelegramServiceInterface::class, TelegramService::class);
+        $this->app->bind(TelegramWebhookServiceInterface::class, TelegramWebhookService::class);
         $this->app->bind(
             UserRepositoryInterface::class,
             EloquentUserRepository::class

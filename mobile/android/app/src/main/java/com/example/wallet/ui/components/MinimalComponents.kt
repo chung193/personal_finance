@@ -80,7 +80,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.wallet.core.CategoryIcons
+import com.example.wallet.core.WalletPhoto
 import com.example.wallet.core.WalletIcons
 import com.example.wallet.core.currentYearMonth
 import com.example.wallet.core.evaluateMoneyExpression
@@ -305,14 +305,17 @@ fun WalletIconBadge(
     size: Dp = 38.dp,
     modifier: Modifier = Modifier,
 ) {
-    val drawable = WalletIcons.resolveDrawable(iconName)
+    val photo = remember(iconName) { WalletPhoto.decode(iconName) }
+    val drawable = if (photo == null) WalletIcons.resolveDrawable(iconName) else null
     Surface(
         modifier = modifier.size(size),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            if (drawable != null) {
+            if (photo != null) {
+                Image(photo, contentDescription = null, modifier = Modifier.fillMaxSize())
+            } else if (drawable != null) {
                 Image(
                     painter = painterResource(drawable),
                     contentDescription = null,
@@ -345,8 +348,8 @@ fun CategoryIconBadge(
         color = containerColor,
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            Icon(
-                imageVector = CategoryIcons.resolve(iconName),
+            CategoryGlyph(
+                name = iconName,
                 contentDescription = null,
                 tint = tint,
                 modifier = Modifier.size(size * 0.52f),

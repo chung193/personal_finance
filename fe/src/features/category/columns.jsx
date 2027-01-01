@@ -2,7 +2,8 @@
 
 import { createColumnHelper } from "@tanstack/react-table"
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, CornerDownRight, Pencil, Trash2 } from "lucide-react"
-import { DynamicIcon, iconNames } from "lucide-react/dynamic"
+import { DynamicIcon } from "@/components/CategoryGlyph"
+import { iconNames } from "@/utils/categoryIcons"
 import { Button } from "@/components/ui/button"
 import { bi } from "@/lib/bilingual"
 import { Checkbox } from "@/components/ui/checkbox"

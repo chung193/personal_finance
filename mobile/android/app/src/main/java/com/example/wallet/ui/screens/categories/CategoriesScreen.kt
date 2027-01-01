@@ -65,6 +65,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.wallet.core.CategoryIcons
+import com.example.wallet.ui.components.CategoryGlyph
+import com.example.wallet.ui.components.FontAwesome
 import com.example.wallet.core.normalizeVietnamese
 import com.example.wallet.data.analytics.FinanceAnalytics
 import com.example.wallet.data.model.Category
@@ -478,10 +480,13 @@ private fun CategoryFormSheet(
     val selectedParentName = eligibleParents.firstOrNull { it.category.id == parentId }?.category?.name
         ?: "Không có (danh mục gốc)"
 
-    val filteredIcons = remember(iconQuery) {
+    var awesome by remember { mutableStateOf(icon.startsWith("fa-")) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val options = remember(awesome) { if (awesome) FontAwesome.options(context) else CategoryIcons.options }
+    val filteredIcons = remember(iconQuery, options) {
         val q = normalizeVietnamese(iconQuery)
-        if (q.isBlank()) CategoryIcons.options
-        else CategoryIcons.options.filter {
+        if (q.isBlank()) options
+        else options.filter {
             normalizeVietnamese(it.label).contains(q) || it.name.contains(q, ignoreCase = true)
         }
     }
@@ -571,10 +576,14 @@ private fun CategoryFormSheet(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(!awesome, { awesome = false; iconQuery = "" }, { Text("Mặc định") })
+                    FilterChip(awesome, { awesome = true; iconQuery = "" }, { Text("Font Awesome Free") })
+                }
                 OutlinedTextField(
                     value = iconQuery,
                     onValueChange = { iconQuery = it },
-                    placeholder = { Text("Tìm biểu tượng (ví dụ: ăn, xe, lương)...") },
+                    placeholder = { Text(if (awesome) "Tìm theo tên: car, star, solid…" else "Tìm biểu tượng (ví dụ: ăn, xe, lương)...") },
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
@@ -606,8 +615,8 @@ private fun CategoryFormSheet(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                Icon(
-                                    opt.icon,
+                                CategoryGlyph(
+                                    opt.name,
                                     contentDescription = opt.label,
                                     tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(22.dp),

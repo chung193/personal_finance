@@ -87,6 +87,7 @@ data class WalletUiState(
     val authBusy: Boolean = false,
     val authError: String? = null,
     val authNotice: String? = null,
+    val confirmGoogleLink: Boolean = false,
 
     // Global shared domain data
     val wallets: List<Wallet> = emptyList(),
@@ -326,18 +327,27 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     // ---- Auth ----
 
     fun clearAuthFeedback() {
-        _state.update { it.copy(authError = null, authNotice = null) }
+        _state.update { it.copy(authError = null, authNotice = null, confirmGoogleLink = false) }
     }
 
     fun login(email: String, password: String) {
+        authenticate { ApiClient.login(email.trim(), password) }
+    }
+
+    fun googleLogin(credential: String, password: String?) {
+        authenticate(google = true) { ApiClient.googleLogin(credential, password) }
+    }
+
+    private fun authenticate(google: Boolean = false, signIn: suspend () -> UserSession) {
         viewModelScope.launch {
             _state.update { it.copy(authBusy = true, authError = null, authNotice = null) }
             try {
-                val session = ApiClient.login(email.trim(), password)
+                val session = signIn()
                 store.saveSession(session)
                 _state.update {
                     it.copy(
                         session = session,
+                        confirmGoogleLink = false,
                         seenNotificationKeys = store.loadSeenNotificationKeys(session.id),
                         authBusy = false,
                     )
@@ -345,7 +355,8 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                 refreshAll()
             } catch (e: Exception) {
                 _state.update {
-                    it.copy(authBusy = false, authError = e.message ?: "Đăng nhập thất bại.")
+                    it.copy(authBusy = false, authError = e.message ?: "Đăng nhập thất bại.",
+                        confirmGoogleLink = google && e is ApiException && e.code == 409)
                 }
             }
         }
@@ -1524,7 +1535,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun createTelegramLink() {
+    fun createTelegramLink(botToken: String) {
         val token = _state.value.session?.token ?: return
         val current = _state.value.telegram
         val walletId = current.walletId
@@ -1538,8 +1549,9 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             _state.update { it.copy(telegramBusy = true, telegramMessage = null) }
             try {
                 ApiClient.saveTelegramSettings(token, walletId, expenseCategoryId, incomeCategoryId)
-                val link = ApiClient.createTelegramLink(token)
+                val link = ApiClient.createTelegramLink(token, botToken)
                 _state.update { it.copy(telegramLink = link) }
+                loadTelegramSettings()
             } catch (e: Exception) {
                 handleApiError(e, "Không tạo được liên kết Telegram.") {
                     _state.update { current -> current.copy(telegramMessage = it) }
@@ -1558,7 +1570,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                 ApiClient.disconnectTelegram(token)
                 _state.update {
                     it.copy(
-                        telegram = it.telegram.copy(connected = false),
+                        telegram = it.telegram.copy(connected = false, personal = false, configured = it.telegram.sharedConfigured, botUsername = ""),
                         telegramLink = null,
                         telegramMessage = "Đã ngắt kết nối Telegram.",
                     )

@@ -14,7 +14,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password', 'type'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'google_sub', 'web_tour_at', 'android_tour_at'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */

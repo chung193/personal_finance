@@ -126,7 +126,7 @@ export function createWalletColumns({ selectedIds, onToggleSelected, onToggleAll
                 const iconSrc = getWalletIconUrl(iconName)
 
                 return iconSrc
-                    ? <img src={iconSrc} alt={String(iconName)} className="size-8 object-contain" />
+                    ? <img src={iconSrc} alt="Ảnh ví" className="size-8 object-contain" />
                     : iconName
             },
             sortFn: "alphanumeric",

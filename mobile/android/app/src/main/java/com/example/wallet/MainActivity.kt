@@ -76,6 +76,8 @@ import com.example.wallet.data.remote.ApiClient
 import com.example.wallet.data.model.Wallet
 import com.example.wallet.ui.WalletViewModel
 import com.example.wallet.ui.screens.about.AllFeaturesScreen
+import com.example.wallet.ui.screens.about.DonateScreen
+import com.example.wallet.ui.screens.about.WelcomeTour
 import com.example.wallet.ui.screens.about.WhatsNewScreen
 import com.example.wallet.ui.screens.auth.AuthFlowScreen
 import com.example.wallet.ui.screens.budgets.BudgetsScreen
@@ -205,7 +207,8 @@ private fun WalletAppRoot(
         AppUpdatePrompt()
         val semantic = WalletThemeTokens.colors
 
-        if (state.session == null) {
+        val currentSession = state.session
+        if (currentSession == null) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
@@ -223,6 +226,7 @@ private fun WalletAppRoot(
                     AuthFlowScreen(
                         state = state,
                         onLogin = viewModel::login,
+                        onGoogleLogin = viewModel::googleLogin,
                         onRegister = viewModel::register,
                         onForgotPassword = viewModel::forgotPassword,
                         onClearFeedback = viewModel::clearAuthFeedback,
@@ -231,6 +235,10 @@ private fun WalletAppRoot(
             }
         } else {
             var activeTab by remember { mutableStateOf(MainTab.OVERVIEW) }
+            var showGuide by androidx.compose.runtime.saveable.rememberSaveable(currentSession.id) {
+                mutableStateOf(currentSession.showTour)
+            }
+            if (showGuide) WelcomeTour(state) { showGuide = false }
             var overlayStack by remember { mutableStateOf<List<AppOverlay>>(emptyList()) }
 
             var showTransactionSheet by remember { mutableStateOf(false) }
@@ -510,6 +518,8 @@ private fun WalletAppRoot(
                                     onReset = viewModel::resetSalaryInput,
                                 )
 
+                                SecondaryRoute.DONATE -> DonateScreen(popOverlay)
+                                SecondaryRoute.TOUR -> WelcomeTour(state, popOverlay)
                                 SecondaryRoute.WHATS_NEW -> WhatsNewScreen(
                                     onBack = popOverlay,
                                     onOpenAllFeatures = { pushOverlay(AppOverlay.Sub(SecondaryRoute.ALL_FEATURES)) },

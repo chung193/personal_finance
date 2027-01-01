@@ -1,4 +1,4 @@
-
+import GoogleSignIn from './GoogleSignIn'
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
@@ -22,25 +22,34 @@ export default function LoginPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
+    const [linkCredential, setLinkCredential] = useState("");
+    const en = language === "en";
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+    const login = async (credential = "") => {
+        if (isSubmitting) return;
         setErrorMessage("");
         setIsSubmitting(true);
 
         try {
-            const response = await apiService.postNoAuth("login", { email, password });
-            const { token, token_type, user } = response.data.data;
+            const response = credential
+                ? await apiService.postNoAuth("login/google", { credential, ...(linkCredential && { password }) })
+                : await apiService.postNoAuth("login", { email, password });
+            const { token, token_type, user, show_tour } = response.data.data;
             const authenticatedUser = { ...user, token, token_type };
             const storage = rememberMe ? localStorage : sessionStorage;
             const otherStorage = rememberMe ? sessionStorage : localStorage;
 
             storage.setItem("user", JSON.stringify(authenticatedUser));
             otherStorage.removeItem("user");
+            if (show_tour) sessionStorage.setItem("finance:welcome", String(user.id));
             const destination = location.state?.from;
             navigate(destination ? `${destination.pathname}${destination.search || ""}` : "/", { replace: true });
         } catch (error) {
+            if (credential && error.response?.status === 409) {
+                setLinkCredential(credential);
+                setPassword("");
+            } else if (credential) setLinkCredential("");
             setErrorMessage(
                 error.response?.data?.message || t("loginFailed")
             );
@@ -50,11 +59,11 @@ export default function LoginPage() {
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={event => { event.preventDefault(); void login(linkCredential); }} className="space-y-6">
             {location.state?.message && <p role="status" className="text-sm text-green-600">{location.state.message}</p>}
 
             {/* Email */}
-            <div className="space-y-2">
+            {!linkCredential && <div className="space-y-2">
                 <label
                     htmlFor="email"
                     className="text-sm font-medium text-foreground"
@@ -71,7 +80,7 @@ export default function LoginPage() {
                     className="h-12 rounded-xl border-input bg-background text-foreground focus-visible:ring-indigo-500"
                     required
                 />
-            </div>
+            </div>}
 
             {/* Password */}
             <div className="space-y-2">
@@ -145,9 +154,12 @@ export default function LoginPage() {
                 disabled={isSubmitting}
                 className="h-12 w-full rounded-xl font-semibold shadow-lg shadow-primary/20"
             >
-                {isSubmitting ? t("signingIn") : t("signIn")}
+                {isSubmitting ? t("signingIn") : linkCredential ? (en ? "Link Google account" : "Liên kết Google") : t("signIn")}
                 <ArrowRight size={18} className="ml-2" />
             </Button>
+            {linkCredential ? <Button type="button" variant="outline" className="w-full" onClick={() => {
+                setLinkCredential(""); setPassword(""); setErrorMessage("");
+            }}>{en ? "Cancel" : "Hủy liên kết"}</Button> : <GoogleSignIn login={login} setErrorMessage={setErrorMessage}/>}
         </form>
     );
 }

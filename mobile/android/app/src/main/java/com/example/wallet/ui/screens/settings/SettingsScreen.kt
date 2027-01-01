@@ -198,7 +198,7 @@ fun SettingsScreen(
     onPollTelegram: () -> Unit,
     onUpdateTelegram: (transform: (TelegramSettings) -> TelegramSettings) -> Unit,
     onSaveTelegram: () -> Unit,
-    onCreateTelegramLink: () -> Unit,
+    onCreateTelegramLink: (String) -> Unit,
     onDisconnectTelegram: () -> Unit,
     onClearTelegramMessage: () -> Unit,
     onSetAutoFillEnabled: (Boolean) -> Unit,
@@ -268,11 +268,12 @@ fun SettingsScreen(
     }
 
     LaunchedEffect(Unit) { onLoadTelegram() }
+    var botToken by remember { mutableStateOf("") }
 
     val linkCode = state.telegramLink?.code
     LaunchedEffect(linkCode, state.telegram.connected) {
         if (linkCode != null && !state.telegram.connected) {
-            repeat(30) {
+            repeat(200) {
                 delay(3000L)
                 onPollTelegram()
             }
@@ -601,6 +602,23 @@ fun SettingsScreen(
                         }
                     }
 
+                    if (state.telegram.botUsername.isNotBlank()) Text("Bot: @${state.telegram.botUsername.removePrefix("@")}")
+                    if (!state.telegram.connected && !state.telegram.personal) {
+                        Text("1. Tạo bot riêng với /newbot, đặt tên và username kết thúc bằng bot. Dùng bot mới vì kết nối sẽ thay webhook hiện tại.")
+                        OutlinedButton(onClick = {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/BotFather"))) }
+                        }) { Text("Mở @BotFather") }
+                        OutlinedTextField(
+                            value = botToken, onValueChange = { botToken = it }, singleLine = true,
+                            enabled = state.telegram.httpsReady && !state.telegramBusy,
+                            modifier = Modifier.fillMaxWidth(), label = { Text("Token bot riêng") },
+                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                            supportingText = { Text(if (state.telegram.sharedConfigured) "Để trống để dùng bot chung." else "Token được mã hóa trên máy chủ. Không chia sẻ token.") },
+                        )
+                    }
+                    if (!state.telegram.connected) Text("2. Chọn ví cá nhân và danh mục thu chi, bấm Kết nối, mở Telegram rồi bấm Start.")
+                    Text("Nhắn riêng: 50k cà phê · thu 2tr lương · chi 50000 Ăn uống Đà Lạt Tiền mặt. Tên ví ở cuối.")
+                    Text("Chọn Thu/Chi, Danh mục, Sự kiện và Ví ngay dưới bản nháp trong Telegram. Bấm Lưu để ghi tiền hoặc Hủy để bỏ. Bản nháp hết hạn sau 15 phút. Gửi /help để xem mẫu.")
                     Spacer(Modifier.height(14.dp))
                     IdSelector(
                         label = "Ví mặc định",
@@ -645,8 +663,8 @@ fun SettingsScreen(
                             ) { Text("Ngắt kết nối") }
                         } else {
                             OutlinedButton(
-                                onClick = onCreateTelegramLink,
-                                enabled = !state.telegramBusy && state.telegram.configured &&
+                                onClick = { onCreateTelegramLink(botToken); botToken = "" },
+                                enabled = !state.telegramBusy && state.telegram.httpsReady && (state.telegram.configured || botToken.isNotBlank()) &&
                                     state.telegram.walletId != null && state.telegram.expenseCategoryId != null &&
                                     state.telegram.incomeCategoryId != null,
                                 modifier = Modifier.weight(1f),
@@ -654,10 +672,13 @@ fun SettingsScreen(
                         }
                     }
 
-                    if (!state.telegram.configured) {
+                    if (!state.telegram.connected && (state.telegram.personal || state.telegramLink != null)) {
+                        OutlinedButton(onClick = onDisconnectTelegram, enabled = !state.telegramBusy) { Text("Hủy liên kết") }
+                    }
+                    if (!state.telegram.httpsReady) {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "Máy chủ cần bot token, tên bot và webhook HTTPS trước khi kết nối.",
+                            "Quản trị viên cần đặt APP_URL của API thành địa chỉ HTTPS công khai.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

@@ -15,6 +15,7 @@ class LoginRequest extends FormRequest
     {
         return [
             'email' => ['required', 'email'],
+            'platform' => ['sometimes', 'in:web,android'],
             'password' => ['required', 'string'],
         ];
     }

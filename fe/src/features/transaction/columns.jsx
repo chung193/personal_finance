@@ -2,7 +2,8 @@
 
 import { createColumnHelper } from "@tanstack/react-table"
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, CornerDownRight, Pencil, Trash2, Wallet } from "lucide-react"
-import { DynamicIcon, iconNames } from "lucide-react/dynamic"
+import { DynamicIcon } from "@/components/CategoryGlyph"
+import { iconNames } from "@/utils/categoryIcons"
 import { format, isValid, parseISO } from "date-fns"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

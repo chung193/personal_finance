@@ -1,6 +1,11 @@
 package com.example.wallet
 
 import com.example.wallet.core.evaluateMoneyExpression
+import com.example.wallet.core.quickExpense
+import com.example.wallet.core.quickHints
+import com.example.wallet.core.parseReceiptText
+import com.example.wallet.core.spokenExpense
+import com.example.wallet.data.model.Event
 import com.example.wallet.data.analytics.FinanceAnalytics
 import com.example.wallet.data.model.Category
 import com.example.wallet.data.model.CategoryRef
@@ -19,6 +24,66 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FinanceAnalyticsTest {
+    @Test
+    fun voiceEntryAcceptsNaturalWordOrder() {
+        val categories = listOf(Category(1, "Ăn uống", "expense", "", null), Category(2, "Lương", "income", "", null))
+        val cash = Wallet(1, "Tiền mặt", "", "cash", null, 0.0, true)
+        val event = Event(2, "Đà Lạt", null, null, null, false)
+        for (text in listOf("Ăn trưa năm mươi nghìn", "chi 50.000 đồng ăn trưa", "ăn trưa 50k", "năm mươi ngàn ăn trưa")) {
+            val item = spokenExpense(text, categories)!!
+            assertEquals(50000L, item.amount)
+            assertEquals(categories[0], item.category)
+        }
+        val item = spokenExpense("Chi tám mươi nghìn ăn trưa Đà Lạt Tiền mặt", categories, listOf(cash), listOf(event))!!
+        assertEquals(80000L, item.amount)
+        assertEquals(cash, item.wallet)
+        assertEquals(event, item.event)
+        assertEquals(categories[1], spokenExpense("Thu hai triệu lương", categories)!!.category)
+        assertEquals(2500000L, spokenExpense("Thu hai triệu rưỡi lương", categories)!!.amount)
+    }
+
+    @Test
+    fun splitReceiptUsesLineTotals() {
+        val receipt = parseReceiptText("""
+            QUÁN CƠM NHÀ
+            ĐT: 028 3812 3456
+            HÓA ĐƠN THANH TOÁN
+            Bàn 05   19/10/2026 19:42
+            Cơm tấm sườn bì 2 100.000
+            Canh chua cá lóc 1 45.000
+            Rau muống xào tỏi 1 30.000
+            Trà đá 2 10.000
+            TỔNG CỘNG 185.000đ
+            Tiền mặt 200.000
+            Tiền thối 15.000
+            Wifi: QuanComNha - MK: 88888888
+        """.trimIndent())
+        assertEquals(185000L, receipt.amount)
+        assertEquals("2026-10-19", receipt.date)
+        assertTrue(receipt.cash)
+        assertEquals(listOf(100000L, 45000L, 30000L, 10000L), receipt.items.map { it.amount })
+        val categories = listOf("Ăn uống", "Đồ uống").mapIndexed { i, name -> Category(i.toLong(), name, "expense", "", null) }
+        assertEquals(listOf(0L, 0L, 0L, 1L), receipt.items.map {
+            quickHints(it.description, categories, emptyList()).matches.single().id
+        })
+    }
+
+    @Test
+    fun partialCategoryAndActiveEvent() {
+        val category = Category(1, "Ăn uống", "expense", "", null)
+        val categories = listOf(category)
+        val event = Event(2, "Đà Lạt", null, null, null, false)
+        assertEquals(category, quickHints("an u", categories, emptyList()).matches.single())
+        for (input in listOf("50000 an u da lat", "an u da lat 50000", "50k an u da lat")) {
+            val parsed = quickExpense(input, categories, events = listOf(event))!!
+            assertEquals(50000L, parsed.amount)
+            assertEquals(category, parsed.category)
+            assertEquals(event, parsed.event)
+        }
+        assertNull(quickExpense("50000 cafe", categories)!!.event)
+        assertNull(quickExpense("50000 da lat", categories, events = listOf(event.copy(isCompleted = true)))!!.event)
+    }
+
     @Test
     fun currentWalletBalanceOnlyCountsIncludedWalletsAfterLoading() {
         val state = WalletUiState(walletBalances = listOf(

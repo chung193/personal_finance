@@ -65,13 +65,13 @@ export function Breakdown({ title, items, total }) {
     const active = items.find(item => item.name === selected) ?? items[0]
     const safeTotal = Number(total) || 1
     const circumference = 2 * Math.PI * 36
-    let accumulated = 0
-    const segments = items.map((item, i) => {
-        const start = accumulated
-        accumulated += Number(item.amount)
+    const segments = []
+    let start = 0
+    for (const [i, item] of items.entries()) {
         const length = Number(item.amount) / safeTotal * circumference
-        return { ...item, color: color(i), dash: `${length} ${circumference - length}`, offset: -start / safeTotal * circumference }
-    })
+        segments.push({ ...item, color: color(i), dash: `${length} ${circumference - length}`, offset: -start / safeTotal * circumference })
+        start += Number(item.amount)
+    }
     const select = name => ({
         onPointerEnter: () => setSelected(name), onFocus: () => setSelected(name), onClick: () => setSelected(name),
     })

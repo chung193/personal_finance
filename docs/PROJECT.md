@@ -117,7 +117,29 @@ Base URL: `/api/v1`.
 
 Mọi thay đổi schema cần có migration mới trong `be/database/migrations/`. Không chỉnh dữ liệu production bằng tay khi có thể biểu diễn thay đổi dưới dạng migration. Sau khi thay đổi migration, cập nhật [tài liệu database](DATABASE.md) để khớp schema.
 
+## Nhập bằng giọng nói và Telegram
+
+Trong **Thêm giao dịch**, bấm micro, cấp quyền và nói một khoản bằng tiếng Việt: “Ăn trưa năm mươi nghìn”, “Chi tám mươi nghìn đổ xăng Tiền mặt” hoặc “Thu hai triệu lương”. Nói rõ đơn vị, đọc tên sự kiện đang mở trước tên ví ở cuối câu. Xem lại kết quả, bấm **Điền vào mẫu** rồi **Lưu**.
+
+### Cấu hình máy chủ một lần
+
+1. Triển khai API qua HTTPS công khai. Đặt `APP_URL` trong `be/.env` là địa chỉ gốc của backend, không kèm `/api/v1`. Ví dụ nếu API ở `https://example.com/public/api/v1/` thì đặt `APP_URL=https://example.com/public`. Giữ `APP_KEY` ổn định để giải mã token, tắt `APP_DEBUG` khi triển khai và tránh ghi log token, nội dung request hoặc đường dẫn Telegram Bot API.
+2. Chạy `php artisan migrate` rồi `php artisan config:cache` từ `be`. Cho phép Telegram gửi POST tới `{APP_URL}/api/v1/integrations/telegram/webhook` và chuyển tiếp header `X-Telegram-Bot-Api-Secret-Token`. Máy chủ cần gọi được `https://api.telegram.org`. Kiểm thử bằng `php artisan test --filter=TelegramIntegrationTest`.
+3. Bot riêng không cần biến `TELEGRAM_*`. Muốn cấp bot chung, đặt thêm `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` và `TELEGRAM_WEBHOOK_SECRET` (chuỗi ngẫu nhiên riêng, chỉ dùng chữ, số, `_`, `-`) trước khi cache cấu hình. Ứng dụng tự đăng ký webhook khi tạo liên kết.
+
+### Liên kết cá nhân
+
+1. Mở **Cài đặt → Telegram**. Nếu dùng bot riêng, mở [@BotFather](https://t.me/BotFather), gửi `/newbot`, chọn tên và username kết thúc bằng `bot`. Dùng bot mới vì Telegram chỉ hỗ trợ một webhook cho mỗi bot. Dán token vào ô **Token bot riêng**. Nếu đã có bot chung, có thể bỏ trống.
+2. Chọn ví cá nhân, danh mục chi và danh mục thu. Bấm **Kết nối Telegram**, chọn **Mở Telegram để bắt đầu** và bấm **Start** trong 10 phút. Không chia sẻ liên kết hoặc mã. Nếu cần, gửi `/start MÃ` cho đúng bot. Khi hết hạn, tạo liên kết mới.
+3. Nhắn riêng `50k cà phê`, `thu 1,5tr lương` hoặc `chi 50000 Ăn uống Đà Lạt Tiền mặt`. Bot tạo bản nháp theo ngày Việt Nam, tìm tên danh mục đúng loại, sự kiện đang mở và tên ví ở cuối câu, hỗ trợ viết không dấu. Nếu chưa khớp, bot dùng danh mục và ví mặc định, để trống sự kiện. Bot nhận văn bản; có thể dùng micro bàn phím để đọc thành chữ.
+4. Dưới tin nhắn của bot, bấm **Thu** hoặc **Chi** để đổi loại và cập nhật danh sách danh mục. Bấm **Danh mục**, **Sự kiện** hoặc **Ví** để chọn. Có thể chọn **Không gắn sự kiện**. Chỉ **Lưu** mới ghi giao dịch. Chọn **Hủy** nếu nhập sai số tiền rồi nhắn lại. Mỗi tin nhắn có bản nháp riêng, hết hạn sau 15 phút kể từ lần thay đổi gần nhất. Máy chủ cần cache dùng chung giữa các request (database hoặc Redis).
+5. Nếu bot cũ chỉ đăng ký `message`, hãy ngắt kết nối và liên kết lại một lần để nhận thêm `callback_query` cho các nút. **Ngắt kết nối** xóa liên kết và token đã lưu; cần nhập lại token nếu dùng bot riêng. Nếu token bị lộ, thu hồi qua `/revoke` trong @BotFather.
+
 ## Gia đình, nhập nhanh, báo cáo và đăng ký định kỳ
+
+- **Quét ảnh hóa đơn**: chọn **Nhập chung** để ghi tổng tiền hoặc **Tách** để duyệt và lưu từng dòng. Mỗi dòng dùng cột thành tiền. Kiểm tra cảnh báo chênh lệch, ngày, danh mục và ví trước khi lưu. Các khoản đã lưu vẫn được giữ khi dừng giữa chừng.
+- **Danh mục**: chuyển sang Font Awesome Free và tìm theo tên tiếng Anh. Khi nâng cấp gói Font Awesome, chạy `node scripts/font-awesome.mjs` trong `fe` để đồng bộ danh sách và phông chữ Android.
+- **Ví**: chọn ảnh riêng hoặc biểu tượng có sẵn. Cần chạy migration `2027_01_01_000001_allow_wallet_thumbnails` trước khi lưu ảnh riêng.
 
 Khi triển khai, chạy `php artisan migrate` trong thư mục `be` trước khi bật API mới. Bảng `subscriptions` được dùng cả khi tải chuông thông báo. Kiểm thử riêng bằng `vendor/bin/phpunit --filter HouseholdTest` trong `be` và `node --test tests/planning.test.js` trong `fe`.
 
@@ -126,6 +148,6 @@ Khi triển khai, chạy `php artisan migrate` trong thư mục `be` trước kh
 - Chỉ chủ nhóm có thể chọn **Giải tán nhóm** và xác nhận. Nhóm ngừng hoạt động, mã mời bị vô hiệu hóa và ví trở về chủ sở hữu. Số dư của ví được điều chỉnh theo phần thu chi các thành viên khác đã ghi. Mỗi người giữ lịch sử giao dịch của mình. Giao dịch đã ghi trên ví chung không xuất hiện trong báo cáo nhóm khác khi chuyển ví.
 - Mỗi thành viên xem được thu chi hoàn tất của người khác từ ngày cả hai cùng ở trong nhóm, gồm ghi chú, danh mục và tên ví. Mốc tính theo ngày giao dịch và ngày tham gia ở Việt Nam. Giao dịch riêng hiển thị ở tất cả nhóm mà người ghi tham gia. Giao dịch ví chung chỉ hiện trong nhóm sở hữu ví đó. Chỉ ví chung hiển thị số dư hiện tại, bao gồm cả số dư tích lũy trước khi người xem tham gia.
 - Trong **Báo cáo**, chọn cá nhân hoặc tên nhóm để xem quý, năm và cơ cấu thu chi. Không cộng chuyển ví, số dư ban đầu hay sổ nhập tay cũ. Thành viên cũ có thể xem lại sổ cũ theo tháng. Với nhóm đã có trước migration chia sẻ ví, mốc tham gia được đặt bằng ngày chạy migration do chưa có ngày tham gia thực tế.
-- Trong **Giao dịch**, mở mẫu thêm mới, nhập `50k cafe` rồi nhấn Enter để điền ngày hôm nay, 50.000 đ, danh mục và ghi chú gốc. Nếu chưa có danh mục, dùng nút tạo và điền trước khi lưu. Kiểm tra ví và bấm **Lưu**.
+- Trong **Giao dịch**, mở mẫu thêm mới và gõ một phần tên danh mục chi, ví dụ `an u` để tìm **Ăn uống**. Gõ thêm nếu có nhiều gợi ý. Nhập số tiền ở đầu hoặc cuối, ví dụ `50k cafe` hoặc `cafe 50000`. Có thể thêm tên đầy đủ của sự kiện đang mở, ví dụ `50000 an u da lat` nếu có sự kiện **Đà Lạt**. Nếu không tìm thấy sự kiện, mẫu giữ nguyên lựa chọn hiện tại. Nhấn Enter để điền mẫu, kiểm tra ví rồi bấm **Lưu**.
 - **Báo cáo** tổng hợp giao dịch thu chi cá nhân đã hoàn tất theo quý hoặc cả năm, bỏ qua chuyển ví. Chọn tháng trên biểu đồ đường để xem số tiền. Chuyển giữa Thu và Chi để so sánh từng ví và danh mục bằng biểu đồ cột và xem tỷ trọng trên biểu đồ tròn.
 - **Lịch thanh toán** hỗ trợ nhắc trả từng thẻ tín dụng theo tháng và đăng ký dịch vụ theo chu kỳ 1, 3, 6 hoặc 12 tháng. Chuông trong ứng dụng nhắc theo ngày Việt Nam, kể cả khi đã quá hạn. Chọn 0 để nhắc đúng hạn. Xem [cấu hình Android và Firebase](../mobile/README.md) để nhận thông báo trên điện thoại. **Đã đóng** chuyển sang kỳ tiếp theo, không tự tạo giao dịch.

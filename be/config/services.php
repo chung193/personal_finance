@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+    ],
 
     'telegram' => [
         'token' => env('TELEGRAM_BOT_TOKEN'),

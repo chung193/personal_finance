@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { Bell, RefreshCw } from "lucide-react"
 import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
@@ -10,16 +10,23 @@ export default function NotificationsPage() {
   const [notifications, setNotifications] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
-  const load = useCallback(async () => {
-    setLoading(true); setError("")
-    try {
-      const response = await apiService.get("notifications/summary")
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    let active = true
+    apiService.get("notifications/summary").then(response => {
+      if (!active) return
+      setError("")
       setNotifications(response.data.data.notifications ?? [])
-    } catch {
-      setError(language === "en" ? "Could not load notifications. Please try again." : "Không tải được thông báo. Vui lòng thử lại.")
-    } finally { setLoading(false) }
-  }, [language])
-  useEffect(() => { void load() }, [load])
+    }).catch(() => {
+      if (active) setError(language === "en" ? "Could not load notifications. Please try again." : "Không tải được thông báo. Vui lòng thử lại.")
+    }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [language, revision])
+  const load = () => {
+    setLoading(true)
+    setError("")
+    setRevision(value => value + 1)
+  }
   return <main className="mx-auto w-full max-w-4xl space-y-5 p-4 md:p-8">
     <header className="flex items-center justify-between gap-3"><div><h1 className="text-2xl font-bold">{t("notifications")}</h1><p className="mt-1 text-sm text-muted-foreground">{language === "en" ? "Budget alerts and account reminders" : "Cảnh báo ngân sách và nhắc việc tài khoản"}</p></div><Button variant="outline" onClick={load} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}/>{language === "en" ? "Refresh" : "Làm mới"}</Button></header>
     {error && <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">{error}</div>}

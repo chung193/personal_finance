@@ -10,6 +10,7 @@ const Reports = lazy(() => import("@/features/planning/Reports"));
 const BillTrackingPage = lazy(() => import("@/features/planning/BillTrackingPage"));
 const WhatsNewPage = lazy(() => import("@/features/about/WhatsNewPage"));
 const AllFeaturesPage = lazy(() => import("@/features/about/AllFeaturesPage"));
+const DonatePage = lazy(() => import("@/features/about/DonatePage"));
 const Family = lazy(() => import("@/features/planning/Family"));
 const Subscriptions = lazy(() => import("@/features/planning/Subscriptions"));
 const Salary = lazy(() => import("@/features/salary/SalaryPage"));
@@ -67,6 +68,7 @@ export default function MainRouter() {
                     <Route path="/split-expenses" element={<SplitExpensesPage />} />
                     <Route path="/whats-new" element={<WhatsNewPage />} />
                     <Route path="/features" element={<AllFeaturesPage />} />
+                    <Route path="/donate" element={<DonatePage />} />
                   </Route>
                 </Route>
                 <Route element={<AuthLayout />}>

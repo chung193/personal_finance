@@ -1,11 +1,11 @@
 <?php
 
+use App\Application\Services\WalletBalanceLedger;
 use App\Infrastructure\Persistence\Models\Budget;
 use App\Infrastructure\Persistence\Models\Category;
 use App\Infrastructure\Persistence\Models\Event;
 use App\Infrastructure\Persistence\Models\Transaction;
 use App\Infrastructure\Persistence\Models\Wallet;
-use App\Application\Services\WalletBalanceLedger;
 use App\Presentation\Http\Controllers\Api\AuthController;
 use App\Presentation\Http\Controllers\Api\BudgetController;
 use App\Presentation\Http\Controllers\Api\CategoryController;
@@ -13,8 +13,8 @@ use App\Presentation\Http\Controllers\Api\EventController;
 use App\Presentation\Http\Controllers\Api\FamilyController;
 use App\Presentation\Http\Controllers\Api\NotificationController;
 use App\Presentation\Http\Controllers\Api\SubscriptionController;
-use App\Presentation\Http\Controllers\Api\TransactionController;
 use App\Presentation\Http\Controllers\Api\TelegramController;
+use App\Presentation\Http\Controllers\Api\TransactionController;
 use App\Presentation\Http\Controllers\Api\UserController;
 use App\Presentation\Http\Controllers\Api\WalletController;
 use Illuminate\Http\Request;
@@ -25,6 +25,8 @@ Route::prefix('v1')->group(function () {
     Route::post('integrations/telegram/webhook', [TelegramController::class, 'webhook'])->middleware('throttle:120,1');
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+    Route::get('/login/google', [AuthController::class, 'googleConfig'])->middleware('throttle:60,1');
+    Route::post('/login/google', [AuthController::class, 'googleLogin'])->middleware('throttle:5,1');
     Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
     Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
     Route::middleware('auth:sanctum')->group(function () {

@@ -66,6 +66,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.wallet.core.WalletIcons
+import com.example.wallet.core.WalletPhoto
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.example.wallet.core.formatDisplayDate
 import com.example.wallet.core.formatMoney
 import com.example.wallet.core.toMonthString
@@ -606,6 +614,21 @@ private fun WalletFormSheet(
         mutableStateOf(editingSummary?.wallet?.icon ?: WalletIcons.options.first().fileName)
     }
     var formError by remember { mutableStateOf<String?>(null) }
+    val resolver = LocalContext.current.contentResolver
+    val scope = rememberCoroutineScope()
+    var processing by remember { mutableStateOf(false) }
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch {
+            processing = true
+            val photo = withContext(Dispatchers.IO) { runCatching { WalletPhoto.create(resolver, uri) }.getOrNull() }
+            if (photo == null) formError = "Không đọc được ảnh. Hãy chọn ảnh khác."
+            else {
+                selectedIcon = photo
+                formError = null
+            }
+            processing = false
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -723,6 +746,12 @@ private fun WalletFormSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Biểu tượng", style = MaterialTheme.typography.labelLarge)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    WalletIconBadge(selectedIcon)
+                    OutlinedButton(onClick = { pickPhoto.launch("image/*") }, enabled = !processing) {
+                        Text(if (processing) "Đang xử lý…" else "Chọn ảnh riêng")
+                    }
+                }
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(4),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -738,7 +767,7 @@ private fun WalletFormSheet(
                                 color = if (isSelected) MaterialTheme.colorScheme.primary else WalletThemeTokens.colors.border,
                             ),
                             color = if (isSelected) WalletThemeTokens.colors.primarySoft else MaterialTheme.colorScheme.surface,
-                            modifier = Modifier.clickable { selectedIcon = opt.fileName },
+                            modifier = Modifier.clickable(enabled = !processing) { selectedIcon = opt.fileName },
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -785,7 +814,7 @@ private fun WalletFormSheet(
                         }
                     }
                 },
-                enabled = !mutating,
+                enabled = !mutating && !processing,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().height(50.dp),
             ) {

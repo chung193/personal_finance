@@ -3,6 +3,7 @@
 namespace App\Presentation\Http\Requests;
 
 use App\Enums\WalletType;
+use App\Presentation\Http\Rules\WalletIcon;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Enum as EnumRule;
@@ -26,7 +27,7 @@ class StoreWalletRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'icon' => ['required', 'string', 'max:255'],
+            'icon' => ['bail', 'required', 'string', 'max:24000', new WalletIcon],
             'amount' => ['required', 'integer'],
             'include_in_total' => ['boolean'],
             'wallet_type' => ['sometimes', 'required', new EnumRule(WalletType::class)],

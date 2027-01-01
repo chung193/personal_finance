@@ -1,8 +1,10 @@
-import { useMemo, useState } from "react"
-import { Controller, useForm } from "react-hook-form"
+import CategoryIconField from "./CategoryIconField"
+import { useMemo } from "react"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { DynamicIcon, iconNames } from "lucide-react/dynamic"
+import { DynamicIcon } from "@/components/CategoryGlyph"
+import { iconNames } from "@/utils/categoryIcons"
 import { CornerDownRight, Tag } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -13,7 +15,6 @@ import { getStoredAuthUser } from "@/utils/auth"
 import { bi } from "@/lib/bilingual"
 import { orderCategoriesAsTree } from "./category-tree"
 
-const iconOptions = [...iconNames].sort((first, second) => first.localeCompare(second))
 const categorySchema = z.object({
     name: z.string()
         .trim()
@@ -25,7 +26,6 @@ const categorySchema = z.object({
     icon: z.string().trim().min(1, "Vui lòng chọn biểu tượng."),
 })
 
-const ICONS_PER_PAGE = 80
 
 function getUnavailableParentIds(categoryId, categories) {
     if (!categoryId) return new Set()
@@ -52,13 +52,10 @@ function getUnavailableParentIds(categoryId, categories) {
 
 export default function CategoryModal({ category, categories, onSaved }) {
     const isEditing = Boolean(category?.id)
-    const [iconSearch, setIconSearch] = useState("")
-    const [visibleIconCount, setVisibleIconCount] = useState(ICONS_PER_PAGE)
     const { closeModal, hideLoading, showLoading, showNotification } = useGlobalContext()
     const {
         register,
         control,
-        watch,
         handleSubmit,
         formState: { errors, isSubmitting },
     } = useForm({
@@ -75,18 +72,12 @@ export default function CategoryModal({ category, categories, onSaved }) {
         () => getUnavailableParentIds(category?.id, categories),
         [category?.id, categories]
     )
-    const selectedType = watch("type")
+    const selectedType = useWatch({ control, name: "type" })
     const parentOptions = useMemo(
         () => orderCategoriesAsTree(categories)
             .filter((item) => item.type === selectedType && !unavailableParentIds.has(String(item.id))),
         [categories, selectedType, unavailableParentIds]
     )
-    const filteredIcons = useMemo(() => {
-        const query = iconSearch.trim().toLowerCase()
-        return iconOptions.filter((iconName) => iconName.toLowerCase().includes(query))
-    }, [iconSearch])
-    const visibleIcons = filteredIcons.slice(0, visibleIconCount)
-
     const submitCategory = async (values) => {
         let user
         try {
@@ -226,70 +217,7 @@ export default function CategoryModal({ category, categories, onSaved }) {
                     />
                     <FieldError errors={[errors.parent_id]} />
                 </Field>
-                <Field>
-                    <FieldLabel>Biểu tượng Lucide</FieldLabel>
-                    <Controller
-                        name="icon"
-                        control={control}
-                        render={({ field }) => (
-                            <>
-                                <Input
-                                    className="rounded-lg focus-visible:border-ring focus-visible:ring-ring/30"
-                                    value={iconSearch}
-                                    onChange={(event) => {
-                                        setIconSearch(event.target.value)
-                                        setVisibleIconCount(ICONS_PER_PAGE)
-                                    }}
-                                    placeholder="Tìm trong toàn bộ biểu tượng Lucide"
-                                    aria-label="Tìm biểu tượng Lucide"
-                                />
-                                <div
-                                    className="mt-2 grid max-h-64 grid-cols-5 gap-2 overflow-y-auto p-1 sm:grid-cols-8"
-                                    role="group"
-                                    aria-label="Chọn biểu tượng danh mục"
-                                >
-                                    {visibleIcons.map((iconName) => (
-                                        <Button
-                                            key={iconName}
-                                            type="button"
-                                            variant="outline"
-                                            aria-pressed={field.value === iconName}
-                                            aria-label={`Chọn biểu tượng ${iconName}`}
-                                            title={iconName}
-                                            className={`aspect-square h-auto w-full rounded p-1.5 ${
-                                                field.value === iconName
-                                                    ? "border-primary bg-primary/10 text-primary"
-                                                    : "border-border hover:bg-muted"
-                                            }`}
-                                            onClick={() => field.onChange(iconName)}
-                                            onBlur={field.onBlur}
-                                        >
-                                            <DynamicIcon name={iconName} aria-hidden="true" className="size-5" />
-                                        </Button>
-                                    ))}
-                                </div>
-                                {visibleIcons.length === 0 && (
-                                    <p className="text-sm text-muted-foreground">Không tìm thấy biểu tượng phù hợp.</p>
-                                )}
-                                {visibleIcons.length < filteredIcons.length && (
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="mt-2 w-full rounded"
-                                        onClick={() => setVisibleIconCount((count) => count + ICONS_PER_PAGE)}
-                                    >
-                                        {bi("Hiện thêm", "Show more")}
-                                    </Button>
-                                )}
-                                <p className="mt-1 text-xs text-muted-foreground">
-                                    Đang hiển thị {visibleIcons.length} / {filteredIcons.length} biểu tượng phù hợp
-                                    {field.value && ` · Đã chọn: ${field.value}`}
-                                </p>
-                            </>
-                        )}
-                    />
-                    <FieldError errors={[errors.icon]} />
-                </Field>
+                <CategoryIconField category={category} control={control} errors={errors}/>
                 <Button
                     type="submit"
                     disabled={isSubmitting}

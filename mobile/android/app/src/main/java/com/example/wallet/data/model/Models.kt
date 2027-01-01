@@ -6,6 +6,7 @@ data class UserSession(
     val name: String,
     val email: String,
     val type: String = "user",
+    val showTour: Boolean = false,
 ) {
     val isAdmin: Boolean get() = type == "admin"
 }
@@ -57,6 +58,9 @@ data class CategoryTrends(
 )
 
 data class TelegramSettings(
+    val httpsReady: Boolean = false,
+    val personal: Boolean = false,
+    val sharedConfigured: Boolean = false,
     val connected: Boolean = false,
     val configured: Boolean = false,
     val walletId: Long? = null,

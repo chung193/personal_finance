@@ -93,22 +93,23 @@ class TransactionTransferTest extends TestCase
             'user_id' => $user->id,
         ]);
 
-        Transaction::create([
-            'user_id' => $user->id,
+        // Use the normal write path so the balance ledger includes both entries.
+        $this->actingAs($user, 'sanctum')->postJson('/api/v1/transaction', [
+            'name' => 'Income',
             'wallet_id' => $source->id,
             'category_id' => $incomeCategory->id,
             'amount' => 1000,
             'date' => '2026-12-01',
             'note' => 'Income',
-        ]);
-        Transaction::create([
-            'user_id' => $user->id,
+        ])->assertSuccessful();
+        $this->postJson('/api/v1/transaction', [
+            'name' => 'Expense',
             'wallet_id' => $source->id,
             'category_id' => $expenseCategory->id,
             'amount' => 400,
             'date' => '2026-12-02',
             'note' => 'Expense',
-        ]);
+        ])->assertSuccessful();
 
         $this->actingAs($user, 'sanctum')
             ->postJson('/api/v1/transaction/transfer', [

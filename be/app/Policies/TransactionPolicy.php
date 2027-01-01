@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\transaction;
-use App\Models\User;
+use App\Infrastructure\Persistence\Models\Transaction;
+use App\Infrastructure\Persistence\Models\User;
 
 class TransactionPolicy
 {
@@ -18,7 +18,7 @@ class TransactionPolicy
     /**
      * Determine whether the user can view the model.
      */
-    public function view(User $user, transaction $transaction): bool
+    public function view(User $user, Transaction $transaction): bool
     {
         return false;
     }
@@ -34,7 +34,7 @@ class TransactionPolicy
     /**
      * Determine whether the user can update the model.
      */
-    public function update(User $user, transaction $transaction): bool
+    public function update(User $user, Transaction $transaction): bool
     {
         return false;
     }
@@ -42,7 +42,7 @@ class TransactionPolicy
     /**
      * Determine whether the user can delete the model.
      */
-    public function delete(User $user, transaction $transaction): bool
+    public function delete(User $user, Transaction $transaction): bool
     {
         return false;
     }
@@ -50,7 +50,7 @@ class TransactionPolicy
     /**
      * Determine whether the user can restore the model.
      */
-    public function restore(User $user, transaction $transaction): bool
+    public function restore(User $user, Transaction $transaction): bool
     {
         return false;
     }
@@ -58,7 +58,7 @@ class TransactionPolicy
     /**
      * Determine whether the user can permanently delete the model.
      */
-    public function forceDelete(User $user, transaction $transaction): bool
+    public function forceDelete(User $user, Transaction $transaction): bool
     {
         return false;
     }

@@ -1,5 +1,6 @@
 import { CornerDownRight, Tags, Trash2 } from "lucide-react"
-import { DynamicIcon, iconNames } from "lucide-react/dynamic"
+import { DynamicIcon } from "@/components/CategoryGlyph"
+import { iconNames } from "@/utils/categoryIcons"
 import { NumericFormat } from "react-number-format"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

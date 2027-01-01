@@ -20,7 +20,7 @@ Schema được quản lý bằng Laravel migrations trong `be/database/migratio
 | Cột | Ý nghĩa |
 | --- | --- |
 | `id`, `user_id` | Khóa ví và chủ sở hữu; xóa user sẽ xóa ví |
-| `name`, `icon` | Tên ví và biểu tượng |
+| `name`, `icon` | Tên ví và biểu tượng. `icon` là TEXT nullable, chứa tên biểu tượng có sẵn hoặc ảnh JPEG 96 × 96 dạng `data:image/jpeg;base64,…` (tối đa 24.000 ký tự). |
 | `amount` | Số dư lưu trữ, decimal(15,2) |
 | `include_in_total` | Có tính vào tổng tài sản hay không |
 | `wallet_type` | Loại ví: `cash`, `bank`, `credit_card` |
@@ -33,13 +33,17 @@ Schema được quản lý bằng Laravel migrations trong `be/database/migratio
 | Cột | Ý nghĩa |
 | --- | --- |
 | `id`, `user_id` | Khóa danh mục và chủ sở hữu (`user_id` nullable trong schema legacy) |
-| `name`, `type`, `icon` | Tên, loại `income`/`expense`, biểu tượng |
+| `name`, `type`, `icon` | Tên, loại `income`/`expense`, tên biểu tượng hiện có hoặc mã Font Awesome Free dạng `fa-solid-utensils`, `fa-regular-star`, `fa-brands-apple`. |
 | `parent_id` | Danh mục cha; `nullOnDelete` nếu danh mục cha bị xóa |
 | timestamps | Thời điểm tạo/cập nhật |
 
 ### `events`
 
 `id`, `user_id`, `name`, `description`, `start_date`, `end_date`, `is_completed`, `created_at`, `updated_at`. `user_id` tham chiếu `users` và cascade khi xóa user.
+
+### `telegram_connections` và `telegram_receipts`
+
+Mỗi tài khoản có một liên kết Telegram với ví và hai danh mục mặc định. Bot riêng lưu `bot_id`, `bot_username`, `bot_token` mã hóa bằng Laravel và `secret_hash` để kiểm tra webhook. Bot chung dùng cấu hình máy chủ. Bản nháp được lưu tạm trong cache 15 phút. `telegram_receipts` lưu cặp `connection_id` và `message_id` duy nhất khi hủy hoặc xác nhận bản nháp để tránh xử lý trùng. Khi xác nhận, mã này và khoản thu chi được ghi trong cùng giao dịch cơ sở dữ liệu. Ngắt liên kết xóa các mã đã nhận, giữ nguyên giao dịch tài chính.
 
 ### `transactions`
 

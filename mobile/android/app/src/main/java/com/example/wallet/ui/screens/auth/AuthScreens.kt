@@ -60,6 +60,7 @@ private enum class AuthMode { LOGIN, REGISTER, FORGOT_PASSWORD }
 fun AuthFlowScreen(
     state: WalletUiState,
     onLogin: (String, String) -> Unit,
+    onGoogleLogin: (String, String?) -> Unit,
     onRegister: (String, String, String, String, () -> Unit) -> Unit,
     onForgotPassword: (String) -> Unit,
     onClearFeedback: () -> Unit,
@@ -124,6 +125,7 @@ fun AuthFlowScreen(
                             error = state.authError,
                             notice = state.authNotice,
                             onLogin = onLogin,
+                            googleButton = { GoogleSignInButton(state, onGoogleLogin, onClearFeedback) },
                             onGoRegister = {
                                 onClearFeedback()
                                 mode = AuthMode.REGISTER
@@ -167,6 +169,7 @@ fun AuthFlowScreen(
 
 @Composable
 private fun LoginForm(
+    googleButton: @Composable () -> Unit,
     busy: Boolean,
     error: String?,
     notice: String?,
@@ -232,6 +235,7 @@ private fun LoginForm(
                 Text("Đăng nhập", fontWeight = FontWeight.SemiBold)
             }
         }
+        googleButton()
 
         Row(
             modifier = Modifier.fillMaxWidth(),

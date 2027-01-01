@@ -94,10 +94,15 @@ export default function BillTrackingPage() {
     const [from, setFrom] = useState(firstOfMonth)
     const [to, setTo] = useState(today)
     const [period, setPeriod] = useState("week")
-    const [rows, setRows] = useState([])
+    const [result, setResult] = useState(null)
     const [loadingCategories, setLoadingCategories] = useState(true)
-    const [loading, setLoading] = useState(false)
-    const [error, setError] = useState("")
+    const [categoryError, setError] = useState("")
+    const query = useMemo(() => selected.length && from && to && from <= to
+        ? { from_date: from, to_date: to, period, category_ids: selected }
+        : null, [from, to, period, selected])
+    const loading = Boolean(query && result?.query !== query)
+    const rows = query && !loading ? result.rows : []
+    const error = categoryError || (query && !loading ? result.error : "")
 
     useEffect(() => {
         let active = true
@@ -111,16 +116,13 @@ export default function BillTrackingPage() {
     }, [])
 
     useEffect(() => {
-        if (!selected.length || !from || !to || from > to) { setRows([]); return }
+        if (!query) return
         let active = true
-        setLoading(true)
-        setError("")
-        api.get("transaction/category-trends", { from_date: from, to_date: to, period, category_ids: selected })
-            .then(response => active && setRows(response.data.data.rows || []))
-            .catch(err => active && setError(err.response?.data?.message || "Không tải được dữ liệu theo dõi."))
-            .finally(() => active && setLoading(false))
+        api.get("transaction/category-trends", query)
+            .then(response => active && setResult({ query, rows: response.data.data.rows || [] }))
+            .catch(err => active && setResult({ query, rows: [], error: err.response?.data?.message || "Không tải được dữ liệu theo dõi." }))
         return () => { active = false }
-    }, [from, to, period, selected])
+    }, [query])
 
     const periods = useMemo(() => from && to && from <= to ? getPeriods(from, to, period) : [], [from, to, period])
     const selectedCategories = categories.filter(category => selected.includes(Number(category.id)))

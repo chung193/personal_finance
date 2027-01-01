@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\category;
-use App\Models\User;
+use App\Infrastructure\Persistence\Models\Category;
+use App\Infrastructure\Persistence\Models\User;
 
 class CategoryPolicy
 {
@@ -18,7 +18,7 @@ class CategoryPolicy
     /**
      * Determine whether the user can view the model.
      */
-    public function view(User $user, category $category): bool
+    public function view(User $user, Category $category): bool
     {
         return false;
     }
@@ -34,7 +34,7 @@ class CategoryPolicy
     /**
      * Determine whether the user can update the model.
      */
-    public function update(User $user, category $category): bool
+    public function update(User $user, Category $category): bool
     {
         return false;
     }
@@ -42,7 +42,7 @@ class CategoryPolicy
     /**
      * Determine whether the user can delete the model.
      */
-    public function delete(User $user, category $category): bool
+    public function delete(User $user, Category $category): bool
     {
         return false;
     }
@@ -50,7 +50,7 @@ class CategoryPolicy
     /**
      * Determine whether the user can restore the model.
      */
-    public function restore(User $user, category $category): bool
+    public function restore(User $user, Category $category): bool
     {
         return false;
     }
@@ -58,7 +58,7 @@ class CategoryPolicy
     /**
      * Determine whether the user can permanently delete the model.
      */
-    public function forceDelete(User $user, category $category): bool
+    public function forceDelete(User $user, Category $category): bool
     {
         return false;
     }
