@@ -102,7 +102,7 @@ export default function MainLayout() {
                 >
                     <Link to="/" onClick={closeMobileSidebar} className="flex items-center gap-3">
                         {sidebarCollapsed ? (
-                            <img src={settings.favicon || "/only-logo.png"} alt="Finance" className="size-9 object-contain" />
+                            <img src={settings.favicon || "/finance-logo.png"} alt="Finance" className="size-9 object-contain" />
                         ) : (
                             <FinanceLogo className="w-36" />
                         )}

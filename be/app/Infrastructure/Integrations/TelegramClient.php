@@ -74,8 +74,11 @@ class TelegramClient implements TelegramClientInterface
     {
         try {
             $response = Http::timeout(8)->post($this->telegramUrl($method), $payload);
+            $description = strtolower((string) $response->json('description'));
+            $messageUnchanged = str_contains($description, 'message is not modified')
+                || str_contains($description, 'message not modified');
             if (($response->successful() && $response->json('ok'))
-                || ($method === 'editMessageText' && str_contains((string) $response->json('description'), 'message is not modified'))) {
+                || ($method === 'editMessageText' && $messageUnchanged)) {
                 return true;
             }
             Log::warning('Telegram reply rejected', ['method' => $method, 'status' => $response->status()]);

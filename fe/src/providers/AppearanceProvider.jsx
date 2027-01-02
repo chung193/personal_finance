@@ -91,9 +91,9 @@ export function AppearanceProvider({ children }) {
             icon.rel = "icon"
             document.head.appendChild(icon)
         }
-        icon.href = settings.favicon || "/only-logo.png"
+        icon.href = settings.favicon || "/finance-logo.png"
         document.querySelectorAll('link[rel="apple-touch-icon"]').forEach((link) => {
-            link.href = settings.favicon || "/only-logo.png"
+            link.href = settings.favicon || "/finance-logo.png"
         })
     }, [settings, mode])
 

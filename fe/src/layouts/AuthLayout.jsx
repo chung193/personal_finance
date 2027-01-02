@@ -92,7 +92,7 @@ export default function AuthLayout() {
                 </div>
 
                 <div className="relative flex justify-between text-sm text-white/55">
-                    <span>© 2026 Finora</span>
+                    <span>© 2027 Persona Finance</span>
                     <span>Personal Finance Management</span>
                 </div>
             </div>
@@ -128,6 +128,11 @@ export default function AuthLayout() {
                     <div className="mt-12 flex items-center justify-center gap-2 text-xs text-muted-foreground">
                         <ShieldCheck size={15} />
                         {t("secure")}
+                    </div>
+                    <div className="mt-4 flex items-center justify-center gap-3 text-xs text-muted-foreground">
+                        <Link to="/proxy" className="hover:text-foreground hover:underline">Chính sách bảo mật</Link>
+                        <span aria-hidden="true">·</span>
+                        <Link to="/terms" className="hover:text-foreground hover:underline">Điều khoản sử dụng</Link>
                     </div>
                 </div>
             </div>

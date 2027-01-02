@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Chính sách bảo mật của ứng dụng Persona Finance, bao gồm dữ liệu Google được thu thập, sử dụng, chia sẻ, lưu giữ và xóa.">
+  <title>Chính sách bảo mật | Persona Finance</title>
+  <style>
+    :root { color-scheme: light; font-family: Inter, Arial, sans-serif; color: #18232c; background: #f7f9fb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.7; }
+    header { background: #fff; border-bottom: 1px solid #dce4e8; }
+    header > div, main, footer { width: min(920px, calc(100% - 32px)); margin: auto; }
+    header > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: #18232c; font-weight: 700; text-decoration: none; font-size: 20px; }
+    .brand img { width: 36px; height: 36px; }
+    nav a, a { color: #0f766e; }
+    nav { display: flex; gap: 16px; font-size: 14px; }
+    main { padding: 48px 0; }
+    .intro { margin-bottom: 28px; }
+    h1 { margin: 4px 0 8px; font-size: clamp(30px, 5vw, 44px); line-height: 1.2; }
+    h2 { margin: 32px 0 8px; font-size: 22px; line-height: 1.3; }
+    h3 { margin: 20px 0 4px; font-size: 17px; }
+    p, li { color: #4b5b66; }
+    ul { padding-left: 24px; }
+    article { padding: 28px 32px; background: #fff; border: 1px solid #dce4e8; border-radius: 14px; }
+    .updated { color: #687983; font-size: 14px; }
+    footer { padding: 0 0 40px; color: #687983; font-size: 14px; }
+    @media (max-width: 600px) {
+      header > div, main, footer { width: min(100% - 24px, 920px); }
+      main { padding: 28px 0; }
+      article { padding: 20px; }
+      nav a:first-child { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <a class="brand" href="/">
+        <img src="/finance-logo.png" alt="Persona Finance">
+        <span>Persona Finance</span>
+      </a>
+      <nav aria-label="Điều hướng">
+        <a href="/terms">Điều khoản sử dụng</a>
+        <a href="/login">Đăng nhập</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="intro">
+      <div class="updated">Persona Finance · Chính sách quyền riêng tư</div>
+      <h1>Chính sách bảo mật</h1>
+      <p>Chính sách này giải thích rõ dữ liệu Persona Finance thu thập, cách sử dụng, chia sẻ, lưu giữ và cách bạn yêu cầu xóa dữ liệu.</p>
+    </div>
+
+    <article>
+      <h2>1. Thông tin về dịch vụ</h2>
+      <p>Persona Finance là ứng dụng quản lý tài chính cá nhân tại <a href="https://wallet.chung193.xyz">wallet.chung193.xyz</a>, gồm website, API, ứng dụng di động và các tính năng liên quan do Persona Finance vận hành. Chính sách này có hiệu lực từ ngày 02/01/2027 và áp dụng khi bạn tạo tài khoản, đăng nhập hoặc sử dụng Persona Finance.</p>
+
+      <h2>2. Dữ liệu chúng tôi thu thập</h2>
+      <h3>2.1. Dữ liệu tài khoản</h3>
+      <p>Khi đăng ký bằng email và mật khẩu, Persona Finance lưu tên, email và mật khẩu đã được băm. Khi đăng nhập bằng Google, Persona Finance nhận tên hiển thị, email đã xác minh và mã định danh tài khoản Google (trường <code>sub</code>). Persona Finance không lưu mật khẩu Google.</p>
+      <h3>2.2. Dữ liệu tài chính do bạn nhập</h3>
+      <p>Dữ liệu gồm ví, số dư, giao dịch, số tiền, ngày, ghi chú, danh mục, ngân sách, sự kiện, khoản vay, thẻ, đăng ký định kỳ, tài sản, báo cáo và dữ liệu bạn tạo trong nhóm gia đình.</p>
+      <h3>2.3. Dữ liệu Telegram</h3>
+      <p>Nếu bạn chủ động kết nối Telegram, Persona Finance lưu mã chat, tên bot, token bot riêng đã được mã hóa, ví/danh mục mặc định và nội dung tin nhắn giao dịch cần thiết để tạo bản nháp. Token không được hiển thị lại trong giao diện.</p>
+      <h3>2.4. Dữ liệu kỹ thuật và bộ nhớ trình duyệt</h3>
+      <p>Máy chủ có thể ghi nhận địa chỉ IP, thời điểm truy cập, loại thiết bị/trình duyệt, thông tin phiên và lỗi kỹ thuật để bảo mật, giới hạn lạm dụng và chẩn đoán sự cố. Website dùng local storage/session storage trên thiết bị của bạn để giữ phiên đăng nhập, ngôn ngữ và thiết lập hiển thị.</p>
+
+      <h2>3. Dữ liệu Google được thu thập và sử dụng như thế nào</h2>
+      <p>Persona Finance sử dụng Google Identity Services để xác minh danh tính và đăng nhập. Nút đăng nhập chỉ yêu cầu thông tin nhận diện cơ bản của OpenID Connect: <code>openid</code>, <code>profile</code> và <code>email</code>. Persona Finance không yêu cầu quyền truy cập Gmail, Google Drive, Google Photos, danh bạ, lịch, vị trí hoặc API Google khác.</p>
+      <p>Dữ liệu Google được dùng để:</p>
+      <ul>
+        <li>Tạo tài khoản Persona Finance mới hoặc tìm tài khoản Persona Finance đã liên kết.</li>
+        <li>Liên kết mã định danh Google với tài khoản Persona Finance hiện có sau khi bạn xác nhận mật khẩu ứng dụng.</li>
+        <li>Điền tên và email vào hồ sơ Persona Finance và tạo phiên đăng nhập.</li>
+      </ul>
+      <p>Credential Google được gửi qua HTTPS đến API của Persona Finance để kiểm tra chữ ký, đối tượng nhận và thời hạn. Credential tạm thời này không được lưu làm mật khẩu hoặc dùng cho mục đích khác. Mã định danh Google và email liên kết được lưu cùng tài khoản Persona Finance để nhận diện tài khoản trong các lần đăng nhập sau.</p>
+
+      <h2>4. Chia sẻ dữ liệu Google và cam kết Limited Use</h2>
+      <p>Persona Finance tuân thủ <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, bao gồm các yêu cầu Limited Use. Persona Finance không bán, cho thuê, dùng dữ liệu Google cho quảng cáo, chuyển dữ liệu cho data broker hoặc dùng dữ liệu Google để xây dựng hồ sơ quảng cáo.</p>
+      <p>Persona Finance không chia sẻ dữ liệu Google với bên thứ ba vì mục đích độc lập. Dữ liệu chỉ được xử lý bởi hệ thống Persona Finance cần thiết để xác minh đăng nhập, khi bạn yêu cầu hỗ trợ, để bảo mật/phòng chống lạm dụng hoặc khi pháp luật bắt buộc. Persona Finance không cho phép con người đọc dữ liệu Google, trừ khi bạn đồng ý, cần thiết để xử lý sự cố bảo mật/pháp lý hoặc để vận hành tính năng bạn yêu cầu.</p>
+      <p>Persona Finance không dùng dữ liệu Google để phục vụ quảng cáo, xác định khả năng tín dụng hoặc quyết định cho vay, theo dõi người dùng, bán thông tin, hoặc huấn luyện mô hình AI/ML không cá nhân hóa. Persona Finance cũng không dùng Google Workspace API nào ngoài thông tin đăng nhập OpenID Connect cơ bản.</p>
+
+      <h2>5. Mục đích sử dụng dữ liệu</h2>
+      <ul>
+        <li>Cung cấp chức năng ghi chép, tổng hợp, tìm kiếm và phân tích tài chính.</li>
+        <li>Xác thực danh tính, duy trì phiên đăng nhập và bảo vệ tài khoản.</li>
+        <li>Đồng bộ ví, giao dịch, báo cáo và dữ liệu gia đình theo lựa chọn của bạn.</li>
+        <li>Gửi thông báo, nhắc hạn và cảnh báo ngân sách khi bạn bật tính năng đó.</li>
+        <li>Phát hiện gian lận, ngăn chặn lạm dụng, sửa lỗi và cải thiện độ ổn định.</li>
+        <li>Tuân thủ yêu cầu pháp luật hoặc xử lý tranh chấp hợp lệ.</li>
+      </ul>
+      <p>Persona Finance không bán dữ liệu cá nhân và không dùng dữ liệu tài chính hoặc dữ liệu Google cho quảng cáo cá nhân hóa.</p>
+
+      <h2>6. Lưu trữ, bảo mật và thời hạn lưu giữ</h2>
+      <p>Mã định danh Google và email liên kết được lưu trên máy chủ Persona Finance trong thời gian tài khoản còn hoạt động để nhận diện tài khoản trong các lần đăng nhập sau. Credential Google chỉ tồn tại trong thời gian xác minh và không được lưu. Mật khẩu được băm; thông tin nhạy cảm và token Telegram được bảo vệ bằng mã hóa, kiểm soát truy cập và HTTPS phù hợp.</p>
+
+      <h2>7. Quyền của bạn và yêu cầu xóa dữ liệu</h2>
+      <p>Bạn có thể xem và chỉnh sửa dữ liệu trong Persona Finance. Vào <strong>Cài đặt → Xóa dữ liệu và đặt lại</strong> để xóa toàn bộ dữ liệu tài chính; thao tác này xóa giao dịch, ví, danh mục, sự kiện, ngân sách, đăng ký định kỳ và dữ liệu gia đình do bạn tạo nhưng vẫn giữ tài khoản đăng nhập. Để yêu cầu truy cập, cải chính hoặc xóa mã định danh Google, email liên kết và dữ liệu tài khoản, hãy gửi yêu cầu qua <a href="https://github.com/chung193/personal_finance/issues">kênh hỗ trợ Persona Finance trên GitHub</a>. Persona Finance sẽ xác minh quyền sở hữu tài khoản, xử lý yêu cầu trong thời gian hợp lý và chỉ giữ lại bản ghi tối thiểu nếu cần để bảo mật, giải quyết tranh chấp hoặc tuân thủ nghĩa vụ pháp lý.</p>
+
+      <h2>8. Dịch vụ bên ngoài</h2>
+      <p>Google và Telegram là các dịch vụ độc lập. Việc sử dụng các dịch vụ đó còn chịu sự điều chỉnh của <a href="https://policies.google.com/privacy">Chính sách quyền riêng tư của Google</a>, chính sách Telegram và các điều khoản tương ứng. Persona Finance không kiểm soát cách các dịch vụ đó xử lý dữ liệu ngoài phạm vi tích hợp của Persona Finance.</p>
+
+      <h2>9. Trẻ em</h2>
+      <p>Persona Finance không hướng đến trẻ em dưới độ tuổi mà pháp luật địa phương cho phép tự đồng ý xử lý dữ liệu. Người giám hộ có thể liên hệ để yêu cầu kiểm tra và xóa dữ liệu của trẻ.</p>
+
+      <h2>10. Thay đổi chính sách và liên hệ</h2>
+      <p>Persona Finance có thể cập nhật chính sách khi sản phẩm, nhà cung cấp hoặc yêu cầu pháp luật thay đổi. Phiên bản mới sẽ được đăng tại trang này cùng ngày cập nhật. Mọi câu hỏi, yêu cầu xóa dữ liệu hoặc khiếu nại về quyền riêng tư có thể gửi qua <a href="https://github.com/chung193/personal_finance/issues">kênh hỗ trợ của Persona Finance</a>.</p>
+      <p class="updated">Cập nhật lần cuối: 02/01/2027</p>
+    </article>
+  </main>
+
+  <footer>
+    <a href="/">Về trang chủ</a> · <a href="/terms">Điều khoản sử dụng</a>
+  </footer>
+</body>
+</html>
+

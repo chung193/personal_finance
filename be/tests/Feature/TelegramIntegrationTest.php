@@ -7,6 +7,7 @@ use App\Infrastructure\Persistence\Models\Event;
 use App\Infrastructure\Persistence\Models\TelegramConnection;
 use App\Infrastructure\Persistence\Models\User;
 use App\Infrastructure\Persistence\Models\Wallet;
+use App\Infrastructure\Integrations\TelegramClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -82,6 +83,21 @@ class TelegramIntegrationTest extends TestCase
         $this->deleteJson(self::URL)->assertOk();
         $this->postJson(self::URL.'/webhook', [], $headers)->assertForbidden();
         $this->assertDatabaseCount('telegram_connections', 0);
+    }
+
+    public function test_identical_draft_edit_is_treated_as_success(): void
+    {
+        config(['services.telegram.token' => 'test-token']);
+        Http::fake([
+            'https://api.telegram.org/*' => Http::response([
+                'ok' => false,
+                'description' => 'Bad Request: Message not modified. The new content is identical to the current one.',
+            ], 400),
+        ]);
+
+        $client = new TelegramClient;
+
+        $this->assertTrue($client->telegramPost('editMessageText', ['chat_id' => '123', 'message_id' => 100]));
     }
 
     public function test_inline_picker_changes_type_category_event_and_wallet_before_saving(): void

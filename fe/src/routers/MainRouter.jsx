@@ -32,6 +32,8 @@ const UserManagementPage = lazy(() => import("@/features/users/UserManagementPag
 const SplitExpensesPage = lazy(() => import("@/features/split-expenses/SplitExpensesPage"));
 const NetWorthPage = lazy(() => import("@/features/assets/NetWorthPage"));
 const NotificationsPage = lazy(() => import("@/features/notifications/NotificationsPage"));
+const PrivacyPolicyPage = lazy(() => import("@/features/legal/PrivacyPolicyPage"));
+const TermsPage = lazy(() => import("@/features/legal/TermsPage"));
 
 export default function MainRouter() {
     // Re-render translated labels and generated columns on language changes.
@@ -75,9 +77,11 @@ export default function MainRouter() {
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                    <Route path="/reset-password" element={<ResetPasswordPage />} />
-                </Route>
-                <Route path="*" element={<NotFound />} />
+                 <Route path="/reset-password" element={<ResetPasswordPage />} />
+                 </Route>
+                 <Route path="/proxy" element={<PrivacyPolicyPage />} />
+                 <Route path="/terms" element={<TermsPage />} />
+                 <Route path="*" element={<NotFound />} />
             </Routes>
         </Suspense>
     );

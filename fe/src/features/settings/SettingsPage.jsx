@@ -138,7 +138,7 @@ export default function SettingsPage() {
                     <div className="space-y-2">
                         <p className="text-sm font-medium">{bi("Favicon", "Favicon")}</p>
                         <div className="flex min-h-16 flex-wrap items-center gap-3">
-                            <img src={settings.favicon || "/only-logo.png"} alt="Favicon xem trước" className="size-7 object-contain" />
+                            <img src={settings.favicon || "/finance-logo.png"} alt="Favicon xem trước" className="size-7 object-contain" />
                             <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-accent"><ImageIcon size={15} />{bi("Tải favicon", "Upload favicon")}<input type="file" accept="image/png,image/jpeg,image/webp,image/x-icon" className="sr-only" onChange={(event) => handleImage(event, setFavicon)} /></label>
                             {settings.favicon && <Button type="button" variant="ghost" size="sm" onClick={() => setFavicon("")}>{bi("Xóa", "Remove")}</Button>}
                         </div>
